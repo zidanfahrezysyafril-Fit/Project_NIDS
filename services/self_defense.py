@@ -32,6 +32,7 @@ EXCLUDED_PREFIXES = (
     '/api/sniffer/simulate',
     '/api/ai/chat',
     '/assistant/',
+    '/analyze/',
     '/superadmin/datasets/',
 )
 
@@ -142,6 +143,7 @@ def inspect_platform_request(flask_app):
             )
             return render_template(
                 'gateway_blocked.html',
+                status_code=429,
                 reason='DDoS Flood terhadap Server NIDS Monitor',
                 ip=client_ip,
                 uri=full_uri,
@@ -194,7 +196,7 @@ def inspect_platform_request(flask_app):
         post_body=auth_post_sample,
     )
     if is_attack:
-        norm_type = 'XSS Platform NIDS' if 'XSS' in attack_type else 'SQL Injection Platform NIDS'
+        norm_type = 'XSS Platform NIDS' if 'XSS' in attack_type else ('SQL Injection Platform NIDS' if 'SQL' in attack_type else f'{attack_type} Platform NIDS')
         _emit_platform_attack(
             flask_app=flask_app,
             attack_type=norm_type,

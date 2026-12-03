@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>403 Akses Ditolak – NIDS Security Gateway</title>
+  <title>{{ '429 Terlalu Banyak Permintaan' if status_code == 429 else '403 Akses Ditolak' }} – NIDS Security Gateway</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -127,7 +127,7 @@
       Active WAF Gateway Interception
     </div>
 
-    <h1>403 Akses Ditolak</h1>
+    <h1>{{ '429 Terlalu Banyak Permintaan' if status_code == 429 else '403 Akses Ditolak' }}</h1>
     <p class="desc">
       Permintaan Anda telah diblokir secara otomatis oleh <strong>NIDS Monitor Security Gateway</strong> karena terdeteksi mengandung ancaman siber yang melanggar kebijakan keamanan.
     </p>

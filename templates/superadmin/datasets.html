@@ -579,8 +579,8 @@ function startRetrainPolling() {
 
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof paginateList === 'function') {
-    paginateList('#sa-datasets-tbody .sa-ds-row', '#sa-datasets-pg', 5);
-    paginateList('#sa-retrain-logs-tbody .sa-rl-row', '#sa-retrain-logs-pg', 5);
+    paginateList('sa-datasets-tbody', 'tr.sa-ds-row', 'sa-datasets-pg', 5, 'dataset');
+    paginateList('sa-retrain-logs-tbody', 'tr.sa-rl-row', 'sa-retrain-logs-pg', 5, 'riwayat');
   }
   {% if retrain_state.is_running %}
     startRetrainPolling();

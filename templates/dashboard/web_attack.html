@@ -163,7 +163,7 @@
               </span>
             </td>
             <td>
-              <span class="badge" style="font-size:10px;background:{{ 'rgba(0,230,118,0.15)' if a.status=='Ditangani' else 'rgba(255,171,64,0.15)' if a.status=='False Positive' else 'rgba(255,82,82,0.15)' }};color:{{ '#00e676' if a.status=='Ditangani' else '#ffab40' if a.status=='False Positive' else '#ff5252' }};">
+              <span class="badge" style="font-size:10px;background:{{ 'rgba(0,230,118,0.15)' if a.status in ['Ditangani', 'Diblokir'] else 'rgba(255,171,64,0.15)' if a.status=='False Positive' else 'rgba(255,82,82,0.15)' }};color:{{ '#00e676' if a.status in ['Ditangani', 'Diblokir'] else '#ffab40' if a.status=='False Positive' else '#ff5252' }};">
                 {{ a.status }}
               </span>
             </td>

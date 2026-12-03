@@ -97,12 +97,32 @@ class WebAttackDetector:
         if not uri:
             return False, 'BENIGN', '', 0.0, ''
             
-        # URL-decode to catch encoded attacks (e.g. %27, %3Cscript%3E)
+        # URL-decode URI & POST body untuk menangkap payload ter-encode sekaligus menghilangkan artefak %40/%2B
         decoded_uri = urllib.parse.unquote_plus(uri)
-        # Double decode check to catch nested obfuscations (%2527)
         double_decoded = urllib.parse.unquote_plus(decoded_uri)
-        
-        target_text = f"{decoded_uri} {double_decoded} {post_body}"
+
+        # Saring field teknis CSRF (_token, csrf_token, _method) dari form-urlencoded POST body agar token acak 40-karakter tidak memicu false positive
+        clean_post_for_ml = ''
+        post_param_values = []
+        decoded_post = urllib.parse.unquote_plus(post_body) if post_body else ''
+        if post_body:
+            stripped_body = post_body.strip()
+            if '=' in stripped_body and not stripped_body.startswith(('{', '[', '<')):
+                parsed_post = urllib.parse.parse_qs(stripped_body, keep_blank_values=False)
+                safe_pairs = []
+                for k, vals in parsed_post.items():
+                    if k.lower() in ('_token', 'csrf_token', 'csrfmiddlewaretoken', 'authenticity_token', '_method'):
+                        continue
+                    for v in vals:
+                        safe_pairs.append(f"{k}={v}")
+                        if v and len(v) >= 3:
+                            post_param_values.append(v)
+                clean_post_for_ml = '&'.join(safe_pairs)
+            else:
+                clean_post_for_ml = decoded_post
+
+        target_text = f"{decoded_uri} {double_decoded} {decoded_post}".strip()
+        ml_target_text = f"{decoded_uri} {clean_post_for_ml}".strip()
         
         # 1. Check for SQL Injection Signatures
         for pattern, desc in self.SQLI_PATTERNS:
@@ -141,8 +161,8 @@ class WebAttackDetector:
 
         if ml_model and ml_vec:
             try:
-                # Evaluasi teks penuh + nilai parameter query/body (agar path normal seperti /ping?host= tidak mengencerkan TF-IDF payload)
-                candidates = [target_text]
+                # Evaluasi teks bersih (tanpa token CSRF) + nilai parameter query/body
+                candidates = [ml_target_text]
                 if '?' in decoded_uri:
                     qs_part = decoded_uri.split('?', 1)[1]
                     if qs_part:
@@ -151,8 +171,10 @@ class WebAttackDetector:
                         for v in vals:
                             if v and len(v) >= 3:
                                 candidates.append(v)
-                if post_body and len(post_body.strip()) >= 3:
-                    candidates.append(post_body.strip())
+                if clean_post_for_ml and len(clean_post_for_ml) >= 3:
+                    candidates.append(clean_post_for_ml)
+                for pv in post_param_values:
+                    candidates.append(pv)
 
                 X_vec = ml_vec.transform(candidates)
                 raw_preds = ml_model.predict(X_vec)
@@ -168,16 +190,17 @@ class WebAttackDetector:
                     else:
                         pred = str(raw_pred)
 
-                    if pred.lower() in ('benign', 'normal', 'safe', '0'):
+                    pred_low = pred.lower()
+                    if pred_low in ('benign', 'normal', 'safe', '0'):
                         continue
 
                     conf = float(np.max(probs_mat[idx_c]) * 100)
-                    if 'xss' in pred.lower():
+                    if 'xss' in pred_low:
                         has_xss_syntax = bool(re.search(r"(?i)(<[^>]+>|<[a-z]+|javascript:|on\w+\s*=|alert\(|document\.)", cand_text))
                         if not has_xss_syntax or conf < 85.0:
                             continue
                         hit = (True, pred, f"{ml_algo} Statistical Text Classifier", conf, cand_text[:100])
-                    elif 'sql' in pred.lower():
+                    elif 'sql' in pred_low:
                         sanitized_for_sqli = re.sub(r"\b\w+'\w+\b", "", cand_text)
                         has_sqli_syntax = bool(re.search(
                             r"(?i)('\s*(?:or|and)\s*['0-9a-z]+|--|\#|\b(select|union|insert|update|delete|drop|sleep|benchmark)\b)",
@@ -186,9 +209,20 @@ class WebAttackDetector:
                         if not has_sqli_syntax or conf < 85.0:
                             continue
                         hit = (True, pred, f"{ml_algo} Statistical Text Classifier", conf, cand_text[:100])
+                    elif 'ldap' in pred_low or 'xpath' in pred_low:
+                        # Validasi sintaks LDAP/XPath agar form login/CRUD normal tidak memicu false positive
+                        has_ldap_xpath_syntax = bool(re.search(
+                            r"(?i)(\)\s*\(|\(\s*[|&!]|\*\s*\)|=\s*\*|\*\s*=|\bobjectclass\b|\b(?:uid|cn|ou|dc|sn)\s*=|"
+                            r"(?<!:)//[a-z_*@]|text\s*\(\)|node\s*\(\)|count\s*\(|string-length\s*\(|substring\s*\(|contains\s*\(|"
+                            r"\[\s*@|'\s*\]|\|\s*//|'\s*(?:or|and)\s*['0-9a-z]+)",
+                            cand_text
+                        ))
+                        if not has_ldap_xpath_syntax or conf < 75.0:
+                            continue
+                        hit = (True, pred, f"{ml_algo} Learned Custom Attack Class", conf, cand_text[:120].strip())
                     else:
-                        # Kelas serangan kustom yang dipelajari dari dataset Superadmin
-                        if conf < 60.0:
+                        # Kelas serangan kustom lainnya yang dipelajari dari dataset Superadmin
+                        if conf < 70.0:
                             continue
                         sample = cand_text[:120].strip()
                         hit = (True, pred, f"{ml_algo} Learned Custom Attack Class", conf, sample)

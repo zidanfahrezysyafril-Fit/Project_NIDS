@@ -887,14 +887,13 @@
           </div>
           <div style="flex:1;min-width:0;">
             <div style="font-size:13px;font-weight:600;color:#F1F5F9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(sess.title)}">${escapeHtml(sess.title)}</div>
-            <div style="font-size:11px;color:#64748B;margin-top:2px;">${sess.msg_count} pesan &bull; ${sess.last_at}</div>
+            <div style="font-size:11px;color:#64748B;margin-top:2px;">${sess.msg_count} pesan &bull; ${escapeHtml(sess.last_at)}</div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-            <button class="btn btn-secondary btn-sm" style="font-size:10.5px;padding:3px 9px;color:#38BDF8;border-color:rgba(56,189,248,0.3);"
-              onclick="event.stopPropagation();loadSessionIntoChat('${sess.session_id}', ${JSON.stringify(sess.title)})">
+            <button type="button" class="btn btn-secondary btn-sm btn-open-sess" style="font-size:10.5px;padding:3px 9px;color:#38BDF8;border-color:rgba(56,189,248,0.3);">
               Buka
             </button>
-            <button onclick="event.stopPropagation();deleteSession('${sess.session_id}',this.closest('.hist-sess-item'))"
+            <button type="button" class="btn-del-sess"
               style="background:none;border:none;color:#64748B;cursor:pointer;padding:4px;border-radius:5px;transition:color 0.15s;"
               onmouseover="this.style.color='#EF4444'" onmouseout="this.style.color='#64748B'"
               title="Hapus sesi ini">
@@ -904,6 +903,14 @@
             </button>
           </div>`;
         item.classList.add('hist-sess-item');
+        item.querySelector('.btn-open-sess').addEventListener('click', (e) => {
+          e.stopPropagation();
+          loadSessionIntoChat(sess.session_id, sess.title);
+        });
+        item.querySelector('.btn-del-sess').addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteSession(sess.session_id, item);
+        });
         list.appendChild(item);
       });
       if (window.paginateList) {

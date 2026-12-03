@@ -69,12 +69,16 @@
 
       <div class="flex items-center gap-3">
         {% if current_user.is_authenticated %}
-          <a href="{{ url_for('websites') }}"
+          <a href="{{ url_for('superadmin.overview') if current_user.is_superadmin else url_for('websites') }}"
              class="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-zinc-50 text-zinc-950 hover:bg-zinc-200 transition-colors">
-            Buka Konsol
+            {{ 'Command Center' if current_user.is_superadmin else 'Buka Konsol' }}
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
           </a>
         {% else %}
+          <a href="{{ url_for('register') }}"
+             class="px-3.5 py-2 rounded-md text-xs font-medium text-zinc-300 hover:text-zinc-50 transition-colors">
+            Daftar
+          </a>
           <a href="{{ url_for('login') }}"
              class="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-zinc-50 text-zinc-950 hover:bg-zinc-200 transition-colors">
             Masuk
@@ -91,7 +95,7 @@
       <div class="lg:col-span-7 space-y-6">
         <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded border border-white/[0.1] bg-[#111114] text-[11px] font-mono text-zinc-300">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-          Engine Aktif &middot; Hybrid Heuristic &amp; Machine Learning
+          Engine Aktif &middot; Multi-Tier Inspection Berbasis XGBoost
         </div>
 
         <h1 class="text-4xl sm:text-5xl font-bold tracking-tight text-zinc-50 leading-[1.1]">
@@ -99,14 +103,14 @@
         </h1>
 
         <p class="text-base text-zinc-400 leading-relaxed max-w-xl">
-          NIDS Monitor menggabungkan Reverse Proxy WAF Gateway, Dual-Model Ensemble Machine Learning (XGBoost &amp; Random Forest), serta Live Packet Sniffer untuk memblokir DDoS, SQL Injection, XSS, dan anomali trafik secara real-time.
+          NIDS Monitor menggabungkan Reverse Proxy WAF Gateway, klasifikasi Machine Learning berbasis XGBoost (Layer 3/4 &amp; Layer 7 TF-IDF), serta Live Packet Sniffer 5-tuple untuk mendeteksi DDoS, PortScan, SQL Injection, dan XSS secara real-time.
         </p>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
           {% if current_user.is_authenticated %}
-            <a href="{{ url_for('websites') }}"
+            <a href="{{ url_for('superadmin.overview') if current_user.is_superadmin else url_for('websites') }}"
                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-semibold bg-zinc-50 text-zinc-950 hover:bg-zinc-200 transition-colors">
-              Kelola Website Target
+              {{ 'Buka Command Center' if current_user.is_superadmin else 'Kelola Website Target' }}
               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
             </a>
           {% else %}
@@ -152,15 +156,15 @@
               <span class="text-rose-400 font-medium">429 &middot; DDoS</span>
             </div>
             <div class="flex items-center justify-between pt-1">
-              <span class="text-zinc-400">Ensemble Confidence</span>
-              <span class="text-zinc-100 tabular-nums font-semibold">99.62%</span>
+              <span class="text-zinc-400">XGBoost Flow Accuracy</span>
+              <span class="text-zinc-100 tabular-nums font-semibold">99,19%</span>
             </div>
           </div>
 
           <div class="px-4 py-3 border-t border-white/[0.08] bg-[#0D0D10] grid grid-cols-3 gap-2 text-center">
             <div>
               <div class="text-[10px] text-zinc-500 uppercase tracking-wider">Latensi</div>
-              <div class="text-xs font-mono font-semibold text-zinc-100 tabular-nums mt-0.5">&lt; 3 ms</div>
+              <div class="text-xs font-mono font-semibold text-zinc-100 tabular-nums mt-0.5">&lt; 10 ms</div>
             </div>
             <div class="border-x border-white/[0.06]">
               <div class="text-[10px] text-zinc-500 uppercase tracking-wider">Dataset</div>
@@ -180,19 +184,19 @@
   <section id="performa" class="border-b border-white/[0.08] bg-[#0B0B0E]">
     <div class="max-w-6xl mx-auto px-6 py-10 grid grid-cols-2 lg:grid-cols-4 gap-8">
       <div>
-        <div class="text-xs font-mono text-zinc-500 uppercase tracking-wider">Akurasi Ensemble</div>
-        <div class="text-2xl font-bold text-zinc-50 tabular-nums mt-1">99.8%</div>
-        <div class="text-xs text-zinc-400 mt-1">XGBoost + Random Forest</div>
+        <div class="text-xs font-mono text-zinc-500 uppercase tracking-wider">Akurasi XGBoost</div>
+        <div class="text-2xl font-bold text-zinc-50 tabular-nums mt-1">99,19%</div>
+        <div class="text-xs text-zinc-400 mt-1">14 Fitur Vital CICIDS-2017</div>
       </div>
       <div>
-        <div class="text-xs font-mono text-zinc-500 uppercase tracking-wider">Overhead Proxy</div>
-        <div class="text-2xl font-bold text-zinc-50 tabular-nums mt-1">&lt; 3 ms</div>
-        <div class="text-xs text-zinc-400 mt-1">Inspeksi Payload HTTP</div>
+        <div class="text-xs font-mono text-zinc-500 uppercase tracking-wider">Latensi Inspeksi</div>
+        <div class="text-2xl font-bold text-zinc-50 tabular-nums mt-1">&lt; 10 ms</div>
+        <div class="text-xs text-zinc-400 mt-1">Inspeksi Payload HTTP L7</div>
       </div>
       <div>
         <div class="text-xs font-mono text-zinc-500 uppercase tracking-wider">Lapisan Pertahanan</div>
-        <div class="text-2xl font-bold text-zinc-50 tabular-nums mt-1">3 Layer</div>
-        <div class="text-xs text-zinc-400 mt-1">WAF, ML Flow, Packet Sniffer</div>
+        <div class="text-2xl font-bold text-zinc-50 tabular-nums mt-1">3 Tier</div>
+        <div class="text-xs text-zinc-400 mt-1">Rate Limit, Web L7, Flow L3/4</div>
       </div>
       <div>
         <div class="text-xs font-mono text-zinc-500 uppercase tracking-wider">Notifikasi SOC</div>
@@ -219,54 +223,54 @@
         <div class="rounded-lg border border-white/[0.08] bg-[#111114] p-6 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
-              <span class="text-xs font-mono text-zinc-500">LAYER 01</span>
+              <span class="text-xs font-mono text-zinc-500">TIER 01</span>
               <svg class="w-5 h-5 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
               </svg>
             </div>
-            <h3 class="text-base font-semibold text-zinc-100">Reverse Proxy WAF Gateway</h3>
+            <h3 class="text-base font-semibold text-zinc-100">Perimeter Rate Limiter &amp; WAF Gateway</h3>
             <p class="text-sm text-zinc-400 mt-2 leading-relaxed">
-              Mencegat permintaan berbahaya di gerbang masuk dengan deteksi signature OWASP (SQLi, XSS, LFI/RFI, Command Injection) serta rate limiter adaptif per-IP.
+              Mencegat banjir permintaan HTTP Flood di gerbang masuk dengan sliding-window rate limiter per-IP sebelum membebani mesin klasifikasi ML.
             </p>
           </div>
           <div class="mt-6 pt-4 border-t border-white/[0.06] text-xs font-mono text-zinc-400">
-            Respon Blokir: HTTP 403 / 429
+            Respon Blokir: HTTP 429 / 403
           </div>
         </div>
 
         <div class="rounded-lg border border-white/[0.08] bg-[#111114] p-6 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
-              <span class="text-xs font-mono text-zinc-500">LAYER 02</span>
+              <span class="text-xs font-mono text-zinc-500">TIER 02</span>
               <svg class="w-5 h-5 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
               </svg>
             </div>
-            <h3 class="text-base font-semibold text-zinc-100">Dual-Model Ensemble AI</h3>
+            <h3 class="text-base font-semibold text-zinc-100">XGBoost Web Attack L7 (TF-IDF)</h3>
             <p class="text-sm text-zinc-400 mt-2 leading-relaxed">
-              Mengklasifikasikan flow jaringan CICIDS-2017 secara paralel menggunakan XGBoost dan Random Forest untuk mengenali serangan volumetrik maupun stealth scan.
+              Memindai muatan teks HTTP menggunakan Regex Sanity Check dan XGBoost TF-IDF Character N-Gram (1–4) untuk mendeteksi SQL Injection, XSS, serta kelas web tambahan via retraining.
             </p>
           </div>
           <div class="mt-6 pt-4 border-t border-white/[0.06] text-xs font-mono text-zinc-400">
-            Klasifikasi: Flow &amp; CSV Telemetry
+            Klasifikasi: Payload HTTP L7
           </div>
         </div>
 
         <div class="rounded-lg border border-white/[0.08] bg-[#111114] p-6 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-4">
-              <span class="text-xs font-mono text-zinc-500">LAYER 03</span>
+              <span class="text-xs font-mono text-zinc-500">TIER 03</span>
               <svg class="w-5 h-5 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
               </svg>
             </div>
-            <h3 class="text-base font-semibold text-zinc-100">Live Packet Sniffer &amp; AI Triage</h3>
+            <h3 class="text-base font-semibold text-zinc-100">XGBoost Network Flow &amp; Live Sniffer</h3>
             <p class="text-sm text-zinc-400 mt-2 leading-relaxed">
-              Menangkap paket TCP/UDP/ICMP langsung dari antarmuka jaringan serta menyediakan Asisten AI untuk analisis forensik insiden dan rekomendasi mitigasi.
+              Mengagregasi sesi alur 5-tuple menjadi 14 fitur vital CICIDS-2017 untuk mendeteksi DDoS, DoS, dan PortScan, dilengkapi Asisten AI untuk rekomendasi mitigasi.
             </p>
           </div>
           <div class="mt-6 pt-4 border-t border-white/[0.06] text-xs font-mono text-zinc-400">
-            Integrasi: Scapy &amp; Gemini Forensics
+            Integrasi: Scapy, PostgreSQL &amp; Telegram
           </div>
         </div>
       </div>

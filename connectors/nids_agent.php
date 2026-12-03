@@ -26,6 +26,9 @@ if (!defined('NIDS_API_KEY')) {
         // Abaikan jika dipanggil dari command line (CLI)
         if (php_sapi_name() === 'cli') return;
 
+        // Hindari duplikasi pencatatan jika request sudah melewati NIDS WAF Gateway
+        if (!empty($_SERVER['HTTP_X_NIDS_PROXY'])) return;
+
         $server_url = rtrim(NIDS_SERVER_URL, '/');
         $api_key    = trim(NIDS_API_KEY);
 
@@ -57,9 +60,10 @@ if (!defined('NIDS_API_KEY')) {
     }
 
     $uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
+    $uri_path = parse_url($uri, PHP_URL_PATH) ?: $uri;
 
-    // Abaikan aset statis (CSS, JS, gambar, font)
-    if (preg_match('/\.(css|js|jpg|jpeg|png|gif|ico|svg|woff|woff2|ttf|eot)$/i', $uri)) {
+    // Abaikan aset statis (CSS, JS, gambar, font — termasuk yang memiliki query ?v=...)
+    if (preg_match('/\.(css|js|jpg|jpeg|png|gif|ico|svg|woff|woff2|ttf|eot)$/i', $uri_path)) {
         return;
     }
 

@@ -24,9 +24,9 @@ def login():
         return redirect(url_for('superadmin.overview'))
 
     if request.method == 'POST':
-        email = request.form.get('email', '').strip()
+        email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter(User.email.ilike(email)).first() if email else None
 
         if not user or not user.check_password(password):
             log_admin_action(
@@ -439,9 +439,11 @@ def website_alerts(website_id):
 def system():
     """Engine health, AI server key status, and platform audit logs."""
     from detectors.cicids_flow_detector import flow_detector
+    from detectors.web_attack_detector import web_attack_detector
 
     server_llm_configured = bool(SecurityAssistantService.get_effective_api_key())
     audit_logs = AdminAuditLog.query.order_by(AdminAuditLog.created_at.desc()).limit(60).all()
+    web_info = web_attack_detector.get_model_info()
 
     sys_info = {
         'db_dialect': db.engine.dialect.name,
@@ -453,6 +455,9 @@ def system():
         'xgb_loaded': flow_detector.xgb_model is not None,
         'scaler_loaded': flow_detector.scaler is not None,
         'algorithm': flow_detector.algorithm,
+        'web_model_loaded': bool(web_info.get('loaded')),
+        'web_model_algorithm': web_info.get('algorithm', 'XGBoost + TF-IDF'),
+        'web_model_classes': len(web_info.get('classes', [])),
     }
 
     return render_template(

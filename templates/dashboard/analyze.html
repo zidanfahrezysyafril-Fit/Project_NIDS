@@ -106,12 +106,12 @@
         Jalankan kode ini di akhir notebook Colab kamu:
       </div>
       <div style="background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:10px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7;overflow-x:auto;">
-        <span style="color:#7986a3;"># Export model bundle</span><br>
+        <span style="color:#7986a3;"># Export model bundle (Pure XGBoost)</span><br>
         <span style="color:#a78bfa;">import</span> joblib<br>
         bundle = {<br>
         &nbsp;&nbsp;<span style="color:#40c4ff;">'xgb_model'</span>: xgb_clf,<br>
-        &nbsp;&nbsp;<span style="color:#40c4ff;">'rf_model'</span>: rf_clf,<br>
         &nbsp;&nbsp;<span style="color:#40c4ff;">'scaler'</span>: scaler,<br>
+        &nbsp;&nbsp;<span style="color:#40c4ff;">'features'</span>: selected_features,<br>
         }<br>
         joblib.dump(bundle, <span style="color:#40c4ff;">'/content/cicids_flow_model.pkl'</span>)<br>
         <br>

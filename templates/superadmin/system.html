@@ -22,7 +22,11 @@
           <strong style="color:{{ '#10B981' if sniffer_running else '#EF4444' }};">{{ sniffer_stats.status }}</strong>
         </div>
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="color:#A1A1AA;">CICIDS Flow Model (.pkl)</span>
+          <span style="color:#A1A1AA;">Web Attack Model L7 (.pkl)</span>
+          <strong style="color:{{ '#10B981' if sys_info.web_model_loaded else '#F59E0B' }};">{{ 'Dimuat (' ~ sys_info.web_model_algorithm ~ ' • ' ~ sys_info.web_model_classes ~ ' kelas)' if sys_info.web_model_loaded else 'Regex Fallback' }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:#A1A1AA;">CICIDS Flow Model L3/4 (.pkl)</span>
           <strong style="color:{{ '#10B981' if sys_info.xgb_loaded else '#F59E0B' }};">{{ 'Dimuat (' ~ sys_info.algorithm ~ ')' if sys_info.xgb_loaded else 'Heuristik Fallback' }}</strong>
         </div>
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">

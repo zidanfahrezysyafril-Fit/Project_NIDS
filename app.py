@@ -155,9 +155,9 @@ def login():
     if current_user.is_authenticated:
         return redirect(url_for('index'))
     if request.method == 'POST':
-        email    = request.form.get('email', '').strip()
+        email    = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter(User.email.ilike(email)).first() if email else None
         if user and user.check_password(password):
             # Pisahkan portal login: akun superadmin tidak diizinkan login lewat /login user biasa
             if getattr(user, 'is_superadmin', False):
@@ -204,23 +204,26 @@ def register():
         return redirect(url_for('index'))
     if request.method == 'POST':
         name     = request.form.get('name', '').strip()
-        email    = request.form.get('email', '').strip()
+        email    = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         if not name or not email or not password:
             flash('Semua field wajib diisi.', 'warning')
             return redirect(url_for('register'))
+        if '@' not in email or '.' not in email.split('@')[-1]:
+            flash('Format alamat email tidak valid.', 'warning')
+            return redirect(url_for('register'))
         if len(password) < 8:
             flash('Password minimal 8 karakter.', 'warning')
             return redirect(url_for('register'))
-        if User.query.filter_by(email=email).first():
+        if User.query.filter(User.email.ilike(email)).first():
             flash('Email sudah terdaftar. Silakan login.', 'warning')
             return redirect(url_for('login'))
         # Generate username unik dari prefix email
-        username = email.split('@')[0]
-        base = username
+        base = (email.split('@')[0] or 'user')[:40]
+        username = base
         counter = 1
         while User.query.filter_by(username=username).first():
-            username = f"{base}{counter}"
+            username = f"{base[:36]}{counter}"
             counter += 1
         user = User(username=username, full_name=name, email=email)
         user.set_password(password)
@@ -296,6 +299,7 @@ def add_website():
             status     = 'Menunggu Konektor',
         )
         db.session.add(site)
+        db.session.flush()
         current_user.last_selected_target_id = site.id
         db.session.commit()
         session['last_website_id'] = site.id
@@ -411,17 +415,23 @@ def dashboard(website_id):
     db.session.commit()
 
     recent_alerts = Alert.query.filter_by(website_id=website_id)\
-                               .order_by(Alert.created_at.desc()).limit(30).all()
+                               .order_by(Alert.created_at.desc()).limit(200).all()
     metrics = TrafficMetric.query.filter_by(website_id=website_id)\
                                  .order_by(TrafficMetric.timestamp.desc()).limit(60).all()
+
+    # Hitung statistik dari SELURUH alert website ini di database (bukan hanya potongan 30 baris terakhir)
+    type_counts = db.session.query(Alert.attack_type, db.func.count(Alert.id))\
+                            .filter(Alert.website_id == website_id)\
+                            .group_by(Alert.attack_type).all()
+    stat_total = sum(cnt for _, cnt in type_counts)
+    stat_ddos = sum(cnt for t, cnt in type_counts if any(k in (t or '').lower() for k in ['ddos', 'dos', 'hulk', 'portscan', 'slowloris']))
+    stat_xss = sum(cnt for t, cnt in type_counts if 'xss' in (t or '').lower())
+    stat_sqli = sum(cnt for t, cnt in type_counts if 'sql' in (t or '').lower())
+    stat_other = max(0, stat_total - (stat_ddos + stat_xss + stat_sqli))
 
     # Precalculate stats to pass to template cleanly (avoids complex Jinja in HTML/JS)
     last_ts = int(recent_alerts[0].created_at.timestamp()) if recent_alerts else 0
     last_alert_id = recent_alerts[0].id if recent_alerts else 0
-    stat_ddos = sum(1 for a in recent_alerts if any(k in a.attack_type.lower() for k in ['ddos', 'dos', 'hulk', 'portscan', 'slowloris']))
-    stat_xss = sum(1 for a in recent_alerts if 'XSS' in a.attack_type)
-    stat_sqli = sum(1 for a in recent_alerts if 'SQL' in a.attack_type)
-    stat_other = max(0, len(recent_alerts) - (stat_ddos + stat_xss + stat_sqli))
 
     return render_template('dashboard/index.html',
                            site=site,
@@ -429,6 +439,7 @@ def dashboard(website_id):
                            metrics=metrics,
                            last_ts=last_ts,
                            last_alert_id=last_alert_id,
+                           stat_total=stat_total,
                            stat_ddos=stat_ddos,
                            stat_xss=stat_xss,
                            stat_sqli=stat_sqli,
@@ -454,18 +465,24 @@ def ddos_detection(website_id):
             flash('Nilai ambang batas tidak valid.', 'danger')
         return redirect(url_for('ddos_detection', website_id=website_id))
 
-    flow_alerts = Alert.query.filter(
-        Alert.website_id == website_id,
+    flow_filter = (
         (Alert.attack_type.ilike('%DDoS%')) |
         (Alert.attack_type.ilike('%DoS%')) |
         (Alert.attack_type.ilike('%PortScan%')) |
         (Alert.attack_type.ilike('%Patator%'))
-    ).order_by(Alert.created_at.desc()).limit(50).all()
+    )
+    flow_alerts = Alert.query.filter(
+        Alert.website_id == website_id,
+        flow_filter
+    ).order_by(Alert.created_at.desc()).limit(200).all()
 
-    count_ddos = sum(1 for a in flow_alerts if 'ddos' in a.attack_type.lower())
-    count_dos_hulk = sum(1 for a in flow_alerts if 'hulk' in a.attack_type.lower())
-    count_portscan = sum(1 for a in flow_alerts if 'portscan' in a.attack_type.lower())
-    count_slowloris = sum(1 for a in flow_alerts if 'slowloris' in a.attack_type.lower())
+    flow_counts = db.session.query(Alert.attack_type, db.func.count(Alert.id))\
+                            .filter(Alert.website_id == website_id, flow_filter)\
+                            .group_by(Alert.attack_type).all()
+    count_ddos = sum(cnt for t, cnt in flow_counts if 'ddos' in (t or '').lower())
+    count_dos_hulk = sum(cnt for t, cnt in flow_counts if 'hulk' in (t or '').lower())
+    count_portscan = sum(cnt for t, cnt in flow_counts if 'portscan' in (t or '').lower())
+    count_slowloris = sum(cnt for t, cnt in flow_counts if 'slowloris' in (t or '').lower())
 
     return render_template('dashboard/ddos.html',
                            site=site,
@@ -494,17 +511,28 @@ def web_attack_detection(website_id):
     """Halaman khusus Deteksi & Inspeksi Muatan Serangan Web (Layer 7: SQLi & XSS)."""
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
 
-    web_alerts = Alert.query.filter(
-        Alert.website_id == website_id,
+    web_filter = (
         (Alert.attack_type.ilike('%SQL%')) |
         (Alert.attack_type.ilike('%XSS%')) |
+        (Alert.attack_type.ilike('%Injection%')) |
+        (Alert.attack_type.ilike('%Traversal%')) |
+        (Alert.attack_type.ilike('%SSTI%')) |
+        (Alert.attack_type.ilike('%SSRF%')) |
         (Alert.attack_type.ilike('%Brute Force%')) |
         (Alert.attack_type.ilike('%Web Attack%'))
-    ).order_by(Alert.created_at.desc()).limit(50).all()
+    )
+    web_alerts = Alert.query.filter(
+        Alert.website_id == website_id,
+        web_filter
+    ).order_by(Alert.created_at.desc()).limit(200).all()
 
-    count_sqli = sum(1 for a in web_alerts if 'sql' in a.attack_type.lower())
-    count_xss = sum(1 for a in web_alerts if 'xss' in a.attack_type.lower())
-    count_other = max(0, len(web_alerts) - (count_sqli + count_xss))
+    web_counts = db.session.query(Alert.attack_type, db.func.count(Alert.id))\
+                           .filter(Alert.website_id == website_id, web_filter)\
+                           .group_by(Alert.attack_type).all()
+    web_total = sum(cnt for _, cnt in web_counts)
+    count_sqli = sum(cnt for t, cnt in web_counts if 'sql' in (t or '').lower())
+    count_xss = sum(cnt for t, cnt in web_counts if 'xss' in (t or '').lower())
+    count_other = max(0, web_total - (count_sqli + count_xss))
 
     return render_template('dashboard/web_attack.html',
                            site=site,
@@ -540,6 +568,10 @@ def api_test_payload():
 @login_required
 def api_alerts(website_id):
     """Endpoint polling alert terbaru (live update via JS)"""
+    if not getattr(current_user, 'is_superadmin', False):
+        Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
+    else:
+        Website.query.get_or_404(website_id)
     since_id = request.args.get('since_id', 0, type=int)
     since = request.args.get('since', 0, type=float)
     query = Alert.query.filter(Alert.website_id == website_id)
@@ -1063,7 +1095,7 @@ def proxy_gateway(website_id, subpath):
                     TelegramService.send_alert_notification_async(site.owner, site, alert_obj)
                 except Exception:
                     pass
-            return render_template('gateway_blocked.html', reason="DDoS Traffic Flood Exceeded", ip=client_ip, uri=full_uri, payload=None), 429
+            return render_template('gateway_blocked.html', status_code=429, reason="DDoS Traffic Flood Exceeded", ip=client_ip, uri=full_uri, payload=None), 429
 
         # 2. Layer 2: Deteksi Web Attack (SQLi & XSS via Regex + Text Model)
         is_attack, attack_type, pattern_desc, conf_score, payload_sample = web_attack_detector.inspect_request(
@@ -1086,6 +1118,7 @@ def proxy_gateway(website_id, subpath):
                 notes=f'Upaya serangan {norm_type} berhasil diblokir oleh NIDS Gateway.'
             )
             db.session.add(alert_obj)
+            db.session.flush()
             site.status = 'Serangan Aktif'
             site.total_alerts_count = (site.total_alerts_count or 0) + 1
             
@@ -1156,8 +1189,19 @@ def proxy_gateway(website_id, subpath):
             db.session.add(metric)
             db.session.commit()
 
-        excluded_headers = HOP_BY_HOP_HEADERS | {'content-encoding', 'content-length'}
+        excluded_headers = HOP_BY_HOP_HEADERS | {'content-encoding', 'content-length', 'set-cookie'}
         resp_headers = [(k, v) for k, v in backend_resp.headers.items() if k.lower() not in excluded_headers]
+
+        # Ekstrak seluruh header Set-Cookie secara terpisah (mencegah korup koma pada multi-cookie Laravel)
+        raw_set_cookies = []
+        if hasattr(backend_resp, 'raw') and backend_resp.raw is not None and hasattr(backend_resp.raw, 'headers'):
+            raw_hdrs = backend_resp.raw.headers
+            if hasattr(raw_hdrs, 'getlist'):
+                raw_set_cookies = raw_hdrs.getlist('Set-Cookie')
+            elif hasattr(raw_hdrs, 'get_all'):
+                raw_set_cookies = raw_hdrs.get_all('Set-Cookie') or []
+        if not raw_set_cookies and 'Set-Cookie' in backend_resp.headers:
+            raw_set_cookies = [backend_resp.headers['Set-Cookie']]
 
         # Handle Location header on redirects to keep visitor in gateway
         new_resp_headers = []
@@ -1167,9 +1211,14 @@ def proxy_gateway(website_id, subpath):
                     v = v.replace(origin_base, f"/gateway/{website_id}", 1)
                 elif v.startswith(backend_origin):
                     v = v.replace(backend_origin, f"/gateway/{website_id}", 1)
-                elif v.startswith('/'):
+                elif v.startswith('/') and not v.startswith(f"/gateway/{website_id}"):
                     v = f"/gateway/{website_id}{v}"
             new_resp_headers.append((k, v))
+
+        for sc in raw_set_cookies:
+            if request.scheme == 'http':
+                sc = re.sub(r';\s*Secure\b', '', sc, flags=re.IGNORECASE)
+            new_resp_headers.append(('Set-Cookie', sc))
 
         content_type = backend_resp.headers.get('content-type', '').lower()
         if 'text/html' in content_type:
@@ -1333,10 +1382,23 @@ def api_ai_chat():
     client_history = data.get('history') or []
     client_session_id = (data.get('session_id') or '').strip()
 
-    # If attack_log not supplied but alert_id is, load from DB
-    if not attack_log and alert_id:
-        a = Alert.query.get(alert_id)
-        if a:
+    # Verifikasi kepemilikan website_id & alert_id (cegah lintas-tenant IDOR)
+    is_sa = getattr(current_user, 'is_superadmin', False)
+    if website_id is not None:
+        site_check = Website.query.get(website_id) if is_sa else Website.query.filter_by(id=website_id, user_id=current_user.id).first()
+        if not site_check:
+            return jsonify({'success': False, 'reply': 'Akses ditolak: website tidak ditemukan atau bukan milik Anda.'}), 403
+
+    # If attack_log not supplied but alert_id is, load from DB (dengan cek kepemilikan)
+    if alert_id is not None:
+        if is_sa:
+            a = Alert.query.get(alert_id)
+        else:
+            a = Alert.query.join(Website, Alert.website_id == Website.id)\
+                           .filter(Alert.id == alert_id, Website.user_id == current_user.id).first()
+        if not a:
+            return jsonify({'success': False, 'reply': 'Akses ditolak: alert tidak ditemukan atau bukan milik Anda.'}), 403
+        if not attack_log:
             attack_log = {
                 'attack_type': a.attack_type,
                 'severity': a.severity,

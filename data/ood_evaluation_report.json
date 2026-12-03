@@ -1,0 +1,102 @@
+{
+  "mode": "engine_offline",
+  "baseline_known": {
+    "tp": 50,
+    "fn": 0,
+    "tn": 50,
+    "fp": 0,
+    "total": 100,
+    "accuracy": 100.0,
+    "precision": 100.0,
+    "recall": 100.0,
+    "f1": 100.0,
+    "fnr": 0.0,
+    "fpr": 0.0,
+    "avg_latency_ms": 4.148,
+    "per_category": {
+      "SQL Injection": {
+        "detected": 25,
+        "missed": 0,
+        "recall_pct": 100.0
+      },
+      "XSS": {
+        "detected": 25,
+        "missed": 0,
+        "recall_pct": 100.0
+      }
+    }
+  },
+  "ood_unseen_cmdi_lfi_ssti": {
+    "tp": 2,
+    "fn": 48,
+    "tn": 50,
+    "fp": 0,
+    "total": 100,
+    "accuracy": 52.0,
+    "precision": 100.0,
+    "recall": 4.0,
+    "f1": 7.69,
+    "fnr": 96.0,
+    "fpr": 0.0,
+    "avg_latency_ms": 6.331,
+    "per_category": {
+      "Command Injection": {
+        "detected": 0,
+        "missed": 20,
+        "recall_pct": 0.0
+      },
+      "Path Traversal": {
+        "detected": 1,
+        "missed": 14,
+        "recall_pct": 6.67
+      },
+      "SSTI": {
+        "detected": 1,
+        "missed": 14,
+        "recall_pct": 6.67
+      }
+    }
+  },
+  "ldap_xpath_before_retrain": {
+    "tp": 0,
+    "fn": 50,
+    "tn": 50,
+    "fp": 0,
+    "total": 100,
+    "accuracy": 50.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "fnr": 100.0,
+    "fpr": 0.0,
+    "avg_latency_ms": 6.989,
+    "per_category": {
+      "LDAP & XPath Injection": {
+        "detected": 0,
+        "missed": 50,
+        "recall_pct": 0.0
+      }
+    }
+  },
+  "ldap_xpath_after_retrain": {
+    "tp": 23,
+    "fn": 27,
+    "tn": 50,
+    "fp": 0,
+    "total": 100,
+    "accuracy": 73.0,
+    "precision": 100.0,
+    "recall": 46.0,
+    "f1": 63.01,
+    "fnr": 54.0,
+    "fpr": 0.0,
+    "avg_latency_ms": 7.049,
+    "per_category": {
+      "LDAP & XPath Injection": {
+        "detected": 23,
+        "missed": 27,
+        "recall_pct": 46.0
+      }
+    }
+  }
+}
