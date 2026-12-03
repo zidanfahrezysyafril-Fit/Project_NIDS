@@ -31,15 +31,15 @@
      style="display:none;"></div>
 
 <!-- ── WAF GATEWAY QUICK ACCESS BAR ── -->
-<div style="background:linear-gradient(135deg,rgba(6,182,212,0.08) 0%,rgba(10,14,22,0.92) 100%);border:1px solid rgba(6,182,212,0.25);border-radius:14px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+<div class="card" style="padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:#10B981;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);padding:4px 10px;border-radius:6px;">
-      <span style="width:6px;height:6px;border-radius:50%;background:#10B981;box-shadow:0 0 8px #10B981;"></span>
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#10B981;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);padding:3px 9px;border-radius:6px;">
+      <span style="width:6px;height:6px;border-radius:50%;background:#10B981;"></span>
       WAF Gateway Aktif
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
-      <span style="font-size:12.5px;color:#94A3B8;">Akses Terproteksi:</span>
-      <code style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#38BDF8;background:rgba(0,0,0,0.4);border:1px solid rgba(6,182,212,0.2);padding:4px 10px;border-radius:8px;" id="gw-url-display">http://localhost:5000/gateway/{{ site.id }}/</code>
+      <span style="font-size:12px;color:var(--text-dim);">Akses Terproteksi:</span>
+      <code class="mono" style="color:#E4E4E7;background:#09090B;border:1px solid var(--border);padding:3px 9px;border-radius:6px;" id="gw-url-display">http://localhost:5000/gateway/{{ site.id }}/</code>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:8px;">
@@ -126,20 +126,20 @@
 </div>
 
 <!-- ── LIVE SNIFFER & AI ENGINE TELEMETRY BAR ── -->
-<div class="card" style="margin-bottom:28px;padding:20px 24px;background:linear-gradient(135deg,rgba(18,24,36,0.92) 0%,rgba(10,14,22,0.96) 100%);border-color:rgba(6,182,212,0.25);">
+<div class="card" style="margin-bottom:20px;padding:16px 20px;">
   <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
     
     <!-- Engine Info Left -->
-    <div style="display:flex;align-items:center;gap:14px;">
-      <div style="width:12px;height:12px;border-radius:50%;background:#10B981;box-shadow:0 0 12px #10B981;flex-shrink:0;"></div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:8px;height:8px;border-radius:50%;background:#10B981;flex-shrink:0;"></div>
       <div>
-        <div style="font-weight:700;font-size:14.5px;color:#FFFFFF;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span>Traffic Sniffer & XGBoost AI Engine</span>
-          <span style="font-size:11px;font-weight:600;background:rgba(16,185,129,0.12);color:#10B981;border:1px solid rgba(16,185,129,0.3);padding:2px 8px;border-radius:6px;">14 Fitur Aktif</span>
-          <span style="font-size:11px;font-weight:600;background:rgba(6,182,212,0.12);color:#06B6D4;border:1px solid rgba(6,182,212,0.3);padding:2px 8px;border-radius:6px;" id="sniffer-mode-badge">Gateway Mode</span>
+        <div style="font-weight:600;font-size:14px;color:#FAFAFA;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>Traffic Sniffer &amp; XGBoost Engine</span>
+          <span class="badge badge-low">14 Fitur Aktif</span>
+          <span class="badge" style="background:#18181C;border:1px solid var(--border);color:#A1A1AA;" id="sniffer-mode-badge">Gateway Mode</span>
         </div>
-        <div style="font-size:12px;color:#94A3B8;margin-top:3px;">
-          Menyadap aliran paket & mengekstraksi 14 fitur flow ke model XGBoost secara real-time.
+        <div style="font-size:12px;color:#71717A;margin-top:2px;">
+          Menyadap aliran paket &amp; mengekstraksi 14 fitur flow secara real-time.
         </div>
       </div>
     </div>
@@ -151,10 +151,12 @@
         <div style="font-size:14px;font-weight:700;color:#38BDF8;font-family:'JetBrains Mono',monospace;" id="sniffer-metrics">0 pkt / 0 flow</div>
       </div>
       <div style="display:flex;gap:8px;">
+        {% if current_user.is_superadmin %}
         <button class="btn btn-secondary btn-sm" id="sniffer-toggle-btn" onclick="toggleSniffer()" style="border-color:rgba(6,182,212,0.4);color:#06B6D4;display:inline-flex;align-items:center;gap:5px;">
           <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
           <span id="sniffer-toggle-txt">Hentikan</span>
         </button>
+        {% endif %}
         <button class="btn btn-secondary btn-sm" onclick="triggerSnifferBurst('DDoS')" style="border-color:rgba(239,68,68,0.4);color:#EF4444;display:inline-flex;align-items:center;gap:5px;" title="Injeksi burst paket sintetis untuk uji pipeline & alerting">
           <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
           <span>Uji DDoS (Mock)</span>
@@ -565,7 +567,7 @@ function appendAlerts(alerts) {
     const rows = tbody.querySelectorAll('tr');
     if (rows.length > 50) rows[rows.length-1].remove();
   });
-  renderPagination('alerts-tbody', 'alerts-pagination', 10);
+  applyFilter();
 }
 
 function updateStatsCount(newAlerts) {
@@ -585,17 +587,22 @@ function updateStatsCount(newAlerts) {
 
 setInterval(fetchAlerts, 5000);
 
-// ── Filter Table ─────────────────────────────────────────────────────
-document.getElementById('filter-type').addEventListener('change', applyFilter);
-document.getElementById('filter-severity').addEventListener('change', applyFilter);
-function applyFilter() {
+// ── Filter Table + 5-Item Slide Pagination ───────────────────────────
+document.getElementById('filter-type').addEventListener('change', () => { applyFilter(true); });
+document.getElementById('filter-severity').addEventListener('change', () => { applyFilter(true); });
+function applyFilter(resetPage = false) {
   const type = document.getElementById('filter-type').value;
   const sev  = document.getElementById('filter-severity').value;
-  document.querySelectorAll('.alert-row').forEach(row => {
+  document.querySelectorAll('#alerts-tbody tr.alert-row').forEach(row => {
     const matchType = !type || row.dataset.type === type;
     const matchSev  = !sev  || row.dataset.severity === sev;
-    row.style.display = (matchType && matchSev) ? '' : 'none';
+    row.dataset.filteredOut = (matchType && matchSev) ? '0' : '1';
   });
+  if (resetPage && window.goSlidePage) {
+    goSlidePage('alerts-tbody', 1);
+  } else if (window.renderPagination) {
+    renderPagination('alerts-tbody', 'alerts-pagination', 5);
+  }
 }
 
 // ── Trigger Simulation ────────────────────────────────────────────────
@@ -699,66 +706,7 @@ async function updateAlertStatus(alertId, newStatus) {
   }
 }
 
-// ── Pagination ────────────────────────────────────────────────────────
-const _pageState = {};
-
-function renderPagination(tbodyId, paginationId, pageSize) {
-  const tbody = document.getElementById(tbodyId);
-  const pg = document.getElementById(paginationId);
-  if (!tbody || !pg) return;
-
-  const rows = Array.from(tbody.querySelectorAll('tr.alert-row'));
-  const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const currentPage = Math.min(_pageState[tbodyId] || 1, totalPages);
-  _pageState[tbodyId] = currentPage;
-
-  rows.forEach((r, i) => {
-    const page = Math.floor(i / pageSize) + 1;
-    r.style.display = page === currentPage ? '' : 'none';
-  });
-
-  if (totalPages <= 1) { pg.innerHTML = ''; return; }
-
-  const getPages = (c, t) => {
-    if (t <= 7) return Array.from({length: t}, (_, i) => i + 1);
-    const pages = new Set([1, t, c]);
-    for (let i = c - 2; i <= c + 2; i++) if (i >= 1 && i <= t) pages.add(i);
-    return Array.from(pages).sort((a, b) => a - b);
-  };
-
-  let html = '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid rgba(148,163,184,0.1);">';
-  html += `<span style="font-size:12px;color:var(--text-muted);">Halaman <strong style="color:#CBD5E1;">${currentPage}</strong> dari <strong style="color:#CBD5E1;">${totalPages}</strong> &nbsp;(${total} alert)</span>`;
-  html += '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">';
-
-  if (currentPage > 1) {
-    html += `<button onclick="goPage('${tbodyId}','${paginationId}',${pageSize},${currentPage - 1})" class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 9px;">&#8249; Sebelumnya</button>`;
-  }
-
-  let prev = null;
-  for (const p of getPages(currentPage, totalPages)) {
-    if (prev !== null && p - prev > 1) html += `<span style="color:var(--text-muted);padding:0 2px;font-size:12px;">&#8230;</span>`;
-    if (p === currentPage) {
-      html += `<span style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:26px;padding:0 6px;background:rgba(6,182,212,0.2);border:1px solid #06B6D4;color:#38BDF8;border-radius:6px;font-size:11px;font-weight:700;">${p}</span>`;
-    } else {
-      html += `<button onclick="goPage('${tbodyId}','${paginationId}',${pageSize},${p})" class="btn btn-secondary btn-sm" style="font-size:11px;padding:0 6px;min-width:28px;height:26px;">${p}</button>`;
-    }
-    prev = p;
-  }
-
-  if (currentPage < totalPages) {
-    html += `<button onclick="goPage('${tbodyId}','${paginationId}',${pageSize},${currentPage + 1})" class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 9px;">Berikutnya &#8250;</button>`;
-  }
-
-  html += '</div></div>';
-  pg.innerHTML = html;
-}
-
-function goPage(tbodyId, paginationId, pageSize, page) {
-  _pageState[tbodyId] = page;
-  renderPagination(tbodyId, paginationId, pageSize);
-}
-
-renderPagination('alerts-tbody', 'alerts-pagination', 10);
+// ── Pagination (5 items per slide via shared helper in main.js) ───────
+renderPagination('alerts-tbody', 'alerts-pagination', 5);
 </script>
 {% endblock %}

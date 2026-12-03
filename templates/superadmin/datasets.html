@@ -1,0 +1,591 @@
+{% extends "base_app.html" %}
+{% block title %}Dataset &amp; Latih AI — Superadmin{% endblock %}
+{% block page_title %}Manajemen Dataset &amp; Pelatihan AI (Superadmin){% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+
+  <!-- Live Retrain Progress Banner -->
+  <div id="retrain-live-banner" class="card mb-6" style="display:{{ 'block' if retrain_state.is_running else 'none' }};border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.06);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:14px;font-weight:700;color:#F59E0B;">Pelatihan Ulang AI Sedang Berjalan...</div>
+        <div id="retrain-stage-text" style="font-size:12.5px;color:#E4E4E7;margin-top:2px;">{{ retrain_state.stage }}</div>
+      </div>
+      <span id="retrain-pct-badge" class="mono" style="font-size:13px;font-weight:700;color:#F59E0B;">{{ retrain_state.progress_pct }}%</span>
+    </div>
+    <div style="width:100%;height:6px;background:#18181B;border-radius:99px;overflow:hidden;margin-top:10px;">
+      <div id="retrain-progress-bar" style="width:{{ retrain_state.progress_pct }}%;height:100%;background:#F59E0B;transition:width 0.35s ease;"></div>
+    </div>
+  </div>
+
+  <!-- Active Models Overview -->
+  <div class="grid-2 mb-6" style="gap:16px;">
+    <!-- Web Attack Model Card -->
+    <div class="card" style="border-color:rgba(245,158,11,0.25);">
+      <div class="card-header" style="margin-bottom:12px;">
+        <div>
+          <div class="card-title">Model Serangan Web (Layer 7)</div>
+          <div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">{{ web_info.algorithm }}</div>
+        </div>
+        <span class="badge {{ 'badge-success' if web_info.loaded else 'badge-secondary' }}">
+          {{ 'Aktif' if web_info.loaded else 'Belum Dimuat' }}
+        </span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+          <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji</div>
+          <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
+            {{ '%.2f%%'|format(web_info.metrics.accuracy * 100) if web_info.metrics.get('accuracy') is not none else '–' }}
+          </div>
+        </div>
+        <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+          <div style="font-size:11px;color:var(--text-dim);">F1-Weighted</div>
+          <div class="mono" style="font-size:18px;font-weight:700;color:#FAFAFA;margin-top:2px;">
+            {{ '%.2f%%'|format(web_info.metrics.f1_weighted * 100) if web_info.metrics.get('f1_weighted') is not none else '–' }}
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">
+        Kelas Serangan Dikenali (<strong>{{ web_info.classes|length }}</strong>):
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+        {% for cls in web_info.classes %}
+          <span class="badge" style="font-size:10.5px;background:rgba(255,255,255,0.06);color:#E4E4E7;border:1px solid var(--border);">{{ cls }}</span>
+        {% endfor %}
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-retrain-web"
+                onclick="triggerRetrain('web_attack')"
+                style="background:#F59E0B;color:#09090B;border-color:#F59E0B;font-weight:600;">
+          Latih Ulang Model Web
+        </button>
+        {% if web_info.has_backup %}
+        <form method="POST" action="{{ url_for('superadmin.datasets_rollback') }}" style="margin:0;">
+          <input type="hidden" name="model_type" value="web_attack" />
+          <button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('Kembalikan model Web Attack ke versi cadangan sebelumnya?');">
+            Rollback Versi Lama
+          </button>
+        </form>
+        {% endif %}
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11.5px;color:var(--text-dim);cursor:pointer;">
+        <input type="checkbox" id="chk-include-base-web" checked style="accent-color:#F59E0B;" />
+        Gabungkan dengan dataset dasar ({{ 'web_attack_combined.csv tersedia' if base_web_exists else 'dataset dasar tidak ditemukan' }}) agar SQLi &amp; XSS lama tidak hilang
+      </label>
+    </div>
+
+    <!-- CICIDS Flow Model Card -->
+    <div class="card">
+      <div class="card-header" style="margin-bottom:12px;">
+        <div>
+          <div class="card-title">Model Network Flow (Layer 3/4)</div>
+          <div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">{{ flow_info.algorithm }} (14 Fitur Vital CICIDS)</div>
+        </div>
+        <span class="badge {{ 'badge-success' if flow_info.loaded else 'badge-secondary' }}">
+          {{ 'Aktif' if flow_info.loaded else 'Belum Dimuat' }}
+        </span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+          <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji</div>
+          <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
+            {{ '%.2f%%'|format(flow_info.metrics.accuracy * 100) if flow_info.metrics.get('accuracy') is not none else '–' }}
+          </div>
+        </div>
+        <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+          <div style="font-size:11px;color:var(--text-dim);">F1-Weighted</div>
+          <div class="mono" style="font-size:18px;font-weight:700;color:#FAFAFA;margin-top:2px;">
+            {{ '%.2f%%'|format(flow_info.metrics.f1_weighted * 100) if flow_info.metrics.get('f1_weighted') is not none else '–' }}
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">
+        Kelas Flow Dikenali (<strong>{{ flow_info.classes|length }}</strong>):
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;max-height:66px;overflow-y:auto;">
+        {% for cls in flow_info.classes %}
+          <span class="badge" style="font-size:10px;background:rgba(255,255,255,0.05);color:#A1A1AA;border:1px solid var(--border);">{{ cls }}</span>
+        {% endfor %}
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-retrain-flow"
+                onclick="triggerRetrain('cicids_flow')"
+                style="border-color:rgba(245,158,11,0.35);color:#F59E0B;">
+          Latih Ulang Model Flow
+        </button>
+        {% if flow_info.has_backup %}
+        <form method="POST" action="{{ url_for('superadmin.datasets_rollback') }}" style="margin:0;">
+          <input type="hidden" name="model_type" value="cicids_flow" />
+          <button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('Kembalikan model Network Flow ke versi cadangan sebelumnya?');">
+            Rollback Versi Lama
+          </button>
+        </form>
+        {% endif %}
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:10px;">
+        {{ 'Base CSV cicids_base.csv tersedia.' if base_flow_exists else 'Catatan: data/cicids_base.csv tidak ada; retrain Flow akan memakai seluruh dataset Flow aktif yang diunggah.' }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Tabular Model Card -->
+  <div class="card mb-6">
+    <div class="card-header" style="margin-bottom:12px;">
+      <div>
+        <div class="card-title">Model Tabel Kustom (CSV Numerik Multi-Domain)</div>
+        <div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">
+          {{ tabular_info.algorithm }} &bull; Untuk dataset fitur numerik bebas (mis. DNS Data Exfiltration, IoT, UNSW-NB15). Diuji lewat menu <strong>Analisis CSV</strong> pada website.
+        </div>
+      </div>
+      <span class="badge {{ 'badge-success' if tabular_info.loaded else 'badge-secondary' }}">
+        {{ ('Aktif (' ~ tabular_info.schema_count ~ ' skema)') if tabular_info.loaded else 'Belum Dilatih' }}
+      </span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;">
+      <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+        <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji (rata-rata)</div>
+        <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
+          {{ '%.2f%%'|format(tabular_info.metrics.accuracy * 100) if tabular_info.metrics.get('accuracy') is not none else '–' }}
+        </div>
+      </div>
+      <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+        <div style="font-size:11px;color:var(--text-dim);">F1-Weighted (rata-rata)</div>
+        <div class="mono" style="font-size:18px;font-weight:700;color:#FAFAFA;margin-top:2px;">
+          {{ '%.2f%%'|format(tabular_info.metrics.f1_weighted * 100) if tabular_info.metrics.get('f1_weighted') is not none else '–' }}
+        </div>
+      </div>
+    </div>
+
+    {% if tabular_info.schemas %}
+    <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+      {% for sc in tabular_info.schemas %}
+      <div style="padding:8px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;font-size:12px;color:#E4E4E7;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <strong>{{ sc.name }}</strong>
+        <span class="mono" style="color:var(--text-dim);">{{ sc.feature_count }} fitur</span>
+        {% for cls in sc.classes %}
+          <span class="badge" style="font-size:10.5px;background:rgba(255,255,255,0.06);color:#E4E4E7;border:1px solid var(--border);">{{ cls }}</span>
+        {% endfor %}
+        {% if sc.accuracy is not none %}
+          <span class="mono" style="color:#10B981;margin-left:auto;">{{ '%.2f%%'|format(sc.accuracy * 100) }}</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="font-size:12px;color:var(--text-dim);margin-bottom:14px;">
+      Belum ada model tabel. Unggah CSV numerik berlabel (mis. <code class="mono">DNS_Data_Exfiltration_Siap_Upload.csv</code>), lalu klik Latih Ulang Model Tabel.
+    </div>
+    {% endif %}
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-retrain-tabular"
+              onclick="triggerRetrain('custom_tabular')"
+              style="border-color:rgba(245,158,11,0.35);color:#F59E0B;">
+        Latih Ulang Model Tabel
+      </button>
+      {% if tabular_info.has_backup %}
+      <form method="POST" action="{{ url_for('superadmin.datasets_rollback') }}" style="margin:0;">
+        <input type="hidden" name="model_type" value="custom_tabular" />
+        <button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('Kembalikan Model Tabel Kustom ke versi cadangan sebelumnya?');">
+          Rollback Versi Lama
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Upload Dataset Baru (Deteksi Otomatis) -->
+  <div class="card mb-6">
+    <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div class="card-title">Unggah Dataset Serangan Baru (Deteksi Kolom &amp; Model Otomatis)</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">
+          Cukup pilih file CSV serangan apa saja dan klik Simpan. Target model serta kolom payload &amp; label dideteksi otomatis oleh sistem.
+        </div>
+      </div>
+      <a href="{{ url_for('superadmin.datasets_sample_csv') }}" class="btn btn-secondary btn-sm">
+        Unduh Contoh CSV (3 Serangan Baru)
+      </a>
+    </div>
+
+    <form method="POST" action="{{ url_for('superadmin.datasets_upload') }}" enctype="multipart/form-data" id="form-upload-dataset" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="grid-2" style="gap:14px;">
+        <div>
+          <label class="form-label" for="ds_file">File Dataset (.csv)</label>
+          <input type="file" class="form-control" id="ds_file" name="file" accept=".csv" required onchange="inspectSelectedCsv()" />
+        </div>
+        <div>
+          <label class="form-label" for="ds_name">Nama Dataset / Jenis Serangan <span style="font-weight:400;color:var(--text-dim);">(Otomatis dari file)</span></label>
+          <input type="text" class="form-control" id="ds_name" name="name" data-autofilled="1"
+                 oninput="this.dataset.autofilled = this.value.trim() ? '0' : '1'"
+                 placeholder="Otomatis terisi sesuai nama file CSV yang dipilih" />
+        </div>
+      </div>
+
+      <div>
+        <label class="form-label" for="ds_desc">Catatan / Sumber Dataset (Opsional)</label>
+        <input type="text" class="form-control" id="ds_desc" name="description" placeholder="Contoh: Dataset GitHub / HuggingFace / pengujian Kali Linux" />
+      </div>
+
+      <!-- Ringkasan & Pratinjau Otomatis CSV -->
+      <div id="csv-inspect-box" style="display:none;padding:12px 14px;background:#0D0D10;border:1px solid rgba(16,185,129,0.28);border-radius:8px;">
+        <div id="csv-inspect-summary" style="font-size:12.5px;color:#E4E4E7;margin-bottom:8px;line-height:1.5;"></div>
+        <div id="csv-inspect-labels" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+        <div style="overflow-x:auto;">
+          <table class="table" style="font-size:11.5px;margin:0;" id="csv-preview-table"></table>
+        </div>
+      </div>
+
+      <!-- Pengaturan Manual Disembunyikan di Opsi Lanjutan -->
+      <details style="background:#0D0D10;border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+        <summary style="cursor:pointer;font-size:12px;color:var(--text-dim);user-select:none;">
+          Opsi Lanjutan: Ubah Pemetaan Kolom Secara Manual (Opsional — sudah diatur otomatis)
+        </summary>
+        <div class="grid-3" style="gap:14px;margin-top:12px;">
+          <div>
+            <label class="form-label" for="ds_model_type">Target Model AI</label>
+            <select class="form-control" id="ds_model_type" name="model_type" onchange="togglePayloadColVisibility()">
+              <option value="auto" selected>Deteksi Otomatis</option>
+              <option value="web_attack">Serangan Web / Teks HTTP (Layer 7)</option>
+              <option value="cicids_flow">Network Flow 14 Fitur CICIDS (Layer 3/4)</option>
+              <option value="custom_tabular">Tabel Numerik Bebas / Multi-Kolom (mis. DNS Exfiltration)</option>
+            </select>
+          </div>
+          <div id="wrap-payload-col">
+            <label class="form-label" for="ds_payload_col">Kolom Teks / Payload</label>
+            <select class="form-control" id="ds_payload_col" name="payload_col">
+              <option value="auto" selected>Deteksi Otomatis</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="ds_label_col">Kolom Label / Jenis Serangan</label>
+            <select class="form-control" id="ds_label_col" name="label_col">
+              <option value="auto" selected>Deteksi Otomatis</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="submit" class="btn btn-primary" style="background:#F59E0B;color:#09090B;border-color:#F59E0B;font-weight:600;">
+          Simpan &amp; Validasi Dataset
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Daftar Dataset Terunggah -->
+  <div class="card mb-6">
+    <div class="card-header">
+      <div class="card-title">Daftar Dataset Tambahan ({{ datasets_view|length }})</div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Dataset</th>
+            <th>Target Model</th>
+            <th>Baris &amp; Distribusi Kelas</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="sa-datasets-tbody">
+          {% if datasets_view %}
+            {% for item in datasets_view %}
+            {% set ds = item.obj %}
+            <tr class="sa-ds-row">
+              <td>
+                <div style="font-weight:600;color:#FAFAFA;font-size:13px;">{{ ds.name }}</div>
+                <div class="mono" style="font-size:11px;color:var(--text-dim);">{{ ds.original_name }} &bull; {{ ds.payload_col }} &rarr; {{ ds.label_col }}</div>
+                {% if ds.description %}
+                <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">{{ ds.description }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge" style="background:rgba(245,158,11,0.12);color:#F59E0B;border:1px solid rgba(245,158,11,0.3);">
+                  {{ 'Web Attack (L7)' if ds.model_type == 'web_attack' else ('Tabel Kustom' if ds.model_type == 'custom_tabular' else 'Network Flow (L3/4)') }}
+                </span>
+              </td>
+              <td>
+                <div class="mono" style="font-size:12px;font-weight:600;color:#E4E4E7;margin-bottom:4px;">{{ ds.row_count }} baris valid</div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                  {% for k, v in item.dist.items() %}
+                    <span style="font-size:10.5px;padding:1px 6px;border-radius:4px;background:#18181B;border:1px solid var(--border);color:#D4D4D8;">
+                      {{ k }}: <strong>{{ v }}</strong>
+                    </span>
+                  {% endfor %}
+                </div>
+              </td>
+              <td>
+                <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">
+                  <span class="badge {{ 'badge-success' if ds.is_active else 'badge-secondary' }}">
+                    {{ 'Aktif di Training' if ds.is_active else 'Nonaktif' }}
+                  </span>
+                  <span style="font-size:11px;color:var(--text-dim);">
+                    {{ 'Sudah Dilatih' if ds.status == 'trained' else 'Siap Dilatih' }}
+                  </span>
+                </div>
+              </td>
+              <td style="white-space:nowrap;">
+                <div style="display:flex;gap:6px;">
+                  {% if ds.is_active and ds.status != 'trained' %}
+                  <button type="button" class="btn btn-primary btn-sm"
+                          onclick="triggerRetrain('{{ ds.model_type }}')"
+                          title="Latih model {{ 'Tabel Kustom' if ds.model_type == 'custom_tabular' else ('Web Attack' if ds.model_type == 'web_attack' else 'Network Flow') }} yang memakai dataset ini"
+                          style="background:#F59E0B;color:#09090B;border-color:#F59E0B;font-weight:600;">
+                    Latih Sekarang
+                  </button>
+                  {% endif %}
+                  <form method="POST" action="{{ url_for('superadmin.datasets_toggle', ds_id=ds.id) }}" style="margin:0;">
+                    <button type="submit" class="btn btn-secondary btn-sm">
+                      {{ 'Nonaktifkan' if ds.is_active else 'Aktifkan' }}
+                    </button>
+                  </form>
+                  <form method="POST" action="{{ url_for('superadmin.datasets_delete', ds_id=ds.id) }}" style="margin:0;">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color:#F87171;border-color:rgba(239,68,68,0.3);"
+                            onclick="return confirm('Hapus dataset {{ ds.name }} secara permanen?');">
+                      Hapus
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" style="text-align:center;padding:28px;color:var(--text-dim);font-size:12.5px;">
+                Belum ada dataset tambahan. Unggah file CSV serangan baru di formulir di atas.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    <div id="sa-datasets-pg"></div>
+  </div>
+
+  <!-- Riwayat Pelatihan AI -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Riwayat Pelatihan Ulang Model AI</div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Waktu (WIB)</th>
+            <th>Model</th>
+            <th>Status</th>
+            <th>Akurasi (Before &rarr; After)</th>
+            <th>F1-Weighted</th>
+            <th>Ringkasan</th>
+          </tr>
+        </thead>
+        <tbody id="sa-retrain-logs-tbody">
+          {% if retrain_logs %}
+            {% for item in retrain_logs %}
+            {% set rl = item.obj %}
+            <tr class="sa-rl-row">
+              <td class="mono" style="font-size:11.5px;color:var(--text-dim);">{{ rl.started_at|wib('%d/%m %H:%M') }}</td>
+              <td style="font-size:12px;font-weight:600;color:#E4E4E7;">
+                {{ 'Web Attack' if rl.model_type == 'web_attack' else ('Tabel Kustom' if rl.model_type == 'custom_tabular' else 'Network Flow') }}
+              </td>
+              <td>
+                <span class="badge {{ 'badge-success' if rl.status == 'success' else 'badge-warning' if rl.status in ('running','rolled_back') else 'badge-critical' }}">
+                  {{ rl.status|upper }}
+                </span>
+              </td>
+              <td class="mono" style="font-size:12px;">
+                {{ '%.2f%%'|format(rl.acc_before * 100) if rl.acc_before is not none else '–' }}
+                &rarr;
+                <strong style="color:#10B981;">{{ '%.2f%%'|format(rl.acc_after * 100) if rl.acc_after is not none else '–' }}</strong>
+              </td>
+              <td class="mono" style="font-size:12px;">
+                {{ '%.2f%%'|format(rl.f1_after * 100) if rl.f1_after is not none else '–' }}
+              </td>
+              <td style="font-size:12px;color:var(--text-muted);max-width:360px;">
+                {{ rl.message }}
+                {% if rl.duration_sec %}
+                  <span class="mono" style="color:var(--text-dim);">({{ rl.duration_sec }}s)</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="6" style="text-align:center;padding:24px;color:var(--text-dim);font-size:12.5px;">
+                Belum ada riwayat pelatihan ulang model.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+    <div id="sa-retrain-logs-pg"></div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function togglePayloadColVisibility() {
+  const mt = document.getElementById('ds_model_type').value;
+  document.getElementById('wrap-payload-col').style.display = (mt === 'cicids_flow' || mt === 'custom_tabular') ? 'none' : 'block';
+}
+
+async function inspectSelectedCsv() {
+  const fileInput = document.getElementById('ds_file');
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) return;
+
+  const nameInput = document.getElementById('ds_name');
+  if (!nameInput.value.trim() || nameInput.dataset.autofilled === '1') {
+    nameInput.value = file.name.replace(/\.csv$/i, '').trim();
+    nameInput.dataset.autofilled = '1';
+  }
+
+  const box = document.getElementById('csv-inspect-box');
+  const sum = document.getElementById('csv-inspect-summary');
+  const lblDiv = document.getElementById('csv-inspect-labels');
+  const tbl = document.getElementById('csv-preview-table');
+
+  box.style.display = 'block';
+  sum.textContent = 'Membaca header & pratinjau CSV...';
+  lblDiv.innerHTML = '';
+  tbl.innerHTML = '';
+
+  const fd = new FormData();
+  fd.append('file', file);
+
+  try {
+    const res = await fetch('{{ url_for("superadmin.datasets_inspect_csv") }}', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!data.success) {
+      sum.innerHTML = '<span style="color:#F87171;">' + escHtml(data.message || 'Gagal membaca CSV.') + '</span>';
+      return;
+    }
+
+    const selPayload = document.getElementById('ds_payload_col');
+    const selLabel = document.getElementById('ds_label_col');
+    selPayload.innerHTML = '';
+    selLabel.innerHTML = '';
+    data.columns.forEach(c => {
+      const pTag = (c === data.suggested_payload_col) ? ' (Dipilih Otomatis)' : '';
+      const lTag = (c === data.suggested_label_col) ? ' (Dipilih Otomatis)' : '';
+      selPayload.add(new Option(c + pTag, c, false, c === data.suggested_payload_col));
+      selLabel.add(new Option(c + lTag, c, false, c === data.suggested_label_col));
+    });
+
+    if (data.suggested_model_type) {
+      document.getElementById('ds_model_type').value = data.suggested_model_type;
+      togglePayloadColVisibility();
+    }
+
+    const modelNames = {
+      cicids_flow: 'Network Flow 14 Fitur (Layer 3/4)',
+      custom_tabular: 'Model Tabel Kustom (Fitur Numerik)',
+      web_attack: 'Serangan Web / Teks HTTP (Layer 7)'
+    };
+    const modelName = modelNames[data.suggested_model_type] || modelNames.web_attack;
+    const payloadLabel = (data.suggested_model_type === 'web_attack') ? 'Kolom Payload' : 'Fitur';
+    sum.innerHTML = `<span style="color:#10B981;font-weight:700;">Deteksi Otomatis Berhasil:</span> ` +
+      `Target Model = <strong>${escHtml(modelName)}</strong> &bull; ` +
+      `${payloadLabel} = <code class="mono" style="color:#FBBF24;">${escHtml(data.suggested_payload_col)}</code> &bull; ` +
+      `Kolom Label = <code class="mono" style="color:#FBBF24;">${escHtml(data.suggested_label_col)}</code> ` +
+      `(${data.preview_rows_count.toLocaleString('id-ID')} baris valid).`;
+
+    if (data.label_preview && Object.keys(data.label_preview).length > 0) {
+      lblDiv.innerHTML = Object.entries(data.label_preview)
+        .map(([k, v]) => `<span style="font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.12);color:#FBBF24;border:1px solid rgba(245,158,11,0.3);">${escHtml(k)}: <strong>${v}</strong></span>`)
+        .join('');
+    }
+
+    if (data.sample_rows && data.sample_rows.length > 0) {
+      const cols = Object.keys(data.sample_rows[0]);
+      let html = '<thead><tr>' + cols.map(c => `<th>${escHtml(c)}</th>`).join('') + '</tr></thead><tbody>';
+      data.sample_rows.forEach(r => {
+        html += '<tr>' + cols.map(c => `<td class="mono">${escHtml(r[c])}</td>`).join('') + '</tr>';
+      });
+      html += '</tbody>';
+      tbl.innerHTML = html;
+    }
+  } catch (err) {
+    sum.innerHTML = '<span style="color:#F87171;">Error koneksi: ' + escHtml(err.message) + '</span>';
+  }
+}
+
+let retrainPollTimer = null;
+
+async function triggerRetrain(modelType) {
+  const includeBase = document.getElementById('chk-include-base-web') ? document.getElementById('chk-include-base-web').checked : true;
+  const retrainNames = { web_attack: 'Web Attack (Layer 7)', cicids_flow: 'Network Flow (Layer 3/4)', custom_tabular: 'Tabel Kustom (Numerik)' };
+  if (!confirm(`Mulai pelatihan ulang model ${retrainNames[modelType] || modelType} menggunakan dataset aktif sekarang?`)) {
+    return;
+  }
+
+  try {
+    const res = await fetch('{{ url_for("superadmin.datasets_retrain") }}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model_type: modelType, include_base: includeBase })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      alert(data.message || 'Gagal memulai pelatihan.');
+      return;
+    }
+    document.getElementById('retrain-live-banner').style.display = 'block';
+    startRetrainPolling();
+  } catch (err) {
+    alert('Kesalahan koneksi: ' + err.message);
+  }
+}
+
+function startRetrainPolling() {
+  if (retrainPollTimer) clearInterval(retrainPollTimer);
+  retrainPollTimer = setInterval(async () => {
+    try {
+      const res = await fetch('{{ url_for("superadmin.datasets_retrain_status") }}');
+      const data = await res.json();
+      const st = data.state || {};
+      const stageEl = document.getElementById('retrain-stage-text');
+      const pctEl = document.getElementById('retrain-pct-badge');
+      const barEl = document.getElementById('retrain-progress-bar');
+      if (stageEl) stageEl.textContent = st.stage || '';
+      if (pctEl) pctEl.textContent = (st.progress_pct || 0) + '%';
+      if (barEl) barEl.style.width = (st.progress_pct || 0) + '%';
+
+      if (!st.is_running) {
+        clearInterval(retrainPollTimer);
+        window.location.reload();
+      }
+    } catch (_) {}
+  }, 1500);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof paginateList === 'function') {
+    paginateList('#sa-datasets-tbody .sa-ds-row', '#sa-datasets-pg', 5);
+    paginateList('#sa-retrain-logs-tbody .sa-rl-row', '#sa-retrain-logs-pg', 5);
+  }
+  {% if retrain_state.is_running %}
+    startRetrainPolling();
+  {% endif %}
+});
+</script>
+{% endblock %}
+

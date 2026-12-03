@@ -21,11 +21,12 @@
         Daftar Target Keamanan
       </h2>
       <p style="font-size:13px;color:#94A3B8;margin:0;">
-        Kelola dan pantau website target Anda secara terisolasi (Kebijakan 1 Akun = 1 Target Aktif).
+        Kelola dan pantau website target Anda secara terisolasi (Kuota Akun: {{ current_user.max_websites or 1 }} Target).
       </p>
     </div>
     <div>
-      {% if websites and websites|length >= 1 %}
+      {% set max_allowed = current_user.max_websites or 1 %}
+      {% if websites and not current_user.is_superadmin and websites|length >= max_allowed %}
         <div style="display:flex;gap:10px;">
           <a href="{{ url_for('website_setup', website_id=websites[0].id) }}" class="btn btn-secondary" id="btn-setup-website" style="display:inline-flex;align-items:center;gap:8px;border-color:rgba(6,182,212,0.4);color:#38BDF8;">
             <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
@@ -46,16 +47,16 @@
   </div>
 
   {% if websites %}
-    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(360px, 1fr));gap:24px;">
+    <div id="user-websites-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(360px, 1fr));gap:16px;">
       {% for site in websites %}
-      <div class="card" id="site-{{ site.id }}" style="display:flex;flex-direction:column;justify-content:space-between;padding:26px 26px;">
+      <div class="card website-item" id="site-{{ site.id }}" style="display:flex;flex-direction:column;justify-content:space-between;padding:22px;">
         
         <div>
           <!-- Header Card -->
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;">
             <div style="display:flex;align-items:center;gap:12px;">
-              <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#2563EB,#06B6D4);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 20px rgba(6,182,212,0.35);flex-shrink:0;">
-                <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <div style="width:38px;height:38px;border-radius:8px;background:#18181C;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#FAFAFA;flex-shrink:0;">
+                <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
               </div>
@@ -121,15 +122,16 @@
       </div>
       {% endfor %}
     </div>
+    <div id="user-websites-pg"></div>
 
   {% else %}
     <!-- Empty state -->
-    <div style="text-align:center;padding:70px 20px;background:linear-gradient(135deg,rgba(18,24,36,0.85) 0%,rgba(10,14,22,0.95) 100%);border:1px solid rgba(255,255,255,0.08);border-radius:18px;">
-      <div style="width:56px;height:56px;margin:0 auto 16px;border-radius:16px;background:rgba(6,182,212,0.12);border:1px solid rgba(6,182,212,0.3);display:flex;align-items:center;justify-content:center;color:#06B6D4;">
-        <svg style="width:28px;height:28px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+    <div class="card" style="text-align:center;padding:64px 20px;">
+      <div style="width:48px;height:48px;margin:0 auto 16px;border-radius:10px;background:#18181C;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#FAFAFA;">
+        <svg style="width:24px;height:24px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
       </div>
-      <h3 style="font-size:18px;font-weight:700;color:#FFFFFF;margin-bottom:8px;">Belum Ada Target Website</h3>
-      <p style="font-size:13.5px;color:#94A3B8;max-width:340px;margin:0 auto 24px;line-height:1.6;">
+      <h3 style="font-size:17px;font-weight:600;color:#FAFAFA;margin-bottom:8px;">Belum Ada Target Website</h3>
+      <p style="font-size:13px;color:#71717A;max-width:340px;margin:0 auto 22px;line-height:1.6;">
         Daftarkan website pertama Anda untuk memulai perlindungan NIDS Gateway secara real-time.
       </p>
       <a href="{{ url_for('add_website') }}" class="btn btn-primary" id="btn-add-first" style="display:inline-flex;align-items:center;gap:8px;">
@@ -140,4 +142,11 @@
   {% endif %}
 
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.paginateList) {
+    paginateList('user-websites-grid', '.website-item', 'user-websites-pg', 5, 'website');
+  }
+});
+</script>
 {% endblock %}

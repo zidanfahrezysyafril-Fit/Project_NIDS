@@ -14,17 +14,21 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     full_name = db.Column(db.String(120), default='')
-    role = db.Column(db.String(20), default='analyst') # analyst, admin
+    role = db.Column(db.String(20), default='analyst', nullable=False) # analyst, superadmin
+    is_active_account = db.Column(db.Boolean, default=True, nullable=False)
+    max_websites = db.Column(db.Integer, default=1, nullable=False)
+    llm_daily_limit = db.Column(db.Integer, default=50, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Auto-resume feature: remember last viewed target website
     last_selected_target_id = db.Column(db.Integer, nullable=True)
     
-    # Telegram Alert Configuration per User
-    telegram_bot_token = db.Column(db.String(150), default='')
-    telegram_chat_id = db.Column(db.String(100), default='')
+    # Telegram Alert Configuration per User (Platform 1-Bot mode)
+    telegram_bot_token = db.Column(db.String(150), default='')   # kept for superadmin compat
+    telegram_chat_id = db.Column(db.String(100), default='')     # auto-filled by listener
     telegram_enabled = db.Column(db.Boolean, default=False)
     telegram_alert_level = db.Column(db.String(20), default='Kritis') # Kritis, Semua
+    telegram_link_token = db.Column(db.String(64), nullable=True)  # deep-link token for 1-click connect
     
     # Rate limiting for Security Assistant Chatbot
     llm_questions_today = db.Column(db.Integer, default=0)
@@ -34,19 +38,28 @@ class User(UserMixin, db.Model):
     websites = db.relationship('Website', backref='owner', lazy=True, cascade='all, delete-orphan')
     chat_messages = db.relationship('ChatMessage', backref='user', lazy=True, cascade='all, delete-orphan')
 
+    @property
+    def is_active(self):
+        return bool(self.is_active_account)
+
+    @property
+    def is_superadmin(self):
+        return (self.role or '').lower() == 'superadmin'
+
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
         return check_password_hash((self.password_hash or '').strip(), password)
 
-    def can_ask_llm(self, limit=50):
+    def can_ask_llm(self, limit=None):
+        effective_limit = limit if limit is not None else (self.llm_daily_limit or 50)
         today = date.today()
         if self.llm_last_reset_date != today:
             self.llm_questions_today = 0
             self.llm_last_reset_date = today
             db.session.commit()
-        return self.llm_questions_today < limit
+        return self.llm_questions_today < effective_limit
 
     def record_llm_question(self):
         self.llm_questions_today += 1
@@ -65,6 +78,7 @@ class Website(db.Model):
     
     # Status
     status = db.Column(db.String(30), default='Menunggu Konektor') # Menunggu Konektor, Terhubung, Peringatan, Serangan Aktif
+    is_suspended = db.Column(db.Boolean, default=False, nullable=False)
     last_ping_at = db.Column(db.DateTime, nullable=True)
     
     # Configurable detection thresholds
@@ -194,3 +208,63 @@ class ChatMessage(db.Model):
     role = db.Column(db.String(20), nullable=False) # user, assistant, system
     content = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class AdminAuditLog(db.Model):
+    __tablename__ = 'admin_audit_logs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    actor_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
+    actor_email = db.Column(db.String(120), default='')
+    action = db.Column(db.String(80), nullable=False, index=True)
+    target_type = db.Column(db.String(50), default='')
+    target_id = db.Column(db.String(64), default='')
+    details = db.Column(db.Text, default='')
+    ip_address = db.Column(db.String(50), default='')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+
+class TrainingDataset(db.Model):
+    """Dataset tambahan yang diunggah khusus Superadmin untuk melatih ulang AI NIDS."""
+    __tablename__ = 'training_datasets'
+
+    id = db.Column(db.Integer, primary_key=True)
+    uploaded_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
+    name = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, default='')
+    model_type = db.Column(db.String(30), nullable=False, default='web_attack')  # 'web_attack' | 'cicids_flow'
+    file_path = db.Column(db.String(500), nullable=False)
+    original_name = db.Column(db.String(255), default='')
+    payload_col = db.Column(db.String(120), default='payload')
+    label_col = db.Column(db.String(120), default='attack_type')
+    row_count = db.Column(db.Integer, default=0)
+    class_distribution = db.Column(db.Text, default='{}')  # JSON {class_name: count}
+    preview_rows = db.Column(db.Text, default='[]')        # JSON sample rows
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    status = db.Column(db.String(30), default='ready')     # ready | trained | error
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+    uploader = db.relationship('User', foreign_keys=[uploaded_by], lazy=True)
+
+
+class RetrainLog(db.Model):
+    """Riwayat pelatihan ulang model AI beserta perbandingan akurasi before/after."""
+    __tablename__ = 'retrain_logs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    triggered_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
+    model_type = db.Column(db.String(30), nullable=False)  # 'web_attack' | 'cicids_flow'
+    status = db.Column(db.String(20), nullable=False, default='running')  # running | success | failed | rolled_back
+    datasets_used = db.Column(db.Text, default='[]')       # JSON list of dataset summaries
+    total_rows = db.Column(db.Integer, default=0)
+    classes_trained = db.Column(db.Text, default='[]')     # JSON list of class names
+    acc_before = db.Column(db.Float, nullable=True)
+    acc_after = db.Column(db.Float, nullable=True)
+    f1_before = db.Column(db.Float, nullable=True)
+    f1_after = db.Column(db.Float, nullable=True)
+    duration_sec = db.Column(db.Float, nullable=True)
+    message = db.Column(db.Text, default='')
+    started_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    finished_at = db.Column(db.DateTime, nullable=True)
+
+    actor = db.relationship('User', foreign_keys=[triggered_by], lazy=True)

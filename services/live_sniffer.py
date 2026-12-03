@@ -221,6 +221,11 @@ class LiveTrafficSniffer:
                     site.status = 'Serangan Aktif'
                     site.total_alerts_count = (site.total_alerts_count or 0) + 1
                     db.session.commit()
+                    try:
+                        from services.telegram_service import TelegramService
+                        TelegramService.send_alert_notification_async(site.owner, site, alert)
+                    except Exception:
+                        pass
         except Exception as e:
             print(f"[LiveSniffer Alert Error] {e}")
 

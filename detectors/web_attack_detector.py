@@ -1,4 +1,5 @@
 import re
+import threading
 import urllib.parse
 import os
 import joblib
@@ -36,22 +37,52 @@ class WebAttackDetector:
     ]
     
     def __init__(self, model_path=None):
+        self._lock = threading.RLock()
+        self.model_path = model_path
         self.model = None
         self.vectorizer = None
         self.classes = None
         self.label_encoder = None
         self.algorithm = "XGBoost"
+        self.metrics = {}
 
         if model_path and os.path.exists(model_path):
-            try:
-                bundle = joblib.load(model_path)
+            self.reload(model_path)
+
+    def reload(self, model_path=None):
+        """Muat ulang model (.pkl) secara aman & thread-safe di memori tanpa restart server."""
+        target_path = model_path or self.model_path
+        if not target_path or not os.path.exists(target_path):
+            return False, f"File model tidak ditemukan: {target_path}"
+        try:
+            bundle = joblib.load(target_path)
+            with self._lock:
+                self.model_path = target_path
                 self.model = bundle.get('model')
                 self.vectorizer = bundle.get('vectorizer')
-                self.classes = bundle.get('classes')
+                raw_classes = bundle.get('classes')
+                self.classes = [str(c) for c in raw_classes] if raw_classes is not None else None
                 self.label_encoder = bundle.get('label_encoder')
                 self.algorithm = bundle.get('algorithm', 'XGBoost')
-            except Exception as e:
-                print(f"Warning: Could not load trained ML model: {e}")
+                self.metrics = bundle.get('metrics') or {}
+            return True, "Model Web Attack berhasil dimuat ulang."
+        except Exception as e:
+            print(f"Warning: Could not load trained ML model: {e}")
+            return False, f"Gagal memuat model: {e}"
+
+    def get_model_info(self):
+        with self._lock:
+            cls_list = list(self.classes) if self.classes else []
+            if not cls_list and self.label_encoder is not None and hasattr(self.label_encoder, 'classes_'):
+                cls_list = [str(c) for c in self.label_encoder.classes_]
+            return {
+                'loaded': self.model is not None and self.vectorizer is not None,
+                'algorithm': self.algorithm,
+                'classes': cls_list,
+                'metrics': dict(self.metrics or {}),
+                'model_path': self.model_path or '',
+                'has_backup': bool(self.model_path and os.path.exists(self.model_path + '.bak')),
+            }
 
     def inspect_request(self, uri, method="GET", post_body=""):
         """
@@ -100,47 +131,73 @@ class WebAttackDetector:
                         payload = target_text[start_idx:end_idx].strip()
                     return True, 'Cross-Site Scripting (XSS)', desc, confidence, payload
 
-        # 3. Fallback: ML Vectorizer (XGBoost) if available
-        if self.model and self.vectorizer:
+        # 3. Fallback: ML Vectorizer (XGBoost) if available (supports dynamic custom classes)
+        with self._lock:
+            ml_model = self.model
+            ml_vec = self.vectorizer
+            ml_le = self.label_encoder
+            ml_classes = list(self.classes) if self.classes else None
+            ml_algo = self.algorithm
+
+        if ml_model and ml_vec:
             try:
-                X_vec = self.vectorizer.transform([target_text])
-                raw_pred = self.model.predict(X_vec)[0]
+                # Evaluasi teks penuh + nilai parameter query/body (agar path normal seperti /ping?host= tidak mengencerkan TF-IDF payload)
+                candidates = [target_text]
+                if '?' in decoded_uri:
+                    qs_part = decoded_uri.split('?', 1)[1]
+                    if qs_part:
+                        candidates.append(qs_part)
+                    for vals in urllib.parse.parse_qs(qs_part, keep_blank_values=False).values():
+                        for v in vals:
+                            if v and len(v) >= 3:
+                                candidates.append(v)
+                if post_body and len(post_body.strip()) >= 3:
+                    candidates.append(post_body.strip())
 
-                # Decode prediction jika numerik
-                if self.label_encoder is not None and isinstance(raw_pred, (int, np.integer)):
-                    pred = self.label_encoder.inverse_transform([raw_pred])[0]
-                elif self.classes is not None and isinstance(raw_pred, (int, np.integer)) and raw_pred < len(self.classes):
-                    pred = self.classes[raw_pred]
-                else:
-                    pred = str(raw_pred)
+                X_vec = ml_vec.transform(candidates)
+                raw_preds = ml_model.predict(X_vec)
+                probs_mat = ml_model.predict_proba(X_vec)
 
-                if pred not in ('BENIGN', 'Normal'):
-                    probs = self.model.predict_proba(X_vec)[0]
-                    conf = float(np.max(probs) * 100)
-                    
-                    # Structural Sanity Check to prevent train/test distribution skew & false alarms:
-                    # In a real WAF/NIDS, an ML text prediction must have structural plausibility.
-                    # 1. An XSS payload MUST have HTML/DOM/script syntax (e.g. '<', '>', 'javascript:', event handlers).
-                    #    Hyphenated slugs like 'laptop--asus' or markdown must NOT be flagged as XSS.
-                    if 'XSS' in pred:
-                        has_xss_syntax = bool(re.search(r"(?i)(<[^>]+>|<[a-z]+|javascript:|on\w+\s*=|alert\(|document\.)", target_text))
-                        if not has_xss_syntax:
-                            return False, 'BENIGN', '', 0.0, ''
-                            
-                    # 2. A SQLi payload MUST have SQL syntax structures (tautology, comments, query clauses, or unclosed quotes).
-                    #    Legitimate word-internal contractions (O'Reilly, don't) without SQL operators must NOT be flagged.
-                    elif 'SQL' in pred:
-                        # Strip harmless linguistic contractions
-                        sanitized_for_sqli = re.sub(r"\b\w+'\w+\b", "", target_text)
+                best_hit = None
+                for idx_c, raw_pred in enumerate(raw_preds):
+                    cand_text = candidates[idx_c]
+                    if ml_le is not None and isinstance(raw_pred, (int, np.integer)):
+                        pred = str(ml_le.inverse_transform([raw_pred])[0])
+                    elif ml_classes is not None and isinstance(raw_pred, (int, np.integer)) and raw_pred < len(ml_classes):
+                        pred = str(ml_classes[raw_pred])
+                    else:
+                        pred = str(raw_pred)
+
+                    if pred.lower() in ('benign', 'normal', 'safe', '0'):
+                        continue
+
+                    conf = float(np.max(probs_mat[idx_c]) * 100)
+                    if 'xss' in pred.lower():
+                        has_xss_syntax = bool(re.search(r"(?i)(<[^>]+>|<[a-z]+|javascript:|on\w+\s*=|alert\(|document\.)", cand_text))
+                        if not has_xss_syntax or conf < 85.0:
+                            continue
+                        hit = (True, pred, f"{ml_algo} Statistical Text Classifier", conf, cand_text[:100])
+                    elif 'sql' in pred.lower():
+                        sanitized_for_sqli = re.sub(r"\b\w+'\w+\b", "", cand_text)
                         has_sqli_syntax = bool(re.search(
                             r"(?i)('\s*(?:or|and)\s*['0-9a-z]+|--|\#|\b(select|union|insert|update|delete|drop|sleep|benchmark)\b)",
                             sanitized_for_sqli
                         ))
-                        if not has_sqli_syntax:
-                            return False, 'BENIGN', '', 0.0, ''
+                        if not has_sqli_syntax or conf < 85.0:
+                            continue
+                        hit = (True, pred, f"{ml_algo} Statistical Text Classifier", conf, cand_text[:100])
+                    else:
+                        # Kelas serangan kustom yang dipelajari dari dataset Superadmin
+                        if conf < 60.0:
+                            continue
+                        sample = cand_text[:120].strip()
+                        hit = (True, pred, f"{ml_algo} Learned Custom Attack Class", conf, sample)
 
-                    if conf >= 85.0:
-                        return True, pred, f"{self.algorithm} Statistical Text Classifier", conf, target_text[:100]
+                    if best_hit is None or hit[3] > best_hit[3]:
+                        best_hit = hit
+
+                if best_hit is not None:
+                    return best_hit
             except Exception:
                 pass
                 
@@ -158,7 +215,7 @@ class WebAttackDetector:
                 base_confidence = 98.5
             elif 'sleep(' in matched_str.lower() or 'benchmark(' in matched_str.lower():
                 base_confidence = 96.0
-            elif matched_str in ["'", "--", "#"]:
+            elif matched_str.lower() in ("'", "--", "#", "%27", "%23"):
                 # Isolated quotes or hyphens require genuine SQL clauses to be dangerous,
                 # not just common English conjunctions like 'and'/'or' which flag innocent words like O'Reilly.
                 if re.search(r"(?i)\b(select\s+.+\s+from|insert\s+into|update\s+.+\s+set|delete\s+from|drop\s+table|where\s+[a-z0-9_]+\s*=|union\s+select)\b", text):

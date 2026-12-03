@@ -150,38 +150,38 @@
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
     <!-- Tab 1 Button -->
     <button type="button" id="tab-btn-gateway" onclick="switchTab('gateway')"
-            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:rgba(6,182,212,0.12);border:2px solid #06B6D4;color:#FFFFFF;cursor:pointer;text-align:left;transition:all 0.2s;">
-      <div style="width:36px;height:36px;border-radius:10px;background:rgba(6,182,212,0.2);display:flex;align-items:center;justify-content:center;color:#06B6D4;flex-shrink:0;">
-        <svg style="width:20px;height:20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.35);color:#FAFAFA;cursor:pointer;text-align:left;transition:all 0.2s;">
+      <div style="width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;color:#FAFAFA;flex-shrink:0;">
+        <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
         </svg>
       </div>
       <div>
-        <div style="font-size:13.5px;font-weight:700;color:#FFFFFF;">Metode 1: WAF Gateway</div>
+        <div style="font-size:13.5px;font-weight:700;color:#FAFAFA;">Metode 1: WAF Gateway</div>
         <div style="font-size:11px;color:#10B981;font-weight:600;margin-top:2px;">Zero-Code-Touch & Blokir Aktif (403)</div>
       </div>
     </button>
 
     <!-- Tab 2 Button -->
     <button type="button" id="tab-btn-agent" onclick="switchTab('agent')"
-            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,0.03);border:2px solid rgba(255,255,255,0.08);color:#94A3B8;cursor:pointer;text-align:left;transition:all 0.2s;">
-      <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#A78BFA;flex-shrink:0;">
-        <svg style="width:20px;height:20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;background:#111114;border:1px solid rgba(255,255,255,0.08);color:#A1A1AA;cursor:pointer;text-align:left;transition:all 0.2s;">
+      <div style="width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:center;color:#A1A1AA;flex-shrink:0;">
+        <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
         </svg>
       </div>
       <div>
-        <div style="font-size:13.5px;font-weight:700;color:#FFFFFF;">Metode 2: Sensor PHP (Konektor)</div>
-        <div style="font-size:11px;color:#94A3B8;margin-top:2px;">Cocok untuk Shared Hosting & Domain Asli</div>
+        <div style="font-size:13.5px;font-weight:700;color:#FAFAFA;">Metode 2: Sensor PHP (Konektor)</div>
+        <div style="font-size:11px;color:#71717A;margin-top:2px;">Cocok untuk Shared Hosting & Domain Asli</div>
       </div>
     </button>
   </div>
 
   <!-- ── TAB PANE 1: WAF GATEWAY ────────────────────────────────────────── -->
-  <div id="tab-pane-gateway" class="card mb-6" style="border-color:rgba(6,182,212,0.35);background:linear-gradient(135deg,rgba(18,24,36,0.95) 0%,rgba(10,14,22,0.98) 100%);">
+  <div id="tab-pane-gateway" class="card mb-6" style="border-color:rgba(255,255,255,0.12);background:#111114;">
     <div class="card-header" style="border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:14px;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:10px;">
-        <div style="width:32px;height:32px;border-radius:8px;background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.3);display:flex;align-items:center;justify-content:center;color:#06B6D4;">
+        <div style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:#E4E4E7;">
           <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
@@ -191,11 +191,11 @@
           <div style="font-size:11px;color:#10B981;font-weight:600;">Direkomendasikan – Nol Modifikasi Kode Website</div>
         </div>
       </div>
-      <span class="badge" style="background:rgba(16,185,129,0.15);color:#10B981;border:1px solid rgba(16,185,129,0.3);font-size:11px;">Aktif Real-Time</span>
+      <span class="badge" style="background:rgba(16,185,129,0.12);color:#10B981;border:1px solid rgba(16,185,129,0.25);font-size:11px;">Aktif Real-Time</span>
     </div>
 
-    <div style="background:rgba(6,182,212,0.06);border:1px solid rgba(6,182,212,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
-      <div style="font-size:12px;font-weight:700;color:#38BDF8;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
+    <div style="background:#0D0D10;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:12px 16px;margin-bottom:18px;">
+      <div style="font-size:12px;font-weight:700;color:#E4E4E7;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
         <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         Kapan Menggunakan Metode Ini?
       </div>
@@ -237,24 +237,24 @@
   </div>
 
   <!-- ── TAB PANE 2: SENSOR PHP ────────────────────────────────────────── -->
-  <div id="tab-pane-agent" class="card mb-6" style="display:none;border-color:rgba(167,139,250,0.35);background:linear-gradient(135deg,rgba(18,24,36,0.95) 0%,rgba(10,14,22,0.98) 100%);">
+  <div id="tab-pane-agent" class="card mb-6" style="display:none;border-color:rgba(255,255,255,0.12);background:#111114;">
     <div class="card-header" style="border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:14px;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:10px;">
-        <div style="width:32px;height:32px;border-radius:8px;background:rgba(167,139,250,0.15);border:1px solid rgba(167,139,250,0.3);display:flex;align-items:center;justify-content:center;color:#A78BFA;">
+        <div style="width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:#E4E4E7;">
           <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
           </svg>
         </div>
         <div>
           <div class="card-title" style="margin:0;font-size:15px;">PHP Agent Sensor (Konektor Host-Based Monitoring)</div>
-          <div style="font-size:11px;color:#A78BFA;font-weight:600;">Metode Sensor Lokal – Tanpa Mengubah DNS / IP Domain</div>
+          <div style="font-size:11px;color:#A1A1AA;font-weight:600;">Metode Sensor Lokal – Tanpa Mengubah DNS / IP Domain</div>
         </div>
       </div>
-      <span class="badge" style="background:rgba(167,139,250,0.15);color:#A78BFA;border:1px solid rgba(167,139,250,0.3);font-size:11px;">Mendukung PHP & Laravel</span>
+      <span class="badge" style="background:rgba(255,255,255,0.06);color:#E4E4E7;border:1px solid rgba(255,255,255,0.12);font-size:11px;">Mendukung PHP & Laravel</span>
     </div>
 
-    <div style="background:rgba(167,139,250,0.06);border:1px solid rgba(167,139,250,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
-      <div style="font-size:12px;font-weight:700;color:#C4B5FD;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
+    <div style="background:#0D0D10;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:12px 16px;margin-bottom:18px;">
+      <div style="font-size:12px;font-weight:700;color:#E4E4E7;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
         <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         Kapan Menggunakan Metode Ini?
       </div>
@@ -273,7 +273,7 @@
         File <code>nids_agent.php</code> ini sudah langsung terkonfigurasi dengan API Key dan Server URL website ini.
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-        <a href="{{ url_for('download_php_agent', website_id=site.id) }}" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#7C3AED,#6D28D9);">
+        <a href="{{ url_for('download_php_agent', website_id=site.id) }}" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:8px;">
           <svg style="width:15px;height:15px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
           <span>Unduh nids_agent.php</span>
         </a>
@@ -344,24 +344,24 @@ function switchTab(mode) {
   const paneAg = document.getElementById('tab-pane-agent');
 
   if (mode === 'gateway') {
-    btnGw.style.background = 'rgba(6,182,212,0.12)';
-    btnGw.style.borderColor = '#06B6D4';
-    btnGw.style.color = '#FFFFFF';
+    btnGw.style.background = 'rgba(255,255,255,0.05)';
+    btnGw.style.borderColor = 'rgba(255,255,255,0.35)';
+    btnGw.style.color = '#FAFAFA';
 
-    btnAg.style.background = 'rgba(255,255,255,0.03)';
+    btnAg.style.background = '#111114';
     btnAg.style.borderColor = 'rgba(255,255,255,0.08)';
-    btnAg.style.color = '#94A3B8';
+    btnAg.style.color = '#A1A1AA';
 
     paneGw.style.display = 'block';
     paneAg.style.display = 'none';
   } else {
-    btnAg.style.background = 'rgba(167,139,250,0.12)';
-    btnAg.style.borderColor = '#A78BFA';
-    btnAg.style.color = '#FFFFFF';
+    btnAg.style.background = 'rgba(255,255,255,0.05)';
+    btnAg.style.borderColor = 'rgba(255,255,255,0.35)';
+    btnAg.style.color = '#FAFAFA';
 
-    btnGw.style.background = 'rgba(255,255,255,0.03)';
+    btnGw.style.background = '#111114';
     btnGw.style.borderColor = 'rgba(255,255,255,0.08)';
-    btnGw.style.color = '#94A3B8';
+    btnGw.style.color = '#A1A1AA';
 
     paneGw.style.display = 'none';
     paneAg.style.display = 'block';

@@ -22,9 +22,13 @@ ENV/
 *.sqlite3
 data/*.db
 
-# Uploaded logs (exclude contents, keep folder)
+# Uploaded logs & superadmin training datasets (exclude runtime files)
 data/uploads/*
 !data/uploads/.gitkeep
+data/superadmin_datasets/*
+!data/superadmin_datasets/.gitkeep
+*.pkl.bak
+*.pkl.tmp
 
 # Operating system files
 Thumbs.db

@@ -61,6 +61,7 @@ class Config:
     # Model paths — dicari di root project dulu, lalu di data/
     CICIDS_MODEL_PATH = _find_model('cicids_flow_model.pkl')
     WEB_ATTACK_MODEL_PATH = _find_model('web_attack_model.pkl')
+    CUSTOM_TABULAR_MODEL_PATH = os.path.join(BASE_DIR, 'data', 'custom_tabular_models.pkl')
     
     # DDoS Default Thresholds
     DEFAULT_DDOS_THRESHOLD_REQ = 100  # requests
@@ -72,8 +73,9 @@ class Config:
     LLM_MODEL = os.environ.get('LLM_MODEL', 'gemini-1.5-flash')
     LLM_DAILY_LIMIT_PER_USER = 50
     
-    # Telegram Default Configuration
+    # Telegram Default Configuration (Platform 1-Bot)
     TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
+    TELEGRAM_BOT_USERNAME = os.environ.get('TELEGRAM_BOT_USERNAME', 'cyber_guard_id_bot')
     
 os.makedirs(Config.UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(os.path.join(BASE_DIR, 'data'), exist_ok=True)

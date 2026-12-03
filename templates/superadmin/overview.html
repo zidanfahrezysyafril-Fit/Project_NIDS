@@ -1,0 +1,254 @@
+{% extends "base_app.html" %}
+{% block title %}Superadmin Overview – NIDS Monitor{% endblock %}
+{% block page_title %}
+<div style="display:flex;align-items:center;gap:8px;">
+  <span style="font-weight:600;color:#FAFAFA;">Platform Overview</span>
+  <span style="color:#52525B;">/</span>
+  <span style="font-size:13px;color:#A1A1AA;font-weight:400;">Global Telemetry</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1360px;margin:0 auto;">
+
+  <!-- Header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:20px;">
+    <div>
+      <h2 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#FAFAFA;margin:0 0 3px;">Command Center</h2>
+      <p style="font-size:13px;color:#71717A;margin:0;">Pengawasan lintas tenant, kendali engine deteksi, dan tata kelola kuota.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="{{ url_for('superadmin.users') }}" class="btn btn-secondary btn-sm">Kelola Pengguna</a>
+      <a href="{{ url_for('superadmin.websites') }}" class="btn btn-secondary btn-sm">Semua Website</a>
+      <a href="{{ url_for('superadmin.system') }}" class="btn btn-primary btn-sm">Engine &amp; Audit</a>
+    </div>
+  </div>
+
+  <!-- Global KPI Grid -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Pengguna</div>
+      <div class="stat-value" id="sa-kpi-users" style="color:#FAFAFA;">{{ stats.total_users }}</div>
+      <div class="stat-sub" id="sa-kpi-users-sub">{{ stats.analyst_users }} Analyst &bull; {{ stats.superadmin_users }} Superadmin &bull; {{ stats.suspended_users }} Suspend</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Website Dipantau</div>
+      <div class="stat-value" id="sa-kpi-websites" style="color:#10B981;">{{ stats.total_websites }}</div>
+      <div class="stat-sub" id="sa-kpi-websites-sub">{{ stats.connected_websites }} Terhubung &bull; {{ stats.attack_websites }} Serangan &bull; {{ stats.suspended_websites }} Suspend</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Insiden Global</div>
+      <div class="stat-value" id="sa-kpi-alerts" style="color:#EF4444;">{{ stats.total_alerts }}</div>
+      <div class="stat-sub" id="sa-kpi-alerts-sub">{{ stats.critical_alerts }} Insiden Berstatus Kritis</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Panggilan AI Hari Ini</div>
+      <div class="stat-value" id="sa-kpi-ai" style="color:#FAFAFA;">{{ stats.ai_calls_today }}</div>
+      <div class="stat-sub">Akumulasi pemakaian Server Key</div>
+    </div>
+  </div>
+
+  <!-- Engine Global Control Bar -->
+  <div class="card mb-6" style="padding:16px 20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+      <div>
+        <div style="font-size:13.5px;font-weight:600;color:#FAFAFA;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span>Global Live Sniffer &amp; ML Engine</span>
+          <span id="sa-sniffer-badge" class="badge {{ 'badge-success' if sniffer_running else 'badge-critical' }}">
+            {{ 'RUNNING' if sniffer_running else 'STOPPED' }}
+          </span>
+          <span class="badge" style="background:#18181C;border:1px solid var(--border);color:#A1A1AA;">
+            {{ ml_algorithm }} &bull; {{ 'Model .pkl Aktif' if xgb_loaded else 'Heuristik Fallback' }}
+          </span>
+        </div>
+        <div style="font-size:12px;color:#71717A;margin-top:3px;">
+          Kendali terpusat thread Live Packet Sniffer seluruh server.
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="mono" style="color:#A1A1AA;" id="sa-sniffer-metrics">
+          {{ sniffer_stats.packets_captured }} pkt / {{ sniffer_stats.flows_analyzed }} flow
+        </div>
+        <button id="sa-toggle-sniffer-btn" onclick="saToggleSniffer()" class="btn btn-secondary btn-sm">
+          {{ 'Hentikan Sniffer' if sniffer_running else 'Jalankan Sniffer' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grid: Recent Global Alerts (5/slide) & Audit Trail (5/slide) -->
+  <div class="grid-2" style="align-items:start;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Insiden Terbaru Lintas Tenant</span>
+          <span class="badge badge-low">Live</span>
+        </div>
+        <a href="{{ url_for('superadmin.websites') }}" style="font-size:12px;color:#A1A1AA;">Semua Website &rarr;</a>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Target</th>
+              <th>Serangan</th>
+              <th>IP Sumber</th>
+              <th>Severity</th>
+              <th>Waktu</th>
+            </tr>
+          </thead>
+          <tbody id="sa-recent-alerts-tbody">
+            {% if recent_alerts %}
+              {% for a in recent_alerts %}
+              <tr class="sa-alert-row" data-alert-id="{{ a.id }}">
+                <td>
+                  <a href="{{ url_for('superadmin.website_alerts', website_id=a.website_id) }}" style="color:#F4F4F5;font-weight:500;">
+                    {{ a.website.name if a.website else ('#' ~ a.website_id) }}
+                  </a>
+                  <div style="font-size:11px;color:#71717A;">{{ a.website.owner.email if a.website and a.website.owner else '-' }}</div>
+                </td>
+                <td style="font-size:12.5px;">{{ a.attack_type }}</td>
+                <td><code class="mono" style="color:#A1A1AA;">{{ a.source_ip }}</code></td>
+                <td>
+                  <span class="badge badge-{{ 'critical' if a.severity == 'Kritis' else 'high' if a.severity == 'Tinggi' else 'warning' }}">{{ a.severity }}</span>
+                </td>
+                <td class="mono" style="font-size:11.5px;color:#71717A;">{{ a.created_at|wib('%d/%m %H:%M') }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr id="sa-no-alerts-row">
+                <td colspan="5" style="padding:28px;text-align:center;color:#71717A;font-size:12.5px;">Belum ada insiden tercatat.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+      <div id="sa-overview-alerts-pg"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Audit Log Terbaru</div>
+        <a href="{{ url_for('superadmin.system') }}" style="font-size:12px;color:#A1A1AA;">Lihat Lengkap &rarr;</a>
+      </div>
+      {% if recent_audits %}
+      <div id="sa-recent-audits-list" style="display:flex;flex-direction:column;gap:8px;">
+        {% for log in recent_audits %}
+        <div class="sa-audit-item" style="padding:10px 12px;border-radius:8px;background:#0D0D10;border:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span class="mono" style="font-size:11px;font-weight:600;color:#F59E0B;">{{ log.action }}</span>
+            <span class="mono" style="font-size:11px;color:#71717A;">{{ log.created_at|wib('%d/%m %H:%M') }}</span>
+          </div>
+          <div style="font-size:12.5px;color:#E4E4E7;margin-top:4px;">{{ log.details }}</div>
+          <div style="font-size:11px;color:#71717A;margin-top:2px;">{{ log.actor_email or '-' }} &bull; {{ log.ip_address or '-' }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div id="sa-overview-audits-pg"></div>
+      {% else %}
+      <div style="padding:28px;text-align:center;color:#71717A;font-size:12.5px;">Belum ada aktivitas audit tercatat.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function saOverviewEsc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function saToggleSniffer() {
+  try {
+    const res = await fetch('/api/sniffer/toggle', { method: 'POST' });
+    const d = await res.json();
+    if (!res.ok) {
+      alert(d.error || 'Gagal mengubah status sniffer.');
+      return;
+    }
+    saApplySnifferUi(!!d.is_running);
+  } catch (e) {
+    alert('Kesalahan koneksi: ' + e);
+  }
+}
+
+function saApplySnifferUi(running, packets, flows) {
+  const btn = document.getElementById('sa-toggle-sniffer-btn');
+  const badge = document.getElementById('sa-sniffer-badge');
+  const met = document.getElementById('sa-sniffer-metrics');
+  if (badge) {
+    badge.textContent = running ? 'RUNNING' : 'STOPPED';
+    badge.className = 'badge ' + (running ? 'badge-success' : 'badge-critical');
+  }
+  if (btn) {
+    btn.textContent = running ? 'Hentikan Sniffer' : 'Jalankan Sniffer';
+  }
+  if (met && packets !== undefined && flows !== undefined) {
+    met.textContent = `${packets} pkt / ${flows} flow`;
+  }
+}
+
+function refreshOverviewPagination() {
+  if (window.paginateList) {
+    paginateList('sa-recent-alerts-tbody', 'tr.sa-alert-row', 'sa-overview-alerts-pg', 5, 'insiden');
+    paginateList('sa-recent-audits-list', '.sa-audit-item', 'sa-overview-audits-pg', 5, 'log');
+  }
+}
+refreshOverviewPagination();
+
+window.addEventListener('sa:live-update', (ev) => {
+  const data = ev.detail;
+  if (!data) return;
+
+  if (data.stats) {
+    const s = data.stats;
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const setHtml = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val; };
+    setText('sa-kpi-users', s.total_users);
+    setHtml('sa-kpi-users-sub', `${s.analyst_users} Analyst &bull; ${s.superadmin_users} Superadmin &bull; ${s.suspended_users} Suspend`);
+    setText('sa-kpi-websites', s.total_websites);
+    setHtml('sa-kpi-websites-sub', `${s.connected_websites} Terhubung &bull; ${s.attack_websites} Serangan &bull; ${s.suspended_websites} Suspend`);
+    setText('sa-kpi-alerts', s.total_alerts);
+    setText('sa-kpi-alerts-sub', `${s.critical_alerts} Insiden Berstatus Kritis`);
+    setText('sa-kpi-ai', s.ai_calls_today);
+  }
+
+  if (data.sniffer) {
+    saApplySnifferUi(!!data.sniffer.is_running, data.sniffer.packets_captured, data.sniffer.flows_analyzed);
+  }
+
+  if (data.new_alerts && data.new_alerts.length > 0) {
+    const tbody = document.getElementById('sa-recent-alerts-tbody');
+    if (!tbody) return;
+    const emptyRow = document.getElementById('sa-no-alerts-row');
+    if (emptyRow) emptyRow.remove();
+
+    data.new_alerts.forEach(a => {
+      if (tbody.querySelector(`tr[data-alert-id="${a.id}"]`)) return;
+      const sevCls = a.severity === 'Kritis' ? 'critical' : (a.severity === 'Tinggi' ? 'high' : 'warning');
+      const tr = document.createElement('tr');
+      tr.className = 'sa-alert-row';
+      tr.setAttribute('data-alert-id', a.id);
+      tr.style.background = 'rgba(245,158,11,0.06)';
+      tr.innerHTML = `
+        <td>
+          <a href="${saOverviewEsc(a.audit_url)}" style="color:#F4F4F5;font-weight:500;">${saOverviewEsc(a.website_name)}</a>
+          <div style="font-size:11px;color:#71717A;">${saOverviewEsc(a.owner_email)}</div>
+        </td>
+        <td style="font-size:12.5px;">${saOverviewEsc(a.attack_type)}</td>
+        <td><code class="mono" style="color:#A1A1AA;">${saOverviewEsc(a.source_ip)}</code></td>
+        <td><span class="badge badge-${sevCls}">${saOverviewEsc(a.severity)}</span></td>
+        <td class="mono" style="font-size:11.5px;color:#71717A;">${saOverviewEsc(a.created_at_wib)}</td>
+      `;
+      tbody.prepend(tr);
+      setTimeout(() => { tr.style.background = ''; }, 3000);
+      while (tbody.children.length > 50) tbody.lastElementChild.remove();
+    });
+    if (window.paginateList) {
+      paginateList('sa-recent-alerts-tbody', 'tr.sa-alert-row', 'sa-overview-alerts-pg', 5, 'insiden');
+    }
+  }
+});
+</script>
+{% endblock %}

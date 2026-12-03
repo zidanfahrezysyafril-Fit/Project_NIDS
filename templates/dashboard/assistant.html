@@ -64,37 +64,36 @@
   }
 
   .msg-avatar.assistant {
-    background: linear-gradient(135deg, #7C3AED, #06B6D4);
-    box-shadow: 0 0 12px rgba(124, 58, 237, 0.35);
-    color: #fff;
+    background: #18181B;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #FAFAFA;
   }
 
   .msg-avatar.user {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: #38BDF8;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #E4E4E7;
   }
 
   .msg-body {
-    border-radius: 14px;
-    padding: 12px 18px;
+    border-radius: 10px;
+    padding: 12px 16px;
     line-height: 1.6;
     font-size: 13.5px;
   }
 
   .msg-body.assistant {
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(167, 139, 250, 0.18);
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-bottom-left-radius: 4px;
-    color: #E2E8F0;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+    color: #E4E4E7;
   }
 
   .msg-body.user {
-    background: linear-gradient(135deg, #2563EB, #7C3AED);
+    background: #27272A;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-bottom-right-radius: 4px;
-    color: #FFFFFF;
-    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+    color: #FAFAFA;
   }
 
   .msg-header {
@@ -242,31 +241,30 @@
 
 <!-- ── SINGLE MAIN CHAT CARD (NON-SCROLL CONTAINER) ── -->
 <div class="card" id="main-assistant-card"
-  style="padding:0;overflow:hidden;display:flex;flex-direction:column;flex:1;width:100%;height:100%;min-height:0;background:linear-gradient(135deg,rgba(18,24,38,0.95) 0%,rgba(10,14,22,0.98) 100%);border:1px solid rgba(255,255,255,0.08);box-shadow:0 20px 40px rgba(0,0,0,0.4);border-radius:16px;">
+  style="padding:0;overflow:hidden;display:flex;flex-direction:column;flex:1;width:100%;height:100%;min-height:0;background:#111114;border:1px solid var(--border);border-radius:10px;">
 
   <!-- ── 1. CARD INTEGRATED HEADER (Filled from left to right) ── -->
   <div
-    style="padding:14px 22px;border-bottom:1px solid rgba(255,255,255,0.08);background:linear-gradient(135deg,rgba(167,139,250,0.06) 0%,rgba(15,23,42,0.95) 100%);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    style="padding:12px 20px;border-bottom:1px solid var(--border);background:#0D0D10;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
 
     <!-- Left: Copilot Identity & Telemetry Tag -->
     <div style="display:flex;align-items:center;gap:12px;">
       <div
-        style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#7C3AED,#06B6D4);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 0 14px rgba(124,58,237,0.4);">
-        <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        style="width:32px;height:32px;border-radius:8px;background:#18181C;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#FAFAFA;">
+        <svg style="width:17px;height:17px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <rect x="3" y="11" width="18" height="10" rx="2" />
           <circle cx="12" cy="5" r="2" />
           <path d="M12 7v4" />
         </svg>
       </div>
       <div>
-        <div style="font-weight:700;font-size:14.5px;color:#FFFFFF;display:flex;align-items:center;gap:8px;">
+        <div style="font-weight:600;font-size:14px;color:#FAFAFA;display:flex;align-items:center;gap:8px;">
           <span>AI Security Copilot</span>
-          <span
-            style="font-size:10px;font-weight:700;background:rgba(167,139,250,0.15);border:1px solid rgba(167,139,250,0.35);color:#A78BFA;padding:1px 6px;border-radius:4px;">SOC Copilot</span>
-          <span style="font-size:11px;color:#64748B;">&bull; {{ site.name }}</span>
+          <span class="badge" style="background:#18181C;border:1px solid var(--border);color:#A1A1AA;font-size:10.5px;">SOC Copilot</span>
+          <span style="font-size:11.5px;color:#71717A;">&bull; {{ site.name }}</span>
         </div>
-        <div style="font-size:11px;color:#94A3B8;display:flex;align-items:center;gap:6px;margin-top:2px;">
-          <span style="width:5px;height:5px;border-radius:50%;background:#10B981;box-shadow:0 0 6px #10B981;"></span>
+        <div style="font-size:11px;color:#71717A;display:flex;align-items:center;gap:6px;margin-top:2px;">
+          <span style="width:5px;height:5px;border-radius:50%;background:#10B981;"></span>
           <span>Inspeksi Terisolasi Delimiter <code>&lt;attack_log&gt;</code></span>
         </div>
       </div>
@@ -336,12 +334,11 @@
 
     <!-- Hero Welcome Tile -->
     <div id="hero-welcome-tile"
-      style="background:linear-gradient(135deg,rgba(167,139,250,0.07) 0%,rgba(6,182,212,0.03) 50%,rgba(15,23,42,0.6) 100%);border:1px solid rgba(167,139,250,0.18);border-radius:14px;padding:20px;position:relative;">
-      <h3 style="margin:0 0 4px;font-size:15px;font-weight:700;color:#FFFFFF;display:flex;align-items:center;gap:8px;">
+      style="background:#0D0D10;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:18px 20px;position:relative;">
+      <h3 style="margin:0 0 4px;font-size:15px;font-weight:700;color:#FAFAFA;display:flex;align-items:center;gap:8px;">
         <span>Asisten Keamanan Terintegrasi</span>
         <span
-          style="font-size:10.5px;color:#38BDF8;background:rgba(56,189,248,0.12);padding:1px 6px;border-radius:4px;border:1px solid rgba(56,189,248,0.25);">Dual-Mode
-          Active</span>
+          style="font-size:10.5px;color:#A1A1AA;background:rgba(255,255,255,0.06);padding:2px 7px;border-radius:4px;border:1px solid rgba(255,255,255,0.1);font-family:'JetBrains Mono',monospace;">Dual-Mode Active</span>
       </h3>
       <p style="font-size:12.5px;color:#94A3B8;line-height:1.5;margin:0 0 14px;">
         Halo <strong>{{ current_user.full_name or current_user.username }}</strong>! Anda dapat menanyakan analisis
@@ -354,10 +351,10 @@
 
         <div class="feature-tile"
           onclick="sendQuestion('Jelaskan mekanisme serangan SQL Injection yang umum menyerang endpoint PHP dan berikan contoh konkret perbaikan prepared statement PDO.')"
-          style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px 12px;cursor:pointer;transition:all 0.25s ease;">
+          style="background:#111114;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px 12px;cursor:pointer;transition:all 0.2s ease;">
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-            <span style="font-size:14px;">🛡️</span>
-            <span style="font-size:11.5px;font-weight:700;color:#E2E8F0;">Analisis Celah &amp; SQLi</span>
+            <svg style="width:14px;height:14px;color:#FAFAFA;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span style="font-size:11.5px;font-weight:700;color:#FAFAFA;">Analisis Celah &amp; SQLi</span>
           </div>
           <div style="font-size:10.5px;color:#94A3B8;line-height:1.4;">
             Membedah payload injection &amp; contoh kode PDO prepared statement.
@@ -366,22 +363,22 @@
 
         <div class="feature-tile"
           onclick="sendQuestion('Bagaimana cara paling efektif memitigasi serangan DDoS HTTP Flood dan Slowloris pada server web dengan rate limiting?')"
-          style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px 12px;cursor:pointer;transition:all 0.25s ease;">
+          style="background:#111114;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px 12px;cursor:pointer;transition:all 0.2s ease;">
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-            <span style="font-size:14px;">⚡</span>
-            <span style="font-size:11.5px;font-weight:700;color:#E2E8F0;">Mitigasi DDoS &amp; Flooding</span>
+            <svg style="width:14px;height:14px;color:#FAFAFA;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span style="font-size:11.5px;font-weight:700;color:#FAFAFA;">Mitigasi DDoS &amp; Flooding</span>
           </div>
-          <div style="font-size:10.5px;color:#94A3B8;line-height:1.4;">
+          <div style="font-size:10.5px;color:#A1A1AA;line-height:1.4;">
             Langkah mitigasi L3/L4 volumetrik, Nginx limit_req, &amp; reverse proxy.
           </div>
         </div>
 
         <div class="feature-tile"
           onclick="sendQuestion('Buatkan konfigurasi keamanan lengkap untuk file .htaccess guna mencegah XSS, directory listing, dan akses file konfigurasi .env.')"
-          style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px 12px;cursor:pointer;transition:all 0.25s ease;">
+          style="background:#111114;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px 12px;cursor:pointer;transition:all 0.2s ease;">
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-            <span style="font-size:14px;">🔒</span>
-            <span style="font-size:11.5px;font-weight:700;color:#E2E8F0;">Hardening .htaccess &amp; Server</span>
+            <svg style="width:14px;height:14px;color:#FAFAFA;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span style="font-size:11.5px;font-weight:700;color:#FAFAFA;">Hardening .htaccess &amp; Server</span>
           </div>
           <div style="font-size:10.5px;color:#94A3B8;line-height:1.4;">
             Generate aturan blokir IP, proteksi file sensitif, &amp; header CSP.
@@ -534,7 +531,7 @@
 
     <!-- Kirim Button -->
     <button class="btn btn-primary" id="btn-send-chat"
-      style="height:44px;padding:0 20px;display:inline-flex;align-items:center;gap:7px;flex-shrink:0;background:linear-gradient(135deg,#7C3AED,#06B6D4);border:none;border-radius:10px;font-weight:700;box-shadow:0 0 16px rgba(124,58,237,0.35);">
+      style="height:44px;padding:0 20px;display:inline-flex;align-items:center;gap:7px;flex-shrink:0;border-radius:8px;">
       <span>Kirim</span>
       <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
         <line x1="22" y1="2" x2="11" y2="13" />
@@ -717,10 +714,11 @@
       </button>
     </div>
 
-    <!-- Modal Body: Session List (loaded via JS) -->
+    <!-- Modal Body: Session List (5 per slide, loaded via JS) -->
     <div style="flex:1;overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:8px;" id="history-session-list">
       <div style="text-align:center;padding:30px;color:#64748B;font-size:12px;">Memuat riwayat sesi...</div>
     </div>
+    <div id="history-sessions-pg" style="padding:0 18px 10px;"></div>
 
     <!-- Modal Footer -->
     <div style="padding:12px 22px;border-top:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:space-between;gap:10px;">
@@ -908,6 +906,9 @@
         item.classList.add('hist-sess-item');
         list.appendChild(item);
       });
+      if (window.paginateList) {
+        paginateList('history-session-list', '.hist-sess-item', 'history-sessions-pg', 5, 'sesi');
+      }
     } catch(err) {
       list.innerHTML = `<div style="color:#EF4444;text-align:center;padding:20px;font-size:12px;">Gagal memuat riwayat: ${err}</div>`;
     }

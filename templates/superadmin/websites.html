@@ -1,0 +1,103 @@
+{% extends "base_app.html" %}
+{% block title %}Semua Website – Superadmin{% endblock %}
+{% block page_title %}
+<div style="display:flex;align-items:center;gap:8px;">
+  <span style="font-weight:600;color:#FAFAFA;">Semua Website</span>
+  <span style="color:#52525B;">/</span>
+  <span style="font-size:13px;color:#A1A1AA;font-weight:400;">Inventaris &amp; Moderasi</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1360px;margin:0 auto;">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+    <div>
+      <h2 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#FAFAFA;margin:0 0 3px;">Semua Website Lintas Tenant</h2>
+      <p style="font-size:13px;color:#71717A;margin:0;">Pantau konektivitas sensor, suspend target yang disalahgunakan, atau rotasi paksa API Key.</p>
+    </div>
+    <form method="GET" action="{{ url_for('superadmin.websites') }}" style="display:flex;gap:8px;">
+      <input type="text" name="q" value="{{ search_q }}" placeholder="Cari nama atau URL..." class="form-control" style="min-width:220px;">
+      <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Daftar Website Terdaftar ({{ sites|length }})</div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Website &amp; Target</th>
+            <th>Pemilik</th>
+            <th>Status</th>
+            <th>Trafik / Alert</th>
+            <th>API Key</th>
+            <th>Ping Terakhir</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="sa-websites-tbody">
+          {% for s in sites %}
+          <tr class="sa-website-row">
+            <td>
+              <div style="font-weight:600;color:#FAFAFA;">#{{ s.id }} {{ s.name }}</div>
+              <div class="mono" style="font-size:11.5px;color:#71717A;">{{ s.target_url }}</div>
+            </td>
+            <td>
+              <div style="font-size:12.5px;color:#E4E4E7;">{{ s.owner.full_name if s.owner else '-' }}</div>
+              <div style="font-size:11px;color:#71717A;">{{ s.owner.email if s.owner else '-' }}</div>
+            </td>
+            <td>
+              {% if s.is_suspended %}
+                <span class="badge badge-critical">SUSPENDED</span>
+              {% else %}
+                <span class="badge {{ 'badge-success' if s.status=='Terhubung' else 'badge-critical' if s.status=='Serangan Aktif' else 'badge-warning' }}">
+                  {{ s.status }}
+                </span>
+              {% endif %}
+            </td>
+            <td class="mono">
+              <span>{{ s.total_requests_received or 0 }} req</span>
+              <div style="font-size:11px;color:#FCA5A5;">{{ s.total_alerts_count or 0 }} alert</div>
+            </td>
+            <td>
+              <code class="mono" style="font-size:11px;color:#A1A1AA;">nids_live_••••{{ s.api_key[-6:] if s.api_key else '------' }}</code>
+            </td>
+            <td class="mono" style="font-size:11.5px;color:#71717A;">{{ s.last_ping_at|wib('%d/%m %H:%M:%S') }}</td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <a href="{{ url_for('superadmin.website_alerts', website_id=s.id) }}" class="btn btn-secondary btn-sm">
+                  Audit Alert
+                </a>
+                <form method="POST" action="{{ url_for('superadmin.rotate_website_key', website_id=s.id) }}" onsubmit="return confirm('Rotasi paksa API key untuk {{ s.name }}? Konektor lama akan berhenti mengirim data.');" style="margin:0;">
+                  <button type="submit" class="btn btn-secondary btn-sm" style="color:#FCD34D;">
+                    Rotasi Key
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('superadmin.toggle_website_suspend', website_id=s.id) }}" onsubmit="return confirm('Ubah status suspend untuk {{ s.name }}?');" style="margin:0;">
+                  <button type="submit" class="btn btn-sm {{ 'btn-secondary' if s.is_suspended else 'btn-danger' }}">
+                    {{ 'Aktifkan' if s.is_suspended else 'Suspend' }}
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div id="sa-websites-pg"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+if (window.paginateList) {
+  paginateList('sa-websites-tbody', 'tr.sa-website-row', 'sa-websites-pg', 5, 'website');
+}
+</script>
+{% endblock %}

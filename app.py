@@ -22,19 +22,24 @@ from flask import Flask, render_template, redirect, url_for, request, flash, jso
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 
 from config import Config
-from models import db, User, Website, Alert, LogEntry, TrafficMetric, ChatMessage
+from models import db, User, Website, Alert, LogEntry, TrafficMetric, ChatMessage, AdminAuditLog
 from detectors.ddos_detector import ddos_detector
 from detectors.web_attack_detector import web_attack_detector
 from services.telegram_service import TelegramService
 from services.assistant_service import answer_security_question
 from services.mitigation_guide import get_mitigation
 from services.live_sniffer import live_sniffer
+from services.self_defense import inspect_platform_request, record_failed_login
+import services.telegram_listener as telegram_listener
+from utils.auth import superadmin_required, log_admin_action
+from routes.superadmin import superadmin_bp
 
 # ── Init App ─────────────────────────────────────────────────────────────────
 app = Flask(__name__)
 app.config.from_object(Config)
 
 db.init_app(app)
+app.register_blueprint(superadmin_bp)
 
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
@@ -44,9 +49,59 @@ login_manager.login_message = 'Silakan login terlebih dahulu.'
 def load_user(user_id):
     return db.session.get(User, int(user_id))
 
+@app.errorhandler(403)
+def forbidden_error(e):
+    if '/api/' in request.path or request.is_json:
+        return jsonify({'error': 'Akses ditolak (403 Forbidden).'}), 403
+    flash('Akses ditolak: Anda tidak memiliki izin untuk membuka halaman tersebut.', 'danger')
+    if current_user.is_authenticated and getattr(current_user, 'is_superadmin', False):
+        return redirect(url_for('superadmin.overview'))
+    return redirect(url_for('websites' if current_user.is_authenticated else 'login'))
+
 # Inisialisasi Live Sniffer Service
 live_sniffer.app = app
 live_sniffer.start(mode='Hybrid Live Sniffing')
+
+
+@app.before_request
+def _platform_self_defense():
+    return inspect_platform_request(app)
+
+
+def sync_active_attack_websites(cooldown_minutes=5):
+    """Pulihkan otomatis status 'Serangan Aktif' ke 'Terhubung' jika tidak ada alert dalam 5 menit terakhir."""
+    stale_sites = Website.query.filter_by(status='Serangan Aktif').all()
+    if not stale_sites:
+        return
+    cutoff = datetime.utcnow() - timedelta(minutes=cooldown_minutes)
+    changed = False
+    for s in stale_sites:
+        has_recent = Alert.query.filter(Alert.website_id == s.id, Alert.created_at >= cutoff).first() is not None
+        if not has_recent:
+            s.status = 'Terhubung' if s.last_ping_at else 'Menunggu Konektor'
+            changed = True
+    if changed:
+        db.session.commit()
+
+
+@app.context_processor
+def _inject_superadmin_badges():
+    if current_user.is_authenticated and getattr(current_user, 'is_superadmin', False):
+        try:
+            sync_active_attack_websites(cooldown_minutes=5)
+            seen_id = int(session.get('sa_websites_seen_alert_id', 0) or 0)
+            cutoff = datetime.utcnow() - timedelta(minutes=5)
+            unread_attack_sites = (
+                db.session.query(db.func.count(db.func.distinct(Alert.website_id)))
+                .filter(Alert.id > seen_id, Alert.created_at >= cutoff)
+                .scalar()
+                or 0
+            )
+        except Exception:
+            db.session.rollback()
+            unread_attack_sites = 0
+        return {'sa_attack_websites_count': unread_attack_sites}
+    return {'sa_attack_websites_count': 0}
 
 import urllib.parse
 
@@ -70,6 +125,8 @@ def filter_unquote(val):
 @app.route('/')
 def index():
     if current_user.is_authenticated:
+        if getattr(current_user, 'is_superadmin', False):
+            return redirect(url_for('superadmin.overview'))
         # Auto-resume: redirect ke website terakhir yang dipantau
         last_id = session.get('last_website_id')
         if last_id:
@@ -102,6 +159,22 @@ def login():
         password = request.form.get('password', '')
         user = User.query.filter_by(email=email).first()
         if user and user.check_password(password):
+            # Pisahkan portal login: akun superadmin tidak diizinkan login lewat /login user biasa
+            if getattr(user, 'is_superadmin', False):
+                log_admin_action(
+                    'SUPERADMIN_LOGIN_BLOCKED_AT_USER_PORTAL',
+                    target_type='User',
+                    target_id=user.id,
+                    details=f'Percobaan login Superadmin lewat portal user biasa: {email}',
+                    actor=user
+                )
+                flash('Portal ini khusus pengguna standar. Superadmin wajib masuk melalui portal Superadmin terpisah.', 'warning')
+                return redirect(url_for('login'))
+
+            if not user.is_active_account:
+                flash('Akun Anda sedang ditangguhkan oleh Superadmin. Hubungi administrator platform.', 'danger')
+                return redirect(url_for('login'))
+
             login_user(user, remember=True)
             # Simpan last_website ke session jika ada
             last_target = user.last_selected_target_id
@@ -120,6 +193,7 @@ def login():
             # Belum punya website, arahkan ke halaman tambah
             flash(f'Selamat datang, {user.full_name or user.email}! Tambahkan website pertama Anda.', 'success')
             return redirect(url_for('websites'))
+        record_failed_login(app, 'User', email=email)
         flash('Email atau password salah.', 'danger')
     return render_template('auth/login.html')
 
@@ -161,7 +235,11 @@ def register():
 @app.route('/logout')
 @login_required
 def logout():
+    was_superadmin = getattr(current_user, 'is_superadmin', False)
     logout_user()
+    session.pop('last_website_id', None)
+    if was_superadmin:
+        return redirect(url_for('superadmin.login'))
     return redirect(url_for('login'))
 
 
@@ -176,11 +254,15 @@ def websites():
 @app.route('/websites/add', methods=['GET', 'POST'])
 @login_required
 def add_website():
-    # Kebijakan 1 User = 1 Website: jika sudah ada, alihkan ke ubah website
-    existing_site = Website.query.filter_by(user_id=current_user.id).first()
-    if existing_site:
-        flash('Setiap akun dibatasi memantau 1 website aktif. Anda dialihkan ke halaman ubah website.', 'info')
-        return redirect(url_for('edit_website', website_id=existing_site.id))
+    # Kebijakan batas website per akun (dikelola oleh Superadmin via max_websites)
+    user_sites = Website.query.filter_by(user_id=current_user.id).all()
+    max_allowed = current_user.max_websites or 1
+    if not getattr(current_user, 'is_superadmin', False) and len(user_sites) >= max_allowed:
+        if max_allowed == 1 and len(user_sites) == 1:
+            flash('Setiap akun dibatasi memantau 1 website aktif. Anda dialihkan ke halaman ubah website.', 'info')
+            return redirect(url_for('edit_website', website_id=user_sites[0].id))
+        flash(f'Batas maksimal ({max_allowed} website) untuk akun Anda telah tercapai. Hubungi Superadmin untuk penambahan kuota.', 'warning')
+        return redirect(url_for('websites'))
 
     if request.method == 'POST':
         from urllib.parse import urlparse
@@ -476,7 +558,7 @@ def api_alerts(website_id):
         'payload_sample': a.payload_sample,
         'pattern_detected': a.pattern_detected,
         'detail': a.detail,
-        'created_at': a.created_at.isoformat()
+        'created_at': (a.created_at.isoformat() + 'Z') if (a.created_at and a.created_at.tzinfo is None) else (a.created_at.isoformat() if a.created_at else '')
     } for a in alerts])
 
 
@@ -504,6 +586,8 @@ def api_ingest():
     site = Website.query.filter_by(api_key=api_key).first()
     if not site:
         return jsonify({'error': 'Invalid API key'}), 403
+    if getattr(site, 'is_suspended', False):
+        return jsonify({'error': 'Website telemetry suspended by Superadmin'}), 403
 
     # Update status koneksi
     now = datetime.utcnow()
@@ -774,11 +858,11 @@ def api_ingest():
 
     db.session.commit()
 
-    # Kirim notifikasi Telegram jika ada alert dan user mengaktifkannya
+    # Kirim notifikasi Telegram jika ada alert dan user mengaktifkannya (asinkron)
     if alert_obj:
         try:
             owner = site.owner
-            TelegramService.send_alert_notification(owner, site, alert_obj)
+            TelegramService.send_alert_notification_async(owner, site, alert_obj)
         except Exception:
             pass
 
@@ -891,6 +975,14 @@ gateway_session.mount('https://', adapter)
 @app.route('/gateway/<int:website_id>/<path:subpath>', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
 def proxy_gateway(website_id, subpath):
     site = Website.query.get_or_404(website_id)
+    if getattr(site, 'is_suspended', False):
+        return render_template(
+            'gateway_blocked.html',
+            reason='Website Ditangguhkan Sementara oleh Administrator Platform',
+            ip=request.remote_addr or '127.0.0.1',
+            uri=f'/{subpath}',
+            payload=None
+        ), 403
     origin_base = (site.target_url or 'http://127.0.0.1:8000').rstrip('/')
     
     # Normalisasi host localhost -> 127.0.0.1 untuk mencegah IPv6 ::1 lookup delay/timeout di Windows
@@ -968,7 +1060,7 @@ def proxy_gateway(website_id, subpath):
                 site.total_alerts_count = (site.total_alerts_count or 0) + 1
                 db.session.commit()
                 try:
-                    TelegramService.send_alert_notification(site.owner, site, alert_obj)
+                    TelegramService.send_alert_notification_async(site.owner, site, alert_obj)
                 except Exception:
                     pass
             return render_template('gateway_blocked.html', reason="DDoS Traffic Flood Exceeded", ip=client_ip, uri=full_uri, payload=None), 429
@@ -979,10 +1071,11 @@ def proxy_gateway(website_id, subpath):
         )
         if is_attack:
             norm_type = 'XSS' if 'XSS' in attack_type else ('SQL Injection' if 'SQL' in attack_type else attack_type)
+            sev_val = 'Peringatan' if norm_type == 'XSS' else 'Kritis'
             alert_obj = Alert(
                 website_id=site.id,
                 attack_type=norm_type,
-                severity='Kritis' if 'SQL' in norm_type else 'Peringatan',
+                severity=sev_val,
                 status='Diblokir',
                 source_ip=client_ip,
                 target_endpoint=full_uri[:250],
@@ -1012,7 +1105,7 @@ def proxy_gateway(website_id, subpath):
             db.session.add(log_entry)
             db.session.commit()
             try:
-                TelegramService.send_alert_notification(site.owner, site, alert_obj)
+                TelegramService.send_alert_notification_async(site.owner, site, alert_obj)
             except Exception:
                 pass
             return render_template('gateway_blocked.html', reason=f"Ancaman {norm_type} Terdeteksi", ip=client_ip, uri=full_uri, payload=payload_sample), 403
@@ -1254,6 +1347,15 @@ def api_ai_chat():
                 'created_at': a.created_at.strftime('%Y-%m-%d %H:%M:%S') if a.created_at else '-'
             }
 
+    # Enforce daily LLM quota when using shared Server Key (non-BYOK & non-superadmin)
+    if not user_api_key and not getattr(current_user, 'is_superadmin', False):
+        if not current_user.can_ask_llm():
+            limit_val = current_user.llm_daily_limit or 50
+            return jsonify({
+                'success': False,
+                'reply': f'Batas kuota harian AI Copilot ({limit_val} pertanyaan/hari untuk Server Key) telah tercapai. Masukkan API Key pribadi pada menu API Key (BYOK) atau hubungi Superadmin.'
+            }), 429
+
     # Use client active session history if provided (even empty list [])
     # This ensures that starting a new session on refresh starts with a clean context
     history_to_use = client_history if (client_history is not None) else []
@@ -1265,6 +1367,12 @@ def api_ai_chat():
         attack_log=attack_log,
         history=history_to_use
     )
+
+    if result.get('success') and not user_api_key and result.get('provider') == 'google-ai-studio':
+        try:
+            current_user.record_llm_question()
+        except Exception:
+            db.session.rollback()
 
     # Persist conversation to DB if website_id provided
     if website_id:
@@ -1347,11 +1455,94 @@ def analyze_csv(website_id):
 
         # Baca file CSV
         try:
-            content = file.read().decode('utf-8', errors='replace')
+            raw_bytes = file.read()
+            content = raw_bytes.decode('utf-8', errors='replace')
         except Exception as e:
             flash(f'Gagal membaca file: {e}', 'danger')
             return redirect(url_for('analyze_csv', website_id=website_id))
 
+        max_rows = 5000  # batasi agar tidak hang
+
+        # ── 1. Coba cocokkan dengan Model Tabel Kustom yang dilatih Superadmin ──
+        try:
+            import io as _io
+            from detectors.custom_tabular_detector import custom_tabular_detector
+            from services.dataset_trainer import _read_csv_flexible
+            tab_match = None
+            if custom_tabular_detector.get_model_info().get('loaded'):
+                df_up = _read_csv_flexible(_io.BytesIO(raw_bytes), nrows=max_rows)
+                tab_match = custom_tabular_detector.match_and_predict_df(df_up)
+        except Exception as e:
+            app.logger.warning(f'Custom tabular analysis skipped: {e}')
+            tab_match = None
+
+        if tab_match:
+            preds = tab_match['predictions']
+            schema_name = tab_match['schema_name']
+            total = len(preds)
+            attack_count = 0
+            alerts_created = 0
+            max_alerts = 200  # catat maks 200 alert detail per upload agar DB tetap ringan
+            label_counts = {}
+            first_alert = None
+            ip_col = None
+            for cand in ('Source IP', 'Src IP', 'src_ip', 'source_ip', 'ip'):
+                if cand in df_up.columns:
+                    ip_col = cand
+                    break
+
+            for i, p in enumerate(preds, start=1):
+                lbl = p['label']
+                label_counts[lbl] = label_counts.get(lbl, 0) + 1
+                if not p['is_attack']:
+                    continue
+                attack_count += 1
+                if alerts_created >= max_alerts:
+                    continue
+                conf = float(p['confidence'])
+                severity = 'Kritis' if conf >= 80 else ('Tinggi' if conf >= 60 else 'Peringatan')
+                src_ip = str(df_up.iloc[i - 1][ip_col]) if ip_col else 'CSV Upload'
+                alert_obj = Alert(
+                    website_id=site.id,
+                    attack_type=lbl[:80],
+                    severity=severity,
+                    status='Terdeteksi',
+                    source_ip=src_ip[:50],
+                    target_endpoint=f'CSV Row #{i}'[:250],
+                    payload_sample=f'{file.filename} baris #{i}: Prediksi={lbl}'[:500],
+                    pattern_detected=f'Tabel Kustom ML ({tab_match["feature_count"]} fitur): {lbl} ({conf:.1f}%)'[:200],
+                    confidence_score=conf,
+                    detector_source=f'Custom Tabular XGBoost ({schema_name})'[:80],
+                    notes='Terdeteksi dari upload CSV menggunakan Model Tabel Kustom yang dilatih Superadmin.'
+                )
+                db.session.add(alert_obj)
+                alerts_created += 1
+                if first_alert is None or (severity == 'Kritis' and first_alert.severity != 'Kritis'):
+                    first_alert = alert_obj
+
+            db.session.commit()
+            site.total_alerts_count = (site.total_alerts_count or 0) + alerts_created
+            if attack_count > 0:
+                site.status = 'Serangan Aktif'
+            db.session.commit()
+
+            if first_alert is not None:
+                try:
+                    TelegramService.send_alert_notification_async(site.owner, site, first_alert)
+                except Exception as e:
+                    app.logger.warning(f'Telegram CSV alert failed: {e}')
+
+            top_labels = sorted(label_counts.items(), key=lambda x: x[1], reverse=True)[:5]
+            summary = ', '.join([f'{k}: {v}' for k, v in top_labels])
+            flash(
+                f'Analisis selesai dengan Model Tabel Kustom "{schema_name}"! {total} baris diproses. '
+                f'{attack_count} serangan terdeteksi ({alerts_created} alert dicatat). '
+                f'Distribusi: {summary}',
+                'success' if attack_count == 0 else 'warning'
+            )
+            return redirect(url_for('dashboard', website_id=website_id))
+
+        # ── 2. Fallback: model Network Flow CICIDS2017 ──
         reader = csv.DictReader(io.StringIO(content))
         # Bersihkan nama kolom (strip whitespace)
         if not reader.fieldnames:
@@ -1359,7 +1550,6 @@ def analyze_csv(website_id):
             return redirect(url_for('analyze_csv', website_id=website_id))
 
         rows = list(reader)
-        max_rows = 5000  # batasi agar tidak hang
         rows = rows[:max_rows]
 
         from detectors.cicids_flow_detector import flow_detector, CICIDS_55_FEATURES
@@ -1453,6 +1643,7 @@ def analyze_csv(website_id):
 
 # ── Routes: Live Sniffer API ──────────────────────────────────────────────────
 @app.route('/api/sniffer/status', methods=['GET'])
+@login_required
 def api_sniffer_status():
     """Mengembalikan status dan telemetri live packet sniffer & flow engine."""
     return jsonify(live_sniffer.stats)
@@ -1467,7 +1658,11 @@ def api_sniffer_simulate():
     src_ip = data.get('src_ip', '192.168.1.185')
     count = int(data.get('count', 150))
     website_id = data.get('website_id')
-    if not website_id:
+    if website_id:
+        if not getattr(current_user, 'is_superadmin', False):
+            site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
+            website_id = site.id
+    else:
         active_site = Website.query.filter_by(user_id=current_user.id).order_by(Website.id.desc()).first()
         website_id = active_site.id if active_site else None
     live_sniffer.simulate_attack_burst(attack_type=attack_type, src_ip=src_ip, packet_count=count, website_id=website_id)
@@ -1479,13 +1674,21 @@ def api_sniffer_simulate():
 
 
 @app.route('/api/sniffer/toggle', methods=['POST'])
-@login_required
+@superadmin_required
 def api_sniffer_toggle():
-    """Menghidupkan atau mematikan thread live packet sniffer secara dinamis dari dashboard."""
+    """Menghidupkan atau mematikan thread live packet sniffer secara dinamis (khusus Superadmin)."""
     if live_sniffer.is_running:
         success, msg = live_sniffer.stop()
+        action_name = 'STOP_LIVE_SNIFFER'
     else:
         success, msg = live_sniffer.start(mode='Gateway Ingestion & Simulation')
+        action_name = 'START_LIVE_SNIFFER'
+    log_admin_action(
+        action_name,
+        target_type='LiveSniffer',
+        target_id='global',
+        details=msg
+    )
     return jsonify({
         'success': success,
         'message': msg,
@@ -1563,6 +1766,104 @@ def export_alerts_csv(website_id):
     return output
 
 
+# ── Routes: Pengaturan Notifikasi Telegram User ──────────────────────────────
+@app.route('/settings/telegram', methods=['GET', 'POST'])
+@login_required
+def telegram_settings():
+    """Halaman pengaturan notifikasi Telegram untuk pemilik website (1-Bot platform mode)."""
+    if getattr(current_user, 'is_superadmin', False):
+        return redirect(url_for('superadmin.telegram_settings'))
+
+    if request.method == 'POST':
+        # Hanya simpan severity filter — bot token & chat ID tidak diisi manual lagi
+        level = request.form.get('telegram_alert_level', 'Kritis').strip()
+        current_user.telegram_alert_level = level if level in ('Kritis', 'Semua') else 'Kritis'
+        db.session.commit()
+        flash('Filter severity notifikasi berhasil disimpan.', 'success')
+        return redirect(url_for('telegram_settings'))
+
+    # Sertakan website aktif terakhir agar menu sidebar lengkap (Dashboard, Deteksi, AI Assistant, dll.) tetap tampil
+    target_site_id = session.get('last_website_id') or getattr(current_user, 'last_selected_target_id', None)
+    active_site = None
+    if target_site_id:
+        active_site = Website.query.filter_by(id=target_site_id, user_id=current_user.id).first()
+    if not active_site:
+        active_site = Website.query.filter_by(user_id=current_user.id).order_by(Website.id.desc()).first()
+
+    bot_username = app.config.get('TELEGRAM_BOT_USERNAME', 'cyber_guard_id_bot')
+    ctx_kwargs = {'site': active_site} if active_site else {}
+    return render_template(
+        'settings/telegram.html',
+        is_superadmin_mode=False,
+        form_action=url_for('telegram_settings'),
+        test_url=url_for('telegram_test'),
+        connect_url=url_for('telegram_connect'),
+        disconnect_url=url_for('telegram_disconnect'),
+        status_url=url_for('telegram_status'),
+        bot_username=bot_username,
+        **ctx_kwargs,
+    )
+
+
+@app.route('/settings/telegram/connect')
+@login_required
+def telegram_connect():
+    """Generate deep-link token dan redirect user ke t.me/bot?start=link_<token>."""
+    if getattr(current_user, 'is_superadmin', False):
+        return redirect(url_for('superadmin.telegram_settings'))
+
+    from services.telegram_listener import generate_link_token
+    token = generate_link_token()
+    current_user.telegram_link_token = token
+    current_user.telegram_enabled = False  # reset sampai listener konfirmasi
+    current_user.telegram_chat_id = ''
+    db.session.commit()
+
+    bot_username = app.config.get('TELEGRAM_BOT_USERNAME', 'cyber_guard_id_bot')
+    tg_url = f"https://t.me/{bot_username}?start=link_{token}"
+    return redirect(tg_url)
+
+
+@app.route('/settings/telegram/disconnect', methods=['POST'])
+@login_required
+def telegram_disconnect():
+    """Putuskan koneksi Telegram user."""
+    if getattr(current_user, 'is_superadmin', False):
+        return redirect(url_for('superadmin.telegram_settings'))
+
+    current_user.telegram_chat_id = ''
+    current_user.telegram_enabled = False
+    current_user.telegram_link_token = None
+    db.session.commit()
+    flash('Koneksi Telegram berhasil diputus.', 'info')
+    return redirect(url_for('telegram_settings'))
+
+
+@app.route('/settings/telegram/status')
+@login_required
+def telegram_status():
+    """AJAX: cek apakah Telegram sudah terhubung (polling dari halaman connect)."""
+    if getattr(current_user, 'is_superadmin', False):
+        return jsonify({'connected': False}), 403
+    # Reload dari DB agar fresh
+    db.session.refresh(current_user)
+    connected = bool(current_user.telegram_enabled and current_user.telegram_chat_id)
+    return jsonify({'connected': connected})
+
+
+@app.route('/settings/telegram/test', methods=['POST'])
+@login_required
+def telegram_test():
+    """Uji pengiriman pesan Telegram untuk akun pengguna standar."""
+    if getattr(current_user, 'is_superadmin', False):
+        return redirect(url_for('superadmin.telegram_test'))
+    data = request.get_json(silent=True) or {}
+    token = (data.get('bot_token') or current_user.telegram_bot_token or app.config.get('TELEGRAM_BOT_TOKEN') or '').strip()
+    chat_id = (data.get('chat_id') or current_user.telegram_chat_id or '').strip()
+    ok, msg = TelegramService.test_connection(token, chat_id, scope_label='Seluruh Website Milik Anda')
+    return jsonify({'success': ok, 'message': msg}), (200 if ok else 400)
+
+
 def ensure_database_exists():
     """Memastikan database MySQL dibuat otomatis di XAMPP jika belum ada."""
     try:
@@ -1582,10 +1883,91 @@ def ensure_database_exists():
         print(f"[INFO] Auto-create database check: {e}")
 
 
+def ensure_schema_updates():
+    """Pastikan kolom tambahan untuk governance Superadmin tersedia pada tabel eksisting."""
+    from sqlalchemy import text, inspect
+    inspector = inspect(db.engine)
+    dialect = db.engine.dialect.name
+    bool_true = 'TRUE' if dialect == 'postgresql' else '1'
+    bool_false = 'FALSE' if dialect == 'postgresql' else '0'
+
+    alter_stmts = []
+    if 'users' in inspector.get_table_names():
+        user_cols = {c['name'] for c in inspector.get_columns('users')}
+        if 'is_active_account' not in user_cols:
+            alter_stmts.append(f"ALTER TABLE users ADD COLUMN is_active_account BOOLEAN NOT NULL DEFAULT {bool_true}")
+        if 'max_websites' not in user_cols:
+            alter_stmts.append("ALTER TABLE users ADD COLUMN max_websites INTEGER NOT NULL DEFAULT 1")
+        if 'llm_daily_limit' not in user_cols:
+            alter_stmts.append("ALTER TABLE users ADD COLUMN llm_daily_limit INTEGER NOT NULL DEFAULT 50")
+        if 'telegram_link_token' not in user_cols:
+            alter_stmts.append("ALTER TABLE users ADD COLUMN telegram_link_token VARCHAR(64)")
+
+    if 'websites' in inspector.get_table_names():
+        site_cols = {c['name'] for c in inspector.get_columns('websites')}
+        if 'is_suspended' not in site_cols:
+            alter_stmts.append(f"ALTER TABLE websites ADD COLUMN is_suspended BOOLEAN NOT NULL DEFAULT {bool_false}")
+
+    if alter_stmts:
+        with db.engine.connect() as conn:
+            for stmt in alter_stmts:
+                conn.execute(text(stmt))
+            conn.commit()
+
+
+@app.cli.command('create-superadmin')
+def cli_create_superadmin():
+    """CLI interaktif untuk membuat atau mempromosikan akun Superadmin."""
+    import getpass
+    email = input('Email Superadmin: ').strip()
+    full_name = input('Nama Lengkap: ').strip() or 'Platform Superadmin'
+    password = getpass.getpass('Password (min 8 karakter): ')
+    if not email or len(password) < 8:
+        print('[ERROR] Email wajib diisi dan password minimal 8 karakter.')
+        return
+
+    with app.app_context():
+        db.create_all()
+        ensure_schema_updates()
+        user = User.query.filter_by(email=email).first()
+        if user:
+            user.role = 'superadmin'
+            user.is_active_account = True
+            user.max_websites = 10
+            user.llm_daily_limit = 500
+            user.set_password(password)
+            db.session.commit()
+            print(f'[OK] Akun eksisting {email} dipromosikan menjadi superadmin.')
+        else:
+            username = email.split('@')[0] or 'superadmin'
+            base = username
+            c = 1
+            while User.query.filter_by(username=username).first():
+                username = f"{base}{c}"
+                c += 1
+            user = User(
+                username=username,
+                full_name=full_name,
+                email=email,
+                role='superadmin',
+                is_active_account=True,
+                max_websites=10,
+                llm_daily_limit=500,
+            )
+            user.set_password(password)
+            db.session.add(user)
+            db.session.commit()
+            print(f'[OK] Akun Superadmin {email} berhasil dibuat.')
+
+
 # ── Bootstrap DB & Run ────────────────────────────────────────────────────────
 if __name__ == '__main__':
     ensure_database_exists()
     with app.app_context():
         db.create_all()
+        ensure_schema_updates()
         print("[OK] Database siap.")
+    # Jalankan background listener hanya di proses utama serving (hindari double-polling saat debug reloader aktif)
+    if os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+        telegram_listener.start(app)
     app.run(debug=True, host='0.0.0.0', port=5000)

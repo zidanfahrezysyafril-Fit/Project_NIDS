@@ -12,15 +12,16 @@
 {% block content %}
 
 <!-- Info Banner -->
-<div style="background:linear-gradient(135deg,rgba(108,99,255,0.15),rgba(0,212,255,0.08));border:1px solid rgba(108,99,255,0.3);border-radius:14px;padding:20px 24px;margin-bottom:24px;display:flex;align-items:flex-start;gap:16px;">
-  <div style="width:48px;height:48px;border-radius:12px;background:rgba(167,139,250,0.15);border:1px solid rgba(167,139,250,0.3);display:flex;align-items:center;justify-content:center;color:#A78BFA;flex-shrink:0;">
+<div style="background:#111114;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:18px 20px;margin-bottom:24px;display:flex;align-items:flex-start;gap:16px;">
+  <div style="width:42px;height:42px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:#E4E4E7;flex-shrink:0;">
     <svg style="width:26px;height:26px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
   </div>
   <div>
-    <div style="font-size:15px;font-weight:700;margin-bottom:4px;">Upload Dataset CICIDS2017</div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:4px;">Upload Dataset CSV (CICIDS2017 &amp; Model Tabel Kustom)</div>
     <div style="font-size:13px;color:var(--text-muted);line-height:1.6;">
-      Upload file CSV dari dataset CICIDS2017 untuk dianalisis menggunakan model XGBoost terlatih.
-      Sistem mendeteksi DDoS, PortScan, SQLi, XSS, Brute Force secara otomatis. Maks 5.000 baris per upload.
+      Sistem otomatis memilih model yang cocok berdasarkan kolom CSV: jika kolomnya sesuai <strong>Model Tabel Kustom</strong> yang dilatih Superadmin
+      (mis. DNS Data Exfiltration, IoT, UNSW-NB15), model tersebut dipakai; jika tidak, dipakai model XGBoost CICIDS2017
+      (DDoS, PortScan, SQLi, XSS, Brute Force). Kolom Label tidak diperlukan. Maks 5.000 baris per upload.
     </div>
   </div>
 </div>
@@ -37,7 +38,7 @@
     </div>
     <form method="POST" enctype="multipart/form-data" id="upload-form">
       <div id="drop-zone"
-           style="border:2px dashed rgba(108,99,255,0.4);border-radius:12px;padding:40px 24px;text-align:center;cursor:pointer;transition:all 0.3s;background:rgba(108,99,255,0.04);margin-bottom:20px;"
+           style="border:1.5px dashed rgba(255,255,255,0.18);border-radius:10px;padding:40px 24px;text-align:center;cursor:pointer;transition:all 0.2s;background:#0D0D10;margin-bottom:20px;"
            onclick="document.getElementById('csv_file').click()"
            ondragover="handleDragOver(event)"
            ondragleave="handleDragLeave(event)"
@@ -47,7 +48,7 @@
         </div>
         <div style="font-size:14px;font-weight:600;margin-bottom:6px;" id="drop-text">Drag and Drop file CSV di sini</div>
         <div style="font-size:12px;color:var(--text-muted);">atau klik untuk memilih file</div>
-        <div style="margin-top:12px;font-size:11px;color:var(--text-dim);">CSV CICIDS2017 &bull; Maks 200 MB &bull; 5.000 baris diproses</div>
+        <div style="margin-top:12px;font-size:11px;color:var(--text-dim);">CSV CICIDS2017 / Tabel Kustom &bull; Maks 200 MB &bull; 5.000 baris diproses</div>
       </div>
       <input type="file" name="csv_file" id="csv_file" accept=".csv" style="display:none;" onchange="onFileSelected(this)">
       <div id="file-info" style="display:none;background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.2);border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;">
@@ -57,7 +58,7 @@
       <div id="progress-wrap" style="display:none;margin-bottom:16px;">
         <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">Menganalisis dataset...</div>
         <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden;">
-          <div id="progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#6c63ff,#00d4ff);border-radius:99px;transition:width 0.4s ease;"></div>
+          <div id="progress-bar" style="height:100%;width:0%;background:#FAFAFA;border-radius:99px;transition:width 0.4s ease;"></div>
         </div>
       </div>
       <button type="submit" class="btn btn-primary" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:7px;" id="btn-analyze">
@@ -85,6 +86,7 @@
           <li><code style="color:var(--secondary);">Thursday-WorkingHours.pcap_ISCX.csv</code></li>
           <li><code style="color:var(--secondary);">Friday-WorkingHours.pcap_ISCX.csv</code></li>
           <li><em>CSV export dari Google Colab</em></li>
+          <li><em>CSV sesuai skema Model Tabel Kustom</em> (mis. <code style="color:var(--secondary);">Uji_DNS_Exfiltration_Sample.csv</code>)</li>
         </ul>
         <div style="margin-top:10px;color:var(--info);display:flex;align-items:center;gap:6px;">
           <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
@@ -131,9 +133,8 @@
 {% block extra_scripts %}
 <style>
 #drop-zone.drag-over {
-  border-color: rgba(108,99,255,0.8);
-  background: rgba(108,99,255,0.1);
-  transform: scale(1.01);
+  border-color: rgba(255,255,255,0.5);
+  background: rgba(255,255,255,0.04);
 }
 </style>
 <script>

@@ -13,21 +13,21 @@
       </div>
       <span style="font-size:12.5px;color:#10B981;font-weight:600;">Daftarkan Website</span>
     </div>
-    <div style="flex:1;height:2px;background:#06B6D4;margin:0 8px;"></div>
+    <div style="flex:1;height:1px;background:rgba(255,255,255,0.2);margin:0 8px;"></div>
     <div style="display:flex;align-items:center;gap:8px;flex:1;">
-      <div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#06B6D4,#2563EB);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:#fff;flex-shrink:0;">2</div>
-      <span style="font-size:12.5px;font-weight:600;color:#FFFFFF;">Pilih Metode Proteksi</span>
+      <div style="width:26px;height:26px;border-radius:6px;background:#FAFAFA;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:#09090B;flex-shrink:0;">2</div>
+      <span style="font-size:12.5px;font-weight:600;color:#FAFAFA;">Pilih Metode Proteksi</span>
     </div>
-    <div style="flex:1;height:2px;background:rgba(255,255,255,0.08);margin:0 8px;"></div>
+    <div style="flex:1;height:1px;background:rgba(255,255,255,0.08);margin:0 8px;"></div>
     <div style="display:flex;align-items:center;gap:8px;flex:1;">
-      <div style="width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:#64748B;flex-shrink:0;">3</div>
-      <span style="font-size:12.5px;color:#64748B;">Monitoring SOC</span>
+      <div style="width:26px;height:26px;border-radius:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:#A1A1AA;flex-shrink:0;">3</div>
+      <span style="font-size:12.5px;color:#71717A;">Monitoring SOC</span>
     </div>
   </div>
 
   <!-- Hero Success Card -->
-  <div style="background:linear-gradient(135deg,rgba(6,182,212,0.1) 0%,rgba(37,99,235,0.06) 100%);border:1px solid rgba(6,182,212,0.25);border-radius:16px;padding:20px 22px;margin-bottom:24px;display:flex;align-items:flex-start;gap:16px;">
-    <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#2563EB,#06B6D4);display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;box-shadow:0 0 20px rgba(6,182,212,0.35);">
+  <div style="background:#111114;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:18px 20px;margin-bottom:24px;display:flex;align-items:flex-start;gap:16px;">
+    <div style="width:40px;height:40px;border-radius:8px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.25);display:flex;align-items:center;justify-content:center;color:#10B981;flex-shrink:0;">
       <svg style="width:24px;height:24px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
       </svg>
@@ -51,7 +51,7 @@
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
     <!-- Tab 1 Button -->
     <button type="button" id="tab-btn-gateway" onclick="switchSetupTab('gateway')"
-            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:rgba(6,182,212,0.12);border:2px solid #06B6D4;color:#FFFFFF;cursor:pointer;text-align:left;transition:all 0.2s;">
+            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.35);color:#FAFAFA;cursor:pointer;text-align:left;transition:all 0.2s;">
       <div style="width:36px;height:36px;border-radius:10px;background:rgba(6,182,212,0.2);display:flex;align-items:center;justify-content:center;color:#06B6D4;flex-shrink:0;">
         <svg style="width:20px;height:20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -81,7 +81,7 @@
   <!-- ════════════════════════════════════════════════════════════════════════ -->
   <!-- TAB PANE 1: WAF GATEWAY / DNS REVERSE PROXY                            -->
   <!-- ════════════════════════════════════════════════════════════════════════ -->
-  <div id="tab-content-gateway" class="card mb-6" style="border-color:rgba(6,182,212,0.35);background:linear-gradient(135deg,rgba(18,24,36,0.95) 0%,rgba(10,14,22,0.98) 100%);">
+  <div id="tab-content-gateway" class="card mb-6" style="border-color:rgba(255,255,255,0.12);background:#111114;">
     <div class="card-header" style="border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:14px;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:10px;">
         <div style="width:32px;height:32px;border-radius:8px;background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.3);display:flex;align-items:center;justify-content:center;color:#06B6D4;">
@@ -146,7 +146,7 @@
   <!-- ════════════════════════════════════════════════════════════════════════ -->
   <!-- TAB PANE 2: PHP AGENT SENSOR / KONEKTOR KODE                           -->
   <!-- ════════════════════════════════════════════════════════════════════════ -->
-  <div id="tab-content-agent" class="card mb-6" style="display:none;border-color:rgba(167,139,250,0.35);background:linear-gradient(135deg,rgba(18,24,36,0.95) 0%,rgba(10,14,22,0.98) 100%);">
+  <div id="tab-content-agent" class="card mb-6" style="display:none;border-color:rgba(255,255,255,0.12);background:#111114;">
     <div class="card-header" style="border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:14px;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:10px;">
         <div style="width:32px;height:32px;border-radius:8px;background:rgba(167,139,250,0.15);border:1px solid rgba(167,139,250,0.3);display:flex;align-items:center;justify-content:center;color:#A78BFA;">
@@ -183,7 +183,7 @@
         Klik tombol di bawah ini. File <code>nids_agent.php</code> akan di-generate otomatis dengan API Key dan Server URL website ini yang sudah terkonfigurasi.
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-        <a href="{{ url_for('download_php_agent', website_id=site.id) }}" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#7C3AED,#6D28D9);">
+        <a href="{{ url_for('download_php_agent', website_id=site.id) }}" class="btn btn-primary" style="display:inline-flex;align-items:center;gap:8px;">
           <svg style="width:15px;height:15px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
           <span>Unduh nids_agent.php</span>
         </a>
@@ -234,7 +234,7 @@ try {
   </div>
 
   <!-- Interactive Quick Test & Attack Simulation -->
-  <div class="card mb-6" style="border-color:rgba(16,185,129,0.25);background:linear-gradient(135deg,rgba(16,185,129,0.03) 0%,rgba(10,14,22,0.95) 100%);">
+  <div class="card mb-6" style="border-color:rgba(255,255,255,0.12);background:#111114;">
     <div class="card-header">
       <div style="display:flex;align-items:center;gap:8px;">
         <svg style="width:16px;height:16px;color:#10B981;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -294,25 +294,25 @@ function switchSetupTab(mode) {
 
   if (mode === 'gateway') {
     // Active Gateway
-    btnGw.style.background = 'rgba(6,182,212,0.12)';
-    btnGw.style.borderColor = '#06B6D4';
-    btnGw.style.color = '#FFFFFF';
+    btnGw.style.background = 'rgba(255,255,255,0.05)';
+    btnGw.style.borderColor = 'rgba(255,255,255,0.35)';
+    btnGw.style.color = '#FAFAFA';
 
-    btnAg.style.background = 'rgba(255,255,255,0.03)';
+    btnAg.style.background = '#111114';
     btnAg.style.borderColor = 'rgba(255,255,255,0.08)';
-    btnAg.style.color = '#94A3B8';
+    btnAg.style.color = '#A1A1AA';
 
     paneGw.style.display = 'block';
     paneAg.style.display = 'none';
   } else {
     // Active Agent
-    btnAg.style.background = 'rgba(167,139,250,0.12)';
-    btnAg.style.borderColor = '#A78BFA';
-    btnAg.style.color = '#FFFFFF';
+    btnAg.style.background = 'rgba(255,255,255,0.05)';
+    btnAg.style.borderColor = 'rgba(255,255,255,0.35)';
+    btnAg.style.color = '#FAFAFA';
 
-    btnGw.style.background = 'rgba(255,255,255,0.03)';
+    btnGw.style.background = '#111114';
     btnGw.style.borderColor = 'rgba(255,255,255,0.08)';
-    btnGw.style.color = '#94A3B8';
+    btnGw.style.color = '#A1A1AA';
 
     paneGw.style.display = 'none';
     paneAg.style.display = 'block';

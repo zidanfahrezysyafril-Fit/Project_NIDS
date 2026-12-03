@@ -3,6 +3,7 @@ CICIDS2017 Flow Detector (Optional VPS Network Flow Module).
 Evaluates 14 statistical network flow features using pure XGBoost (Extreme Gradient Boosting).
 """
 import os
+import threading
 import joblib
 import numpy as np
 
@@ -40,11 +41,14 @@ TOP_FEATURE_IMPORTANCES = [
 
 class CICIDSFlowDetector:
     def __init__(self, model_bundle_path=None):
+        self._lock = threading.RLock()
+        self.model_path = model_bundle_path
         self.xgb_model = None
         self.scaler = None
         self.label_encoder = None
         self.algorithm = "XGBoost"
         self.features = CICIDS_14_FEATURES
+        self.metrics = {}
         
         # Attack classes from CICIDS2017 (15 classes)
         self.classes = [
@@ -55,17 +59,42 @@ class CICIDSFlowDetector:
         ]
         
         if model_bundle_path and os.path.exists(model_bundle_path):
-            try:
-                bundle = joblib.load(model_bundle_path)
+            self.reload(model_bundle_path)
+
+    def reload(self, model_bundle_path=None):
+        """Muat ulang model CICIDS Flow (.pkl) secara aman & thread-safe di memori."""
+        target_path = model_bundle_path or self.model_path
+        if not target_path or not os.path.exists(target_path):
+            return False, f"File model flow tidak ditemukan: {target_path}"
+        try:
+            bundle = joblib.load(target_path)
+            with self._lock:
+                self.model_path = target_path
                 self.xgb_model = bundle.get('xgb_model')
                 self.scaler = bundle.get('scaler')
                 self.label_encoder = bundle.get('label_encoder')
                 if 'features' in bundle:
-                    self.features = bundle.get('features')
+                    self.features = list(bundle.get('features'))
                 if 'classes' in bundle:
-                    self.classes = bundle.get('classes')
-            except Exception as e:
-                print(f"Flow detector warning: {e}")
+                    self.classes = [str(c) for c in bundle.get('classes')]
+                self.algorithm = bundle.get('algorithm', 'XGBoost')
+                self.metrics = bundle.get('metrics') or {}
+            return True, "Model CICIDS Flow berhasil dimuat ulang."
+        except Exception as e:
+            print(f"Flow detector warning: {e}")
+            return False, f"Gagal memuat model flow: {e}"
+
+    def get_model_info(self):
+        with self._lock:
+            return {
+                'loaded': self.xgb_model is not None,
+                'algorithm': self.algorithm,
+                'classes': [str(c) for c in (self.classes or [])],
+                'features': list(self.features or []),
+                'metrics': dict(self.metrics or {}),
+                'model_path': self.model_path or '',
+                'has_backup': bool(self.model_path and os.path.exists(self.model_path + '.bak')),
+            }
 
     def predict_flow(self, feature_dict, exclude_dest_port=True):
         """
@@ -88,8 +117,12 @@ class CICIDSFlowDetector:
         syn_flags = float(feature_dict.get('SYN Flag Count', 0))
         pkt_len_mean = float(feature_dict.get('Packet Length Mean', 0))
         total_fwd_pkts = float(feature_dict.get('Total Fwd Packets', 0))
+        total_bwd_pkts = float(feature_dict.get('Total Backward Packets', 0))
+        total_pkts = total_fwd_pkts + total_bwd_pkts
 
-        if flow_pkts_s > 400 or syn_flags >= 20 or total_fwd_pkts >= 50:
+        # Pastikan laju paket tinggi hanya dianggap flood jika benar-benar ada burst (>= 15 paket),
+        # bukan 1 paket tunggal dengan fallback durasi 100us (1 / 0.0001s = 10000 pps).
+        if (flow_pkts_s > 400 and total_pkts >= 15) or syn_flags >= 20 or total_fwd_pkts >= 50:
             return {
                 'is_attack': True,
                 'primary_label': 'DDoS',
@@ -118,16 +151,27 @@ class CICIDSFlowDetector:
             }
 
         # 2. Jika di bawah ambang batas volumetrik, evaluasi mendalam dengan model XGBoost
-        if self.xgb_model:
+        with self._lock:
+            xgb_m = self.xgb_model
+            scaler_m = self.scaler
+            classes_m = list(self.classes) if self.classes else []
+            le_m = self.label_encoder
+
+        if xgb_m:
             try:
-                scaled = self.scaler.transform(vector_np) if self.scaler else vector_np
-                pred_idx = self.xgb_model.predict(scaled)[0]
-                label = str(self.classes[pred_idx]) if isinstance(pred_idx, (int, np.integer)) else str(pred_idx)
-                probs = self.xgb_model.predict_proba(scaled)[0]
+                scaled = scaler_m.transform(vector_np) if scaler_m else vector_np
+                pred_idx = xgb_m.predict(scaled)[0]
+                if le_m is not None and isinstance(pred_idx, (int, np.integer)):
+                    label = str(le_m.inverse_transform([pred_idx])[0])
+                elif isinstance(pred_idx, (int, np.integer)) and pred_idx < len(classes_m):
+                    label = str(classes_m[pred_idx])
+                else:
+                    label = str(pred_idx)
+                probs = xgb_m.predict_proba(scaled)[0]
                 conf = float(np.max(probs) * 100)
                 
                 return {
-                    'is_attack': label != 'BENIGN',
+                    'is_attack': label.upper() not in ('BENIGN', 'NORMAL', '0'),
                     'primary_label': label,
                     'validator_label': label,
                     'confidence': round(conf, 1),

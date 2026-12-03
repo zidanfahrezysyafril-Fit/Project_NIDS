@@ -1,0 +1,143 @@
+{% extends "base_app.html" %}
+{% block title %}Kelola Pengguna – Superadmin{% endblock %}
+{% block page_title %}
+<div style="display:flex;align-items:center;gap:8px;">
+  <span style="font-weight:600;color:#FAFAFA;">Kelola Pengguna</span>
+  <span style="color:#52525B;">/</span>
+  <span style="font-size:13px;color:#A1A1AA;font-weight:400;">Akun &amp; Kuota</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1360px;margin:0 auto;">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+    <div>
+      <h2 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#FAFAFA;margin:0 0 3px;">Tata Kelola Akun &amp; Tenant</h2>
+      <p style="font-size:13px;color:#71717A;margin:0;">Atur hak akses role, batas website per akun, kuota AI harian, serta status aktif pengguna.</p>
+    </div>
+    <form method="GET" action="{{ url_for('superadmin.users') }}" style="display:flex;gap:8px;">
+      <input type="text" name="q" value="{{ search_q }}" placeholder="Cari email atau nama..." class="form-control" style="min-width:220px;">
+      <button type="submit" class="btn btn-secondary btn-sm">Cari</button>
+    </form>
+  </div>
+
+  <!-- Create New User Card -->
+  <div class="card mb-6">
+    <div class="card-header">
+      <div class="card-title">Buat Akun Baru</div>
+    </div>
+    <form method="POST" action="{{ url_for('superadmin.create_user') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;">
+      <div>
+        <label class="form-label" style="font-size:11.5px;">Nama Lengkap</label>
+        <input type="text" name="full_name" class="form-control" required placeholder="Nama operator">
+      </div>
+      <div>
+        <label class="form-label" style="font-size:11.5px;">Email</label>
+        <input type="email" name="email" class="form-control" required placeholder="user@domain.com">
+      </div>
+      <div>
+        <label class="form-label" style="font-size:11.5px;">Password (min 8)</label>
+        <input type="password" name="password" class="form-control" required minlength="8" placeholder="••••••••">
+      </div>
+      <div>
+        <label class="form-label" style="font-size:11.5px;">Role</label>
+        <select name="role" class="form-control">
+          <option value="analyst">analyst</option>
+          <option value="superadmin">superadmin</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" style="font-size:11.5px;">Maks Website</label>
+        <input type="number" name="max_websites" class="form-control" value="1" min="1" max="100">
+      </div>
+      <div>
+        <label class="form-label" style="font-size:11.5px;">Limit AI / Hari</label>
+        <input type="number" name="llm_daily_limit" class="form-control" value="50" min="0" max="10000">
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">+ Buat Akun</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Users Table (5 per slide) -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Daftar Akun ({{ users|length }})</div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Pengguna</th>
+            <th>Role</th>
+            <th>Website</th>
+            <th>Kuota AI Hari Ini</th>
+            <th>Status</th>
+            <th>Pengaturan Tata Kelola</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="sa-users-tbody">
+          {% for u in users %}
+          <tr class="sa-user-row">
+            <td>
+              <div style="font-weight:600;color:#FAFAFA;">{{ u.full_name or u.username }}</div>
+              <div style="font-size:12px;color:#A1A1AA;">{{ u.email }}</div>
+              <div class="mono" style="font-size:10.5px;color:#71717A;">#{{ u.id }} &bull; @{{ u.username }}</div>
+            </td>
+            <td>
+              <span class="badge {{ 'badge-warning' if u.is_superadmin else 'badge-medium' }}">{{ u.role }}</span>
+            </td>
+            <td class="mono">{{ u.websites|length }} / {{ u.max_websites or 1 }}</td>
+            <td class="mono">{{ u.llm_questions_today or 0 }} / {{ u.llm_daily_limit or 50 }}</td>
+            <td>
+              {% if u.is_active_account %}
+                <span class="badge badge-success">Aktif</span>
+              {% else %}
+                <span class="badge badge-critical">Ditangguhkan</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('superadmin.update_user', user_id=u.id) }}" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <select name="role" class="form-control" style="width:116px;padding:5px 8px;font-size:12px;">
+                  <option value="analyst" {% if u.role=='analyst' %}selected{% endif %}>analyst</option>
+                  <option value="superadmin" {% if u.role=='superadmin' %}selected{% endif %}>superadmin</option>
+                </select>
+                <input type="number" name="max_websites" value="{{ u.max_websites or 1 }}" min="1" max="100" title="Maksimal Website" class="form-control" style="width:64px;padding:5px 6px;font-size:12px;">
+                <input type="number" name="llm_daily_limit" value="{{ u.llm_daily_limit or 50 }}" min="0" max="10000" title="Limit AI Harian" class="form-control" style="width:72px;padding:5px 6px;font-size:12px;">
+                <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#A1A1AA;cursor:pointer;" title="Reset hitungan tanya AI hari ini ke 0">
+                  <input type="checkbox" name="reset_llm" value="1"> Reset AI
+                </label>
+                <button type="submit" class="btn btn-secondary btn-sm">Simpan</button>
+              </form>
+            </td>
+            <td>
+              {% if u.id != current_user.id %}
+              <form method="POST" action="{{ url_for('superadmin.toggle_user_status', user_id=u.id) }}" onsubmit="return confirm('Ubah status aktif akun {{ u.email }}?');" style="margin:0;">
+                <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active_account else 'btn-secondary' }}">
+                  {{ 'Suspend' if u.is_active_account else 'Aktifkan' }}
+                </button>
+              </form>
+              {% else %}
+              <span style="font-size:11.5px;color:#71717A;">Akun Anda</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div id="sa-users-pg"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+if (window.paginateList) {
+  paginateList('sa-users-tbody', 'tr.sa-user-row', 'sa-users-pg', 5, 'pengguna');
+}
+</script>
+{% endblock %}
