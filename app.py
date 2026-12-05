@@ -85,6 +85,39 @@ def sync_active_attack_websites(cooldown_minutes=5):
 
 
 @app.context_processor
+def _inject_i18n_and_brand():
+    lang = session.get('lang', 'id')
+    if lang not in ('id', 'en'):
+        lang = 'id'
+
+    def tr(id_text, en_text):
+        return en_text if lang == 'en' else id_text
+
+    return {
+        'lang': lang,
+        'tr': tr,
+        'brand_name': 'Verix',
+    }
+
+
+@app.route('/set-lang/<lang_code>')
+def set_lang(lang_code):
+    if lang_code in ('id', 'en'):
+        session['lang'] = lang_code
+    next_url = request.args.get('next') or ''
+    if next_url.startswith('/') and not next_url.startswith('//'):
+        return redirect(next_url)
+    ref = request.referrer or ''
+    if ref:
+        parsed_ref = urllib.parse.urlparse(ref)
+        parsed_req = urllib.parse.urlparse(request.host_url)
+        if parsed_ref.netloc == parsed_req.netloc and parsed_ref.path:
+            target = parsed_ref.path + (f'?{parsed_ref.query}' if parsed_ref.query else '')
+            return redirect(target)
+    return redirect(url_for('index'))
+
+
+@app.context_processor
 def _inject_superadmin_badges():
     if current_user.is_authenticated and getattr(current_user, 'is_superadmin', False):
         try:

@@ -1,187 +1,242 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ lang or 'id' }}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Superadmin Portal – NIDS Monitor</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F59E0B' stroke-width='2'><path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/></svg>">
+  <title>Superadmin Portal — Verix</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='10' fill='%23ffffff' stroke='%23C2D6CE' stroke-width='1.5'/><path d='M9.5 11.5h6.5l5.4 16.5h-5.8L9.5 11.5z' fill='%23064E3B'/><path d='M30.5 11.5h-6.1l-4.2 12.2 2.9 4.3 7.4-16.5z' fill='%23047857'/><path d='M24.4 11.5h6.1l-2.3 5.2h-5.6l1.8-5.2z' fill='%2334D399'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <style>
-    .sa-wrapper {
+    :root {
+      --bg: #F3F7F5;
+      --surface: #FFFFFF;
+      --border: #DCE7E2;
+      --text: #0C1A16;
+      --muted: #425B53;
+      --dim: #6C857D;
+      --brand: #064E3B;
+      --brand-hover: #047857;
+      --mint: #34D399;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+    }
+    a { text-decoration: none; color: inherit; }
+
+    .auth-left {
+      position: relative;
+      background: #04100C;
+      color: #F4FAF7;
+      padding: 40px 44px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      position: relative;
-      background-color: #09090B;
-      background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 40px 40px;
+      justify-content: space-between;
+      overflow: hidden;
     }
-    .sa-card {
+    .auth-left img.bg {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      max-width: 400px;
-      background: #111114;
-      border: 1px solid rgba(245, 158, 11, 0.25);
-      border-radius: 12px;
-      padding: 32px 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      position: relative;
-      z-index: 10;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.65;
+      pointer-events: none;
     }
-    .sa-input {
-      width: 100%;
-      padding: 10px 12px 10px 38px;
-      background: #09090B;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 8px;
-      color: #F4F4F5;
-      font-size: 13.5px;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.15s ease;
+    .auth-left .scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(155deg, rgba(4, 16, 12, 0.94) 0%, rgba(6, 78, 59, 0.55) 60%, rgba(4, 16, 12, 0.96) 100%);
+      pointer-events: none;
     }
-    .sa-input:focus { border-color: #F59E0B; }
-    .sa-btn {
-      width: 100%;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      font-weight: 600;
-      background: #F59E0B;
-      color: #09090B;
-      border: none;
-      cursor: pointer;
+    .auth-left > * { position: relative; z-index: 2; }
+    .brand-lockup {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: background 0.15s ease;
+      gap: 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 21px;
+      letter-spacing: -0.03em;
     }
-    .sa-btn:hover { background: #FBBF24; }
+    .sa-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(217, 119, 6, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #FDE68A;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      width: fit-content;
+      margin-bottom: 16px;
+    }
+
+    .auth-right { display: flex; flex-direction: column; justify-content: space-between; padding: 28px 36px; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; }
+    .back-link { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .back-link:hover { color: var(--brand); }
+    .lang-pill {
+      display: inline-flex;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .lang-pill a { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: var(--muted); }
+    .lang-pill a.active { background: #047857; color: #FFFFFF; }
+
+    .form-wrap { width: 100%; max-width: 430px; margin: auto; padding: 24px 0; }
+    .auth-card {
+      background: var(--surface);
+      border: 1.5px solid #C2D6CE;
+      border-radius: 22px;
+      padding: 34px 32px;
+      box-shadow: 0 18px 44px rgba(12, 26, 22, 0.08);
+    }
+    .sa-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      color: #064E3B;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .auth-card h1 { font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+    .auth-card .sub { font-size: 13.5px; color: var(--muted); margin-bottom: 22px; }
+    .flash-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .flash-box { padding: 11px 14px; border-radius: 12px; font-size: 13px; font-weight: 500; border: 1px solid; }
+    .flash-danger { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }
+    .flash-warning { background: #FFFBEB; border-color: #FDE68A; color: #B45309; }
+    .flash-success { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+    .flash-info { background: #F0F9FF; border-color: #BAE6FD; color: #0369A1; }
+
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .input-ctrl {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #F9FCFA;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .input-ctrl:focus { border-color: #047857; background: #FFFFFF; box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12); }
+
+    .btn-submit {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      background: var(--brand);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 10px 24px rgba(6, 78, 59, 0.28);
+      transition: background 0.16s;
+    }
+    .btn-submit:hover { background: var(--brand-hover); }
+
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; }
+      .auth-left { display: none; }
+      .auth-right { padding: 20px; }
+    }
   </style>
 </head>
-<body style="margin:0;padding:0;background:#09090B;color:#F4F4F5;font-family:'Inter',sans-serif;">
+<body>
+  <aside class="auth-left">
+    <img class="bg" src="{{ url_for('static', filename='img/verix-hero-bg.jpg') }}" alt="" />
+    <div class="scrim"></div>
 
-  <div class="flash-container" id="flash-container">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="flash flash-{{ category }}" style="display:flex;align-items:center;gap:8px;">
-          <span>{{ message }}</span>
-        </div>
-      {% endfor %}
-    {% endwith %}
-  </div>
+    <a href="{{ url_for('landing') }}" class="brand-lockup">
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="40" height="40" rx="10" fill="#FFFFFF" stroke="rgba(167,243,208,0.45)" stroke-width="1.5"/>
+        <path d="M9.5 11.5H16L21.4 28H15.6L9.5 11.5Z" fill="#064E3B"/>
+        <path d="M30.5 11.5H24.4L20.2 23.7L23.1 28L30.5 11.5Z" fill="#047857"/>
+        <path d="M24.4 11.5H30.5L28.2 16.7H22.6L24.4 11.5Z" fill="#34D399"/>
+      </svg>
+      <span><span style="color:#FFFFFF;">Veri</span><span style="color:#34D399;">x</span></span>
+    </a>
 
-  <div class="sa-wrapper">
-    <div style="width:100%;max-width:430px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:20;">
-      <a href="{{ url_for('landing') }}" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#8B949E;text-decoration:none;" onmouseover="this.style.color='#F59E0B'" onmouseout="this.style.color='#8B949E'">
-        <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-        </svg>
-        Kembali ke Beranda
-      </a>
-      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#F59E0B;font-family:'JetBrains Mono',monospace;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);padding:3px 9px;border-radius:99px;">
-        <span style="width:6px;height:6px;border-radius:50%;background:#F59E0B;box-shadow:0 0 8px #F59E0B;"></span>
-        RESTRICTED PORTAL
+    <div>
+      <span class="sa-pill">RESTRICTED GOVERNANCE CONSOLE</span>
+      <h2 style="font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;line-height:1.15;max-width:430px;margin-bottom:14px;">
+        {{ tr('Kendali Penuh Platform', 'Full Platform Governance') }} <span style="color:#34D399;">Superadmin</span>
+      </h2>
+      <p style="font-size:14px;color:#C7DDD4;line-height:1.65;max-width:420px;">
+        {{ tr(
+          'Portal terisolasi khusus pengelola platform Verix untuk audit sistem, manajemen akun tenant, dataset ML, dan kontrol Live Sniffer.',
+          'Isolated governance portal for Verix platform administrators to oversee audit logs, tenant accounts, ML datasets, and Live Sniffer controls.'
+        ) }}
+      </p>
+    </div>
+
+    <div style="font-size:12px;color:#9BB8AC;">{{ tr('Semua percobaan akses dicatat ke AdminAuditLog.', 'All access attempts are logged to AdminAuditLog.') }}</div>
+  </aside>
+
+  <main class="auth-right">
+    <div class="top-bar">
+      <a href="{{ url_for('login') }}" class="back-link">← {{ tr('Portal Login Analis', 'Analyst Login Portal') }}</a>
+      <div class="lang-pill">
+        <a href="{{ url_for('set_lang', lang_code='id') }}" class="{{ 'active' if lang != 'en' else '' }}">ID</a>
+        <a href="{{ url_for('set_lang', lang_code='en') }}" class="{{ 'active' if lang == 'en' else '' }}">EN</a>
       </div>
     </div>
 
-    <div class="sa-card">
-      <div style="text-align:center;margin-bottom:24px;">
-        <div style="width:44px;height:44px;margin:0 auto 14px;border-radius:10px;background:#18181C;border:1px solid rgba(245,158,11,0.3);display:flex;align-items:center;justify-content:center;">
-          <svg style="width:22px;height:22px;color:#F59E0B;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M12 8v4"/><path d="M12 16h.01"/>
-          </svg>
-        </div>
-        <h1 style="font-size:20px;font-weight:700;letter-spacing:-0.02em;margin:0 0 4px;color:#FAFAFA;">
-          Command Center <span style="color:#F59E0B;">Superadmin</span>
-        </h1>
-        <p style="font-size:12px;color:#71717A;margin:0;">
-          Otentikasi terisolasi untuk tata kelola platform NIDS
-        </p>
-      </div>
+    <div class="form-wrap">
+      <div class="auth-card">
+        <span class="sa-tag">SUPERADMIN ACCESS</span>
+        <h1>{{ tr('Masuk Superadmin', 'Superadmin Sign In') }}</h1>
+        <p class="sub">{{ tr('Hanya akun dengan hak istimewa Superadmin yang dapat masuk melalui portal ini.', 'Only accounts with Superadmin privileges can authenticate here.') }}</p>
 
-      {% if active_analyst %}
-      <div style="margin-bottom:18px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);font-size:11.5px;color:#FCD34D;">
-        Sesi saat ini aktif sebagai pengguna standar (<strong>{{ active_analyst }}</strong>). Login di portal ini akan mengalihkan sesi ke Superadmin.
-      </div>
-      {% endif %}
-
-      <form method="POST" action="{{ url_for('superadmin.login') }}" id="superadmin-login-form">
-        <div style="margin-bottom:18px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:#C9D1D9;margin-bottom:6px;" for="sa-email">
-            Email Superadmin
-          </label>
-          <div style="position:relative;">
-            <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#64748B;display:flex;">
-              <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            </span>
-            <input type="email" id="sa-email" name="email" class="sa-input" placeholder="superadmin@domain.com" required autocomplete="email" autofocus />
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash-box flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
           </div>
-        </div>
+          {% endif %}
+        {% endwith %}
 
-        <div style="margin-bottom:22px;">
-          <label style="display:block;font-size:12px;font-weight:600;color:#C9D1D9;margin-bottom:6px;" for="sa-password">
-            Kata Sandi
-          </label>
-          <div style="position:relative;">
-            <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#64748B;display:flex;">
-              <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0110 0v4" />
-              </svg>
-            </span>
-            <input type="password" id="sa-password" name="password" class="sa-input" placeholder="••••••••" required autocomplete="current-password" style="padding-right:42px;" />
-            <button type="button" id="sa-toggle-pw" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#64748B;padding:4px;display:flex;">
-              <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-            </button>
+        <form method="POST" action="{{ url_for('superadmin.login') }}" autocomplete="on">
+          <div class="field">
+            <label for="email">{{ tr('Email Superadmin', 'Superadmin Email') }}</label>
+            <input type="email" id="email" name="email" class="input-ctrl" placeholder="superadmin@verix.local" required autofocus />
           </div>
-        </div>
 
-        <button type="submit" class="sa-btn" id="btn-sa-login">
-          <span>Masuk ke Command Center</span>
-          <svg style="width:15px;height:15px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-          </svg>
-        </button>
-      </form>
+          <div class="field">
+            <label for="password">{{ tr('Kata Sandi', 'Password') }}</label>
+            <input type="password" id="password" name="password" class="input-ctrl" placeholder="••••••••" required />
+          </div>
 
-      <div style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06);text-align:center;font-size:11px;color:#64748B;">
-        Seluruh percobaan otentikasi pada portal ini dicatat di Audit Log sistem.
+          <button type="submit" class="btn-submit">{{ tr('Autentikasi Superadmin', 'Authenticate Superadmin') }} →</button>
+        </form>
       </div>
     </div>
-  </div>
 
-  <script>
-    const saToggle = document.getElementById('sa-toggle-pw');
-    const saPw = document.getElementById('sa-password');
-    if (saToggle && saPw) {
-      saToggle.addEventListener('click', () => {
-        saPw.type = saPw.type === 'password' ? 'text' : 'password';
-        saToggle.style.color = saPw.type === 'text' ? '#F59E0B' : '#64748B';
-      });
-    }
-    setTimeout(() => {
-      document.querySelectorAll('.flash').forEach(el => {
-        el.style.transition = 'opacity 0.4s';
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 400);
-      });
-    }, 4500);
-  </script>
+    <div style="text-align:center;font-size:12px;color:var(--dim);">Verix Platform Governance · RBAC Isolated Portal</div>
+  </main>
 </body>
 </html>
-

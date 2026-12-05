@@ -2,10 +2,10 @@
 {% block title %}Serangan Web (SQLi & XSS) – {{ site.name }}{% endblock %}
 {% block page_title %}
 <div style="display:flex;align-items:center;gap:10px;">
-  <div style="width:28px;height:28px;border-radius:8px;background:rgba(167,139,250,0.15);border:1px solid rgba(167,139,250,0.3);display:flex;align-items:center;justify-content:center;color:#A78BFA;">
+  <div style="width:28px;height:28px;border-radius:8px;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);display:flex;align-items:center;justify-content:center;color:#7C3AED;">
     <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
   </div>
-  <span style="font-weight:700;color:#fff;">Deteksi Serangan Web (Layer 7)</span>
+  <span style="font-weight:700;color:#0C1A16;">Deteksi Serangan Web (Layer 7)</span>
 </div>
 {% endblock %}
 
@@ -13,11 +13,11 @@
 
 <!-- Info Banner -->
 <div class="card" style="padding:16px 20px;margin-bottom:20px;display:flex;align-items:flex-start;gap:14px;">
-  <div style="width:38px;height:38px;border-radius:8px;background:#18181C;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#A1A1AA;flex-shrink:0;">
+  <div style="width:38px;height:38px;border-radius:8px;background:#F8FBFA;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#425B53;flex-shrink:0;">
     <svg style="width:20px;height:20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
   </div>
   <div>
-    <div style="font-size:15px;font-weight:700;margin-bottom:4px;color:#fff;">Inspeksi Muatan Teks HTTP &amp; Pengendalian False Positive</div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:4px;color:#0C1A16;">Inspeksi Muatan Teks HTTP &amp; Pengendalian False Positive</div>
     <div style="font-size:13px;color:var(--text-muted);line-height:1.6;">
       Halaman ini menginspeksi muatan URI, query string, dan request body pada lapisan aplikasi (L7) menggunakan <strong>Tier 2 XGBoost + TF-IDF Character N-Gram</strong> yang diperkuat mekanisme <strong>Structural Sanity Check</strong> untuk menangkap eksploitasi SQL Injection dan XSS tanpa memicu alarm palsu pada teks dan tanda baca yang sah.
     </div>
@@ -26,14 +26,14 @@
 
 <!-- Stat Cards -->
 <div class="stats-grid" style="margin-bottom:28px;">
-  <div class="stat-card" style="--accent:#A78BFA;--accent-bg:rgba(167,139,250,0.12);">
+  <div class="stat-card" style="--accent:#7C3AED;--accent-bg:rgba(124,58,237,0.12);">
     <div style="display:flex;align-items:center;justify-content:space-between;">
-      <div class="stat-icon" style="color:#A78BFA;">
+      <div class="stat-icon" style="color:#7C3AED;">
         <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
       </div>
-      <span style="font-size:11px;font-weight:600;color:#A78BFA;background:rgba(167,139,250,0.1);padding:3px 8px;border-radius:6px;">L2 Database</span>
+      <span style="font-size:11px;font-weight:600;color:#7C3AED;background:rgba(124,58,237,0.1);padding:3px 8px;border-radius:6px;">L2 Database</span>
     </div>
-    <div class="stat-value" style="color:#A78BFA;">{{ count_sqli }}</div>
+    <div class="stat-value" style="color:#7C3AED;">{{ count_sqli }}</div>
     <div class="stat-label">SQL Injection</div>
   </div>
   <div class="stat-card" style="--accent:#F59E0B;--accent-bg:rgba(245,158,11,0.12);">
@@ -46,14 +46,14 @@
     <div class="stat-value" style="color:#F59E0B;">{{ count_xss }}</div>
     <div class="stat-label">Cross-Site Scripting</div>
   </div>
-  <div class="stat-card" style="--accent:#06B6D4;--accent-bg:rgba(6,182,212,0.12);">
+  <div class="stat-card" style="--accent:#047857;--accent-bg:rgba(4,120,87,0.12);">
     <div style="display:flex;align-items:center;justify-content:space-between;">
-      <div class="stat-icon" style="color:#06B6D4;">
+      <div class="stat-icon" style="color:#047857;">
         <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </div>
-      <span style="font-size:11px;font-weight:600;color:#06B6D4;background:rgba(6,182,212,0.1);padding:3px 8px;border-radius:6px;">Total L7</span>
+      <span style="font-size:11px;font-weight:600;color:#047857;background:rgba(4,120,87,0.1);padding:3px 8px;border-radius:6px;">Total L7</span>
     </div>
-    <div class="stat-value" style="color:#06B6D4;">{{ count_sqli + count_xss + count_other }}</div>
+    <div class="stat-value" style="color:#047857;">{{ count_sqli + count_xss + count_other }}</div>
     <div class="stat-label">Total Serangan Web</div>
   </div>
   <div class="stat-card" style="--accent:#10B981;--accent-bg:rgba(16,185,129,0.12);">
@@ -75,14 +75,14 @@
       <svg style="width:17px;height:17px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       Penguji Muatan Interaktif (Live Payload Tester)
     </div>
-    <span class="badge" style="background:rgba(167,139,250,0.15);color:#a78bfa;">Uji Nyata L7</span>
+    <span class="badge" style="background:rgba(124,58,237,0.15);color:#7C3AED;">Uji Nyata L7</span>
   </div>
   <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">
     Ketikkan teks query URL atau payload berbahaya di bawah ini untuk melihat langsung bagaimana Tier 2 Detector mengevaluasi dan membedakan antara masukan normal (seperti nama orang atau tanda petik biasa) dan muatan serangan siber nyata:
   </div>
 
   <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
-    <input type="text" id="payload-input" class="form-control" placeholder="Contoh: /search?author=O'Reilly atau ?id=1' OR '1'='1" style="flex:1;min-width:300px;padding:10px 14px;background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:8px;color:#fff;font-family:'JetBrains Mono',monospace;font-size:13px;">
+    <input type="text" id="payload-input" class="form-control" placeholder="Contoh: /search?author=O'Reilly atau ?id=1' OR '1'='1" style="flex:1;min-width:300px;padding:10px 14px;background:#F3F7F5;border:1px solid var(--border);border-radius:8px;color:#0C1A16;font-family:'JetBrains Mono',monospace;font-size:13px;">
     <button class="btn btn-primary" onclick="testPayloadNow()" id="btn-test-payload" style="padding:10px 20px;display:inline-flex;align-items:center;gap:7px;">
       <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       Uji Muatan
@@ -93,13 +93,13 @@
     <span>Uji Cepat Contoh:</span>
     <button type="button" class="btn btn-secondary btn-sm" onclick="setSample('O\'Reilly and sons bookstore search')" style="font-size:11px;padding:2px 8px;">Normal: O'Reilly</button>
     <button type="button" class="btn btn-secondary btn-sm" onclick="setSample('laptop-asus--rog-filter-price')" style="font-size:11px;padding:2px 8px;">Normal: Slug --</button>
-    <button type="button" class="btn btn-secondary btn-sm" onclick="setSample('\' OR \'1\'=\'1')" style="font-size:11px;padding:2px 8px;color:#ff5252;">SQLi: ' OR '1'='1</button>
-    <button type="button" class="btn btn-secondary btn-sm" onclick="setSample('1 UNION SELECT null, username, password FROM users--')" style="font-size:11px;padding:2px 8px;color:#ff5252;">SQLi: UNION SELECT</button>
-    <button type="button" class="btn btn-secondary btn-sm" onclick="setSample('<script>alert(document.cookie)</script>')" style="font-size:11px;padding:2px 8px;color:#ffab40;">XSS: Script Tag</button>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="setSample('\' OR \'1\'=\'1')" style="font-size:11px;padding:2px 8px;color:#DC2626;">SQLi: ' OR '1'='1</button>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="setSample('1 UNION SELECT null, username, password FROM users--')" style="font-size:11px;padding:2px 8px;color:#DC2626;">SQLi: UNION SELECT</button>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="setSample('<script>alert(document.cookie)</script>')" style="font-size:11px;padding:2px 8px;color:#D97706;">XSS: Script Tag</button>
   </div>
 
   <!-- Result Box -->
-  <div id="test-result-box" style="display:none;border-radius:10px;padding:16px;border:1px solid var(--border);background:rgba(0,0,0,0.3);">
+  <div id="test-result-box" style="display:none;border-radius:10px;padding:16px;border:1px solid var(--border);background:#F3F7F5;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
       <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;" id="res-badge-title">
         <span id="res-icon"></span>
@@ -108,7 +108,7 @@
       <div style="font-size:12px;font-weight:700;" id="res-confidence-text">Confidence: 0.0%</div>
     </div>
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;" id="res-desc-text">Deskripsi deteksi...</div>
-    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;background:rgba(0,0,0,0.4);padding:8px 12px;border-radius:6px;color:#40c4ff;word-break:break-all;" id="res-sample-text">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;background:#F3F7F5;padding:8px 12px;border-radius:6px;color:#047857;word-break:break-all;" id="res-sample-text">
       Payload Sample
     </div>
   </div>
@@ -163,7 +163,7 @@
               </span>
             </td>
             <td>
-              <span class="badge" style="font-size:10px;background:{{ 'rgba(0,230,118,0.15)' if a.status in ['Ditangani', 'Diblokir'] else 'rgba(255,171,64,0.15)' if a.status=='False Positive' else 'rgba(255,82,82,0.15)' }};color:{{ '#00e676' if a.status in ['Ditangani', 'Diblokir'] else '#ffab40' if a.status=='False Positive' else '#ff5252' }};">
+              <span class="badge" style="font-size:10px;background:{{ 'rgba(0,230,118,0.15)' if a.status in ['Ditangani', 'Diblokir'] else 'rgba(255,171,64,0.15)' if a.status=='False Positive' else 'rgba(255,82,82,0.15)' }};color:{{ '#059669' if a.status in ['Ditangani', 'Diblokir'] else '#D97706' if a.status=='False Positive' else '#DC2626' }};">
                 {{ a.status }}
               </span>
             </td>
@@ -177,7 +177,7 @@
                   <span style="color:#f472b6;font-family:'JetBrains Mono',monospace;font-weight:600;background:rgba(244,114,182,0.08);padding:1px 6px;border-radius:4px;border:1px solid rgba(244,114,182,0.2);display:inline-block;margin-bottom:2px;">{{ a.payload_sample }}</span>
                 {% endif %}
                 {% if a.pattern_detected %}
-                  <span style="color:#CBD5E1;margin-left:4px;">&bull; {{ a.pattern_detected }}</span>
+                  <span style="color:#0C1A16;margin-left:4px;">&bull; {{ a.pattern_detected }}</span>
                 {% endif %}
               </div>
             </td>
@@ -187,8 +187,8 @@
                   <svg style="width:11px;height:11px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                   Mitigasi
                 </a>
-                <a href="{{ url_for('assistant', website_id=site.id) }}?alert_id={{ a.id }}" class="btn btn-secondary btn-sm" style="font-size:11px;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;color:#A78BFA;border-color:rgba(167,139,250,0.35);" title="Analisis insiden ini dengan AI Security Copilot">
-                  <svg style="width:11px;height:11px;color:#A78BFA;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
+                <a href="{{ url_for('assistant', website_id=site.id) }}?alert_id={{ a.id }}" class="btn btn-secondary btn-sm" style="font-size:11px;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;color:#7C3AED;border-color:rgba(124,58,237,0.35);" title="Analisis insiden ini dengan AI Security Copilot">
+                  <svg style="width:11px;height:11px;color:#7C3AED;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
                   Tanya AI
                 </a>
               </div>

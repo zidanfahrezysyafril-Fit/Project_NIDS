@@ -1,15 +1,15 @@
 {% extends "base_app.html" %}
-{% block title %}{{ site.name }} – Dashboard NIDS{% endblock %}
+{% block title %}{{ site.name }} — Verix{% endblock %}
 {% block page_title %}
 <div style="display:flex;align-items:center;gap:10px;">
-  <div style="width:28px;height:28px;border-radius:8px;background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.3);display:flex;align-items:center;justify-content:center;color:#06B6D4;">
+  <div style="width:28px;height:28px;border-radius:8px;background:rgba(4,120,87,0.15);border:1px solid rgba(4,120,87,0.3);display:flex;align-items:center;justify-content:center;color:#047857;">
     <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>
     </svg>
   </div>
-  <span style="font-weight:700;color:#fff;">Dashboard</span>
-  <span style="color:#64748B;">&bull;</span>
-  <span style="font-size:13.5px;color:#94A3B8;font-weight:500;">{{ site.name }}</span>
+  <span style="font-weight:700;color:#0C1A16;">Dashboard</span>
+  <span style="color:#6C857D;">&bull;</span>
+  <span style="font-size:13.5px;color:#425B53;font-weight:500;">{{ site.name }}</span>
 </div>
 {% endblock %}
 
@@ -39,7 +39,7 @@
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
       <span style="font-size:12px;color:var(--text-dim);">Akses Terproteksi:</span>
-      <code class="mono" style="color:#E4E4E7;background:#09090B;border:1px solid var(--border);padding:3px 9px;border-radius:6px;" id="gw-url-display">http://localhost:5000/gateway/{{ site.id }}/</code>
+      <code class="mono" style="color:#0C1A16;background:#F8FBFA;border:1px solid var(--border);padding:3px 9px;border-radius:6px;" id="gw-url-display">http://localhost:5000/gateway/{{ site.id }}/</code>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:8px;">
@@ -90,34 +90,34 @@
   </div>
 
   <!-- SQL Injection Card -->
-  <div class="stat-card" style="--accent:#A78BFA;--accent-bg:rgba(167,139,250,0.12);">
+  <div class="stat-card" style="--accent:#7C3AED;--accent-bg:rgba(124,58,237,0.12);">
     <div style="display:flex;align-items:center;justify-content:space-between;">
-      <div class="stat-icon" style="color:#A78BFA;">
+      <div class="stat-icon" style="color:#7C3AED;">
         <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <ellipse cx="12" cy="5" rx="9" ry="3"/>
           <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
           <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
         </svg>
       </div>
-      <span style="font-size:11px;font-weight:600;color:#A78BFA;background:rgba(167,139,250,0.1);padding:3px 8px;border-radius:6px;">L2 Database</span>
+      <span style="font-size:11px;font-weight:600;color:#7C3AED;background:rgba(124,58,237,0.1);padding:3px 8px;border-radius:6px;">L2 Database</span>
     </div>
-    <div class="stat-value" style="color:#A78BFA;" id="stat-sqli">
+    <div class="stat-value" style="color:#7C3AED;" id="stat-sqli">
       {{ stat_sqli }}
     </div>
     <div class="stat-label">SQL Injection</div>
   </div>
 
   <!-- Total Alert Card -->
-  <div class="stat-card" style="--accent:#06B6D4;--accent-bg:rgba(6,182,212,0.12);">
+  <div class="stat-card" style="--accent:#047857;--accent-bg:rgba(4,120,87,0.12);">
     <div style="display:flex;align-items:center;justify-content:space-between;">
-      <div class="stat-icon" style="color:#06B6D4;">
+      <div class="stat-icon" style="color:#047857;">
         <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
         </svg>
       </div>
-      <span style="font-size:11px;font-weight:600;color:#06B6D4;background:rgba(6,182,212,0.1);padding:3px 8px;border-radius:6px;">SOC Metrics</span>
+      <span style="font-size:11px;font-weight:600;color:#047857;background:rgba(4,120,87,0.1);padding:3px 8px;border-radius:6px;">SOC Metrics</span>
     </div>
-    <div class="stat-value" style="color:#06B6D4;" id="stat-total">
+    <div class="stat-value" style="color:#047857;" id="stat-total">
       {{ stat_total }}
     </div>
     <div class="stat-label">Total Alert Terdeteksi</div>
@@ -133,12 +133,12 @@
     <div style="display:flex;align-items:center;gap:12px;">
       <div style="width:8px;height:8px;border-radius:50%;background:#10B981;flex-shrink:0;"></div>
       <div>
-        <div style="font-weight:600;font-size:14px;color:#FAFAFA;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="font-weight:600;font-size:14px;color:#0C1A16;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span>Traffic Sniffer &amp; XGBoost Engine</span>
           <span class="badge badge-low">14 Fitur Aktif</span>
-          <span class="badge" style="background:#18181C;border:1px solid var(--border);color:#A1A1AA;" id="sniffer-mode-badge">Gateway Mode</span>
+          <span class="badge" style="background:#F8FBFA;border:1px solid var(--border);color:#425B53;" id="sniffer-mode-badge">Gateway Mode</span>
         </div>
-        <div style="font-size:12px;color:#71717A;margin-top:2px;">
+        <div style="font-size:12px;color:#6C857D;margin-top:2px;">
           Menyadap aliran paket &amp; mengekstraksi 14 fitur flow secara real-time.
         </div>
       </div>
@@ -147,12 +147,12 @@
     <!-- Metrics & Actions Right -->
     <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
       <div style="text-align:right;">
-        <div style="font-size:10.5px;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">Paket / Flow Dianalisis</div>
-        <div style="font-size:14px;font-weight:700;color:#38BDF8;font-family:'JetBrains Mono',monospace;" id="sniffer-metrics">0 pkt / 0 flow</div>
+        <div style="font-size:10.5px;color:#6C857D;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">Paket / Flow Dianalisis</div>
+        <div style="font-size:14px;font-weight:700;color:#047857;font-family:'JetBrains Mono',monospace;" id="sniffer-metrics">0 pkt / 0 flow</div>
       </div>
       <div style="display:flex;gap:8px;">
         {% if current_user.is_superadmin %}
-        <button class="btn btn-secondary btn-sm" id="sniffer-toggle-btn" onclick="toggleSniffer()" style="border-color:rgba(6,182,212,0.4);color:#06B6D4;display:inline-flex;align-items:center;gap:5px;">
+        <button class="btn btn-secondary btn-sm" id="sniffer-toggle-btn" onclick="toggleSniffer()" style="border-color:rgba(4,120,87,0.4);color:#047857;display:inline-flex;align-items:center;gap:5px;">
           <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
           <span id="sniffer-toggle-txt">Hentikan</span>
         </button>
@@ -178,7 +178,7 @@
   <div class="card" id="section-ddos">
     <div class="card-header">
       <div class="card-title">
-        <svg style="width:18px;height:18px;color:#06B6D4;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg style="width:18px;height:18px;color:#047857;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" />
         </svg>
         <span>Traffic & DDoS Monitor</span>
@@ -188,9 +188,9 @@
     <div class="chart-container" style="height:230px;position:relative;">
       <canvas id="trafficChart"></canvas>
     </div>
-    <div style="margin-top:14px;font-size:12px;color:#94A3B8;display:flex;align-items:center;justify-content:space-between;">
+    <div style="margin-top:14px;font-size:12px;color:#425B53;display:flex;align-items:center;justify-content:space-between;">
       <span>Memperbarui setiap 5 detik secara otomatis.</span>
-      <span style="font-family:'JetBrains Mono',monospace;color:#64748B;">Paket / 5dtk</span>
+      <span style="font-family:'JetBrains Mono',monospace;color:#6C857D;">Paket / 5dtk</span>
     </div>
   </div>
 
@@ -198,7 +198,7 @@
   <div class="card">
     <div class="card-header">
       <div class="card-title">
-        <svg style="width:18px;height:18px;color:#A78BFA;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg style="width:18px;height:18px;color:#7C3AED;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10h-10z"/>
         </svg>
         <span>Distribusi Serangan</span>
@@ -215,7 +215,7 @@
 
 <!-- ── RECENT ALERTS TABLE ── -->
 <div class="card" id="section-webattack">
-  <div class="card-header" style="flex-wrap:wrap;gap:14px;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:16px;margin-bottom:20px;">
+  <div class="card-header" style="flex-wrap:wrap;gap:14px;border-bottom:1px solid #DCE7E2;padding-bottom:16px;margin-bottom:20px;">
     <div class="card-title">
       <svg style="width:19px;height:19px;color:#F97316;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -224,14 +224,14 @@
     </div>
     
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-      <a href="{{ url_for('export_alerts_csv', website_id=site.id) }}" class="btn btn-secondary btn-sm" style="font-size:11.5px;padding:6px 12px;text-decoration:none;border-color:rgba(6,182,212,0.3);color:#06B6D4;display:inline-flex;align-items:center;gap:6px;" title="Unduh semua riwayat alert dalam format CSV">
+      <a href="{{ url_for('export_alerts_csv', website_id=site.id) }}" class="btn btn-secondary btn-sm" style="font-size:11.5px;padding:6px 12px;text-decoration:none;border-color:rgba(4,120,87,0.3);color:#047857;display:inline-flex;align-items:center;gap:6px;" title="Unduh semua riwayat alert dalam format CSV">
         <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
         <span>Export CSV</span>
       </a>
 
       <!-- Quick Simulation Pill Group -->
-      <div style="display:flex;gap:6px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:3px 8px;align-items:center;">
-        <span style="font-size:11px;color:#64748B;font-weight:600;margin-right:2px;">Uji Coba:</span>
+      <div style="display:flex;gap:6px;background:#F4F8F6;border:1px solid #DCE7E2;border-radius:10px;padding:3px 8px;align-items:center;">
+        <span style="font-size:11px;color:#6C857D;font-weight:600;margin-right:2px;">Uji Coba:</span>
         <button class="btn btn-secondary btn-sm" onclick="triggerSim('sqli')" style="font-size:11px;padding:4px 8px;" title="Simulasikan SQL Injection">SQLi</button>
         <button class="btn btn-secondary btn-sm" onclick="triggerSim('xss')" style="font-size:11px;padding:4px 8px;" title="Simulasikan XSS">XSS</button>
         <button class="btn btn-secondary btn-sm" onclick="triggerSim('ddos')" style="font-size:11px;padding:4px 8px;" title="Simulasikan DDoS Flood">DDoS</button>
@@ -240,7 +240,7 @@
       <!-- Filters -->
       {% set base_types = ['DDoS', 'XSS', 'SQL Injection'] %}
       {% set extra_types = alerts | map(attribute='attack_type') | reject('none') | unique | reject('in', base_types) | list %}
-      <select id="filter-type" class="form-control" style="width:auto;padding:6px 12px;font-size:12px;background:rgba(9,13,20,0.8);border-color:rgba(255,255,255,0.12);color:#CBD5E1;border-radius:8px;">
+      <select id="filter-type" class="form-control" style="width:auto;padding:6px 12px;font-size:12px;background:#F3F7F5;border-color:#DCE7E2;color:#0C1A16;border-radius:8px;">
         <option value="">Semua Tipe</option>
         {% for t in base_types %}
         <option value="{{ t }}">{{ t }}</option>
@@ -249,7 +249,7 @@
         <option value="{{ t }}">{{ t }}</option>
         {% endfor %}
       </select>
-      <select id="filter-severity" class="form-control" style="width:auto;padding:6px 12px;font-size:12px;background:rgba(9,13,20,0.8);border-color:rgba(255,255,255,0.12);color:#CBD5E1;border-radius:8px;">
+      <select id="filter-severity" class="form-control" style="width:auto;padding:6px 12px;font-size:12px;background:#F3F7F5;border-color:#DCE7E2;color:#0C1A16;border-radius:8px;">
         <option value="">Semua Severity</option>
         <option value="Kritis">Kritis</option>
         <option value="Tinggi">Tinggi</option>
@@ -279,7 +279,7 @@
               data-id="{{ a.id }}"
               data-type="{{ a.attack_type }}"
               data-severity="{{ a.severity }}">
-            <td class="mono" style="font-size:12px;color:#94A3B8;">{{ a.created_at|wib('%d/%m %H:%M:%S') }}</td>
+            <td class="mono" style="font-size:12px;color:#425B53;">{{ a.created_at|wib('%d/%m %H:%M:%S') }}</td>
             <td>
               <span class="badge badge-{{ 'ddos' if a.attack_type=='DDoS' else 'xss' if a.attack_type=='XSS' else 'sqli' if 'SQL' in a.attack_type else 'medium' }}" style="display:inline-flex;align-items:center;gap:6px;">
                 {% if a.attack_type=='DDoS' %}
@@ -304,17 +304,17 @@
                 {{ a.status }}
               </span>
             </td>
-            <td class="mono" style="font-size:12px;color:#CBD5E1;">{{ a.source_ip or '–' }}</td>
+            <td class="mono" style="font-size:12px;color:#0C1A16;">{{ a.source_ip or '–' }}</td>
             <td style="min-width:280px;max-width:550px;font-size:12.5px;line-height:1.45;word-break:break-word;vertical-align:top;">
-              <div style="font-family:'JetBrains Mono',monospace;color:#38BDF8;font-weight:600;font-size:12px;word-break:break-all;line-height:1.4;" title="{{ a.target_endpoint|unquote }}">
+              <div style="font-family:'JetBrains Mono',monospace;color:#047857;font-weight:600;font-size:12px;word-break:break-all;line-height:1.4;" title="{{ a.target_endpoint|unquote }}">
                 {{ a.target_endpoint|unquote if a.target_endpoint and a.target_endpoint not in ('/', '') else (a.detail or '–') }}
               </div>
-              <div style="font-size:11px;color:#94A3B8;margin-top:4px;line-height:1.4;word-break:break-word;">
+              <div style="font-size:11px;color:#425B53;margin-top:4px;line-height:1.4;word-break:break-word;">
                 {% if a.payload_sample and a.payload_sample not in ["'", "--", ""] %}
-                  <span style="color:#F43F5E;font-family:'JetBrains Mono',monospace;font-weight:600;background:rgba(244,63,94,0.08);padding:1px 6px;border-radius:4px;border:1px solid rgba(244,63,94,0.2);display:inline-block;margin-bottom:2px;">{{ a.payload_sample }}</span>
+                  <span style="color:#DC2626;font-family:'JetBrains Mono',monospace;font-weight:600;background:rgba(244,63,94,0.08);padding:1px 6px;border-radius:4px;border:1px solid rgba(244,63,94,0.2);display:inline-block;margin-bottom:2px;">{{ a.payload_sample }}</span>
                 {% endif %}
                 {% if a.pattern_detected %}
-                  <span style="color:#CBD5E1;margin-left:4px;">&bull; {{ a.pattern_detected }}</span>
+                  <span style="color:#0C1A16;margin-left:4px;">&bull; {{ a.pattern_detected }}</span>
                 {% endif %}
               </div>
             </td>
@@ -322,12 +322,12 @@
               <div style="display:flex;gap:6px;align-items:center;">
                 <a href="{{ url_for('mitigation', alert_id=a.id) }}"
                    class="btn btn-secondary btn-sm" id="btn-mitigate-{{ a.id }}" style="font-size:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:4px;">
-                  <svg style="width:12px;height:12px;color:#06B6D4;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <svg style="width:12px;height:12px;color:#047857;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                   <span>Mitigasi</span>
                 </a>
                 <a href="{{ url_for('assistant', website_id=site.id) }}?alert_id={{ a.id }}"
-                   class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:4px;color:#A78BFA;border-color:rgba(167,139,250,0.35);" title="Analisis insiden ini dengan AI Security Copilot">
-                  <svg style="width:12px;height:12px;color:#A78BFA;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
+                   class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:4px;color:#7C3AED;border-color:rgba(124,58,237,0.35);" title="Analisis insiden ini dengan AI Security Copilot">
+                  <svg style="width:12px;height:12px;color:#7C3AED;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
                   <span>Tanya AI</span>
                 </a>
                 {% if a.status != 'Ditangani' %}
@@ -346,10 +346,10 @@
           {% endfor %}
         {% else %}
           <tr>
-            <td colspan="7" style="text-align:center;padding:48px 20px;color:#64748B;">
+            <td colspan="7" style="text-align:center;padding:48px 20px;color:#6C857D;">
               <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
                 <svg style="width:32px;height:32px;color:#10B981;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                <span style="font-weight:600;color:#94A3B8;">Tidak ada alert terdeteksi. Seluruh sistem berjalan aman.</span>
+                <span style="font-weight:600;color:#425B53;">Tidak ada alert terdeteksi. Seluruh sistem berjalan aman.</span>
               </div>
             </td>
           </tr>
@@ -369,8 +369,8 @@ const WEBSITE_ID = parseInt(_meta.websiteId, 10);
 let lastAlertId = parseInt(_meta.lastId || '0', 10);
 
 // ── Chart.js Setup ──────────────────────────────────────────────────
-Chart.defaults.color = '#64748B';
-Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.color = '#425B53';
+Chart.defaults.borderColor = '#E2ECE7';
 
 const trafficCtx = document.getElementById('trafficChart').getContext('2d');
 const trafficData = {
@@ -378,8 +378,8 @@ const trafficData = {
   datasets: [{
     label: 'Paket / 5dtk',
     data: Array(20).fill(0),
-    borderColor: '#06B6D4',
-    backgroundColor: 'rgba(6,182,212,0.12)',
+    borderColor: '#047857',
+    backgroundColor: 'rgba(4,120,87,0.12)',
     fill: true,
     tension: 0.4,
     pointRadius: 0,
@@ -387,8 +387,8 @@ const trafficData = {
   },{
     label: 'Serangan Dicegah',
     data: Array(20).fill(0),
-    borderColor: '#EF4444',
-    backgroundColor: 'rgba(239,68,68,0.1)',
+    borderColor: '#DC2626',
+    backgroundColor: 'rgba(220,38,38,0.10)',
     fill: true,
     tension: 0.4,
     pointRadius: 0,
@@ -403,7 +403,7 @@ const trafficChart = new Chart(trafficCtx, {
     plugins: { legend: { display: false } },
     scales: {
       x: { display: false },
-      y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { stepSize: 1 } }
+      y: { beginAtZero: true, grid: { color: '#E8F0EC' }, ticks: { stepSize: 1 } }
     },
     animation: { duration: 300 }
   }
@@ -421,15 +421,15 @@ function buildPieLegend() {
   const total = pieData.ddos + pieData.xss + pieData.sqli + pieData.other;
   const pct = v => total > 0 ? Math.round(v / total * 100) : 0;
   const items = [
-    { color: '#EF4444', label: 'DDoS Flood',       val: pieData.ddos },
-    { color: '#F59E0B', label: 'XSS Attack',        val: pieData.xss  },
-    { color: '#A78BFA', label: 'SQL Injection',      val: pieData.sqli },
-    { color: '#06B6D4', label: 'Lainnya / Anomali', val: pieData.other },
+    { color: '#DC2626', label: 'DDoS Flood',       val: pieData.ddos },
+    { color: '#D97706', label: 'XSS Attack',        val: pieData.xss  },
+    { color: '#7C3AED', label: 'SQL Injection',      val: pieData.sqli },
+    { color: '#0284C7', label: 'Lainnya / Anomali', val: pieData.other },
   ];
   const legend = document.getElementById('pie-legend');
   if (!legend) return;
   legend.innerHTML = items.map(it => `
-    <div style="font-size:12px;color:#94A3B8;display:flex;align-items:center;justify-content:space-between;gap:6px;">
+    <div style="font-size:12px;color:#425B53;display:flex;align-items:center;justify-content:space-between;gap:6px;">
       <div style="display:flex;align-items:center;gap:7px;">
         <span style="width:10px;height:10px;border-radius:50%;background:${it.color};display:inline-block;flex-shrink:0;"></span>
         <span>${it.label}</span>
@@ -443,7 +443,7 @@ const pieChartInst = new Chart(document.getElementById('pieChart').getContext('2
   data: {
     labels: ['DDoS','XSS','SQLi','Lainnya'],
     datasets:[{ data: [pieData.ddos, pieData.xss, pieData.sqli, pieData.other],
-      backgroundColor: ['#EF4444','#F59E0B','#A78BFA','#06B6D4'],
+      backgroundColor: ['#DC2626','#D97706','#7C3AED','#0284C7'],
       borderWidth: 0, hoverOffset: 8 }]
   },
   options: {
@@ -473,10 +473,10 @@ const pieChartInst = new Chart(document.getElementById('pieChart').getContext('2
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = 'bold 22px JetBrains Mono, monospace';
-      ctx.fillStyle = '#F1F5F9';
+      ctx.fillStyle = '#0C1A16';
       ctx.fillText(total.toLocaleString('id-ID'), cx, cy - 9);
       ctx.font = '11px Inter, sans-serif';
-      ctx.fillStyle = '#64748B';
+      ctx.fillStyle = '#6C857D';
       ctx.fillText('total alert', cx, cy + 11);
       ctx.restore();
     }
@@ -546,7 +546,15 @@ function appendAlerts(alerts) {
     const rawStat = a.status || 'Terdeteksi';
     ensureFilterTypeOption(rawType);
 
-    const typeClass = rawType==='DDoS'?'ddos':rawType==='XSS'?'xss':rawType.includes('SQL')?'sqli':'medium';
+    const lowType = rawType.toLowerCase();
+    const typeClass = lowType.includes('ddos') ? 'ddos'
+      : (lowType.includes('slowloris') || lowType.includes('dos') || lowType.includes('hulk')) ? 'dos'
+      : lowType.includes('sql') ? 'sqli'
+      : lowType.includes('xss') ? 'xss'
+      : (lowType.includes('ldap') || lowType.includes('xpath')) ? 'ldap'
+      : lowType.includes('scan') ? 'scan'
+      : lowType.includes('brute') ? 'brute'
+      : 'medium';
     const sevClass  = rawSev==='Kritis'?'critical':rawSev==='Tinggi'?'high':'medium';
     
     let iconSvg = '<svg style="width:12px;height:12px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
@@ -573,28 +581,28 @@ function appendAlerts(alerts) {
     const safeId = parseInt(a.id, 10) || 0;
     
     tr.innerHTML = `
-      <td class="mono" style="font-size:12px;color:#94A3B8;">${escHtml(new Date(a.created_at).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</td>
+      <td class="mono" style="font-size:12px;color:#425B53;">${escHtml(new Date(a.created_at).toLocaleString('id-ID',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</td>
       <td><span class="badge badge-${typeClass}" style="display:inline-flex;align-items:center;gap:6px;">${iconSvg} <span>${escHtml(rawType)}</span></span></td>
       <td><span class="badge badge-${sevClass}">${escHtml(rawSev)}</span></td>
       <td><span class="badge" id="alert-status-badge-${safeId}" style="font-size:10.5px;padding:3px 8px;background:${statusBg};color:${statusColor};border:1px solid currentColor;">${escHtml(rawStat)}</span></td>
-      <td class="mono" style="font-size:12px;color:#CBD5E1;">${escHtml(a.source_ip || '–')}</td>
+      <td class="mono" style="font-size:12px;color:#0C1A16;">${escHtml(a.source_ip || '–')}</td>
       <td style="min-width:280px;max-width:550px;font-size:12.5px;line-height:1.45;word-break:break-word;vertical-align:top;">
-        <div style="font-family:'JetBrains Mono',monospace;color:#38BDF8;font-weight:600;font-size:12px;word-break:break-all;line-height:1.4;" title="${escHtml(endpointText)}">${escHtml(endpointText)}</div>
+        <div style="font-family:'JetBrains Mono',monospace;color:#047857;font-weight:600;font-size:12px;word-break:break-all;line-height:1.4;" title="${escHtml(endpointText)}">${escHtml(endpointText)}</div>
         ${(a.payload_sample || a.pattern_detected) ? `
-          <div style="font-size:11px;color:#94A3B8;margin-top:4px;line-height:1.4;word-break:break-word;">
-            ${a.payload_sample ? `<span style="color:#F43F5E;font-family:'JetBrains Mono',monospace;font-weight:600;background:rgba(244,63,94,0.08);padding:1px 6px;border-radius:4px;border:1px solid rgba(244,63,94,0.2);display:inline-block;margin-bottom:2px;">${escHtml(a.payload_sample)}</span>` : ''}
-            ${a.pattern_detected ? `<span style="color:#CBD5E1;margin-left:4px;">&bull; ${escHtml(a.pattern_detected)}</span>` : ''}
+          <div style="font-size:11px;color:#425B53;margin-top:4px;line-height:1.4;word-break:break-word;">
+            ${a.payload_sample ? `<span style="color:#DC2626;font-family:'JetBrains Mono',monospace;font-weight:600;background:rgba(244,63,94,0.08);padding:1px 6px;border-radius:4px;border:1px solid rgba(244,63,94,0.2);display:inline-block;margin-bottom:2px;">${escHtml(a.payload_sample)}</span>` : ''}
+            ${a.pattern_detected ? `<span style="color:#0C1A16;margin-left:4px;">&bull; ${escHtml(a.pattern_detected)}</span>` : ''}
           </div>
         ` : ''}
       </td>
       <td style="white-space:nowrap;">
         <div style="display:flex;gap:6px;align-items:center;">
           <a href="/mitigation/${safeId}" class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:4px;">
-            <svg style="width:12px;height:12px;color:#06B6D4;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <svg style="width:12px;height:12px;color:#047857;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             <span>Mitigasi</span>
           </a>
-          <a href="/assistant/${WEBSITE_ID}?alert_id=${safeId}" class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:4px;color:#A78BFA;border-color:rgba(167,139,250,0.35);" title="Analisis insiden ini dengan AI Security Copilot">
-            <svg style="width:12px;height:12px;color:#A78BFA;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
+          <a href="/assistant/${WEBSITE_ID}?alert_id=${safeId}" class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:4px;color:#7C3AED;border-color:rgba(124,58,237,0.35);" title="Analisis insiden ini dengan AI Security Copilot">
+            <svg style="width:12px;height:12px;color:#7C3AED;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
             <span>Tanya AI</span>
           </a>
           <button onclick="updateAlertStatus(${safeId}, 'Ditangani')" class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 7px;color:#10B981;border-color:rgba(16,185,129,0.3);display:inline-flex;align-items:center;" title="Tandai Sudah Ditangani"><svg style="width:11px;height:11px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>

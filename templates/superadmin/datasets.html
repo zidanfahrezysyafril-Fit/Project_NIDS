@@ -10,11 +10,11 @@
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
       <div>
         <div style="font-size:14px;font-weight:700;color:#F59E0B;">Pelatihan Ulang AI Sedang Berjalan...</div>
-        <div id="retrain-stage-text" style="font-size:12.5px;color:#E4E4E7;margin-top:2px;">{{ retrain_state.stage }}</div>
+        <div id="retrain-stage-text" style="font-size:12.5px;color:#0C1A16;margin-top:2px;">{{ retrain_state.stage }}</div>
       </div>
       <span id="retrain-pct-badge" class="mono" style="font-size:13px;font-weight:700;color:#F59E0B;">{{ retrain_state.progress_pct }}%</span>
     </div>
-    <div style="width:100%;height:6px;background:#18181B;border-radius:99px;overflow:hidden;margin-top:10px;">
+    <div style="width:100%;height:6px;background:#F8FBFA;border-radius:99px;overflow:hidden;margin-top:10px;">
       <div id="retrain-progress-bar" style="width:{{ retrain_state.progress_pct }}%;height:100%;background:#F59E0B;transition:width 0.35s ease;"></div>
     </div>
   </div>
@@ -34,15 +34,15 @@
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
-        <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+        <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji</div>
           <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
             {{ '%.2f%%'|format(web_info.metrics.accuracy * 100) if web_info.metrics.get('accuracy') is not none else '–' }}
           </div>
         </div>
-        <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+        <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:11px;color:var(--text-dim);">F1-Weighted</div>
-          <div class="mono" style="font-size:18px;font-weight:700;color:#FAFAFA;margin-top:2px;">
+          <div class="mono" style="font-size:18px;font-weight:700;color:#0C1A16;margin-top:2px;">
             {{ '%.2f%%'|format(web_info.metrics.f1_weighted * 100) if web_info.metrics.get('f1_weighted') is not none else '–' }}
           </div>
         </div>
@@ -53,7 +53,7 @@
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
         {% for cls in web_info.classes %}
-          <span class="badge" style="font-size:10.5px;background:rgba(255,255,255,0.06);color:#E4E4E7;border:1px solid var(--border);">{{ cls }}</span>
+          <span class="badge" style="font-size:10.5px;background:#F4F8F6;color:#0C1A16;border:1px solid var(--border);">{{ cls }}</span>
         {% endfor %}
       </div>
 
@@ -91,15 +91,15 @@
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
-        <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+        <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji</div>
           <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
             {{ '%.2f%%'|format(flow_info.metrics.accuracy * 100) if flow_info.metrics.get('accuracy') is not none else '–' }}
           </div>
         </div>
-        <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+        <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:11px;color:var(--text-dim);">F1-Weighted</div>
-          <div class="mono" style="font-size:18px;font-weight:700;color:#FAFAFA;margin-top:2px;">
+          <div class="mono" style="font-size:18px;font-weight:700;color:#0C1A16;margin-top:2px;">
             {{ '%.2f%%'|format(flow_info.metrics.f1_weighted * 100) if flow_info.metrics.get('f1_weighted') is not none else '–' }}
           </div>
         </div>
@@ -110,7 +110,7 @@
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;max-height:66px;overflow-y:auto;">
         {% for cls in flow_info.classes %}
-          <span class="badge" style="font-size:10px;background:rgba(255,255,255,0.05);color:#A1A1AA;border:1px solid var(--border);">{{ cls }}</span>
+          <span class="badge" style="font-size:10px;background:#F4F8F6;color:#425B53;border:1px solid var(--border);">{{ cls }}</span>
         {% endfor %}
       </div>
 
@@ -150,15 +150,15 @@
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;">
-      <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+      <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
         <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji (rata-rata)</div>
         <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
           {{ '%.2f%%'|format(tabular_info.metrics.accuracy * 100) if tabular_info.metrics.get('accuracy') is not none else '–' }}
         </div>
       </div>
-      <div style="padding:10px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
+      <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
         <div style="font-size:11px;color:var(--text-dim);">F1-Weighted (rata-rata)</div>
-        <div class="mono" style="font-size:18px;font-weight:700;color:#FAFAFA;margin-top:2px;">
+        <div class="mono" style="font-size:18px;font-weight:700;color:#0C1A16;margin-top:2px;">
           {{ '%.2f%%'|format(tabular_info.metrics.f1_weighted * 100) if tabular_info.metrics.get('f1_weighted') is not none else '–' }}
         </div>
       </div>
@@ -167,11 +167,11 @@
     {% if tabular_info.schemas %}
     <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
       {% for sc in tabular_info.schemas %}
-      <div style="padding:8px 12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;font-size:12px;color:#E4E4E7;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <div style="padding:8px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;font-size:12px;color:#0C1A16;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <strong>{{ sc.name }}</strong>
         <span class="mono" style="color:var(--text-dim);">{{ sc.feature_count }} fitur</span>
         {% for cls in sc.classes %}
-          <span class="badge" style="font-size:10.5px;background:rgba(255,255,255,0.06);color:#E4E4E7;border:1px solid var(--border);">{{ cls }}</span>
+          <span class="badge" style="font-size:10.5px;background:#F4F8F6;color:#0C1A16;border:1px solid var(--border);">{{ cls }}</span>
         {% endfor %}
         {% if sc.accuracy is not none %}
           <span class="mono" style="color:#10B981;margin-left:auto;">{{ '%.2f%%'|format(sc.accuracy * 100) }}</span>
@@ -236,8 +236,8 @@
       </div>
 
       <!-- Ringkasan & Pratinjau Otomatis CSV -->
-      <div id="csv-inspect-box" style="display:none;padding:12px 14px;background:#0D0D10;border:1px solid rgba(16,185,129,0.28);border-radius:8px;">
-        <div id="csv-inspect-summary" style="font-size:12.5px;color:#E4E4E7;margin-bottom:8px;line-height:1.5;"></div>
+      <div id="csv-inspect-box" style="display:none;padding:12px 14px;background:#F8FBFA;border:1px solid rgba(16,185,129,0.28);border-radius:8px;">
+        <div id="csv-inspect-summary" style="font-size:12.5px;color:#0C1A16;margin-bottom:8px;line-height:1.5;"></div>
         <div id="csv-inspect-labels" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
         <div style="overflow-x:auto;">
           <table class="table" style="font-size:11.5px;margin:0;" id="csv-preview-table"></table>
@@ -245,7 +245,7 @@
       </div>
 
       <!-- Pengaturan Manual Disembunyikan di Opsi Lanjutan -->
-      <details style="background:#0D0D10;border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+      <details style="background:#F8FBFA;border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
         <summary style="cursor:pointer;font-size:12px;color:var(--text-dim);user-select:none;">
           Opsi Lanjutan: Ubah Pemetaan Kolom Secara Manual (Opsional — sudah diatur otomatis)
         </summary>
@@ -304,7 +304,7 @@
             {% set ds = item.obj %}
             <tr class="sa-ds-row">
               <td>
-                <div style="font-weight:600;color:#FAFAFA;font-size:13px;">{{ ds.name }}</div>
+                <div style="font-weight:600;color:#0C1A16;font-size:13px;">{{ ds.name }}</div>
                 <div class="mono" style="font-size:11px;color:var(--text-dim);">{{ ds.original_name }} &bull; {{ ds.payload_col }} &rarr; {{ ds.label_col }}</div>
                 {% if ds.description %}
                 <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">{{ ds.description }}</div>
@@ -316,10 +316,10 @@
                 </span>
               </td>
               <td>
-                <div class="mono" style="font-size:12px;font-weight:600;color:#E4E4E7;margin-bottom:4px;">{{ ds.row_count }} baris valid</div>
+                <div class="mono" style="font-size:12px;font-weight:600;color:#0C1A16;margin-bottom:4px;">{{ ds.row_count }} baris valid</div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px;">
                   {% for k, v in item.dist.items() %}
-                    <span style="font-size:10.5px;padding:1px 6px;border-radius:4px;background:#18181B;border:1px solid var(--border);color:#D4D4D8;">
+                    <span style="font-size:10.5px;padding:1px 6px;border-radius:4px;background:#F8FBFA;border:1px solid var(--border);color:#0C1A16;">
                       {{ k }}: <strong>{{ v }}</strong>
                     </span>
                   {% endfor %}
@@ -351,7 +351,7 @@
                     </button>
                   </form>
                   <form method="POST" action="{{ url_for('superadmin.datasets_delete', ds_id=ds.id) }}" style="margin:0;">
-                    <button type="submit" class="btn btn-secondary btn-sm" style="color:#F87171;border-color:rgba(239,68,68,0.3);"
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color:#DC2626;border-color:rgba(239,68,68,0.3);"
                             onclick="return confirm('Hapus dataset {{ ds.name }} secara permanen?');">
                       Hapus
                     </button>
@@ -396,7 +396,7 @@
             {% set rl = item.obj %}
             <tr class="sa-rl-row">
               <td class="mono" style="font-size:11.5px;color:var(--text-dim);">{{ rl.started_at|wib('%d/%m %H:%M') }}</td>
-              <td style="font-size:12px;font-weight:600;color:#E4E4E7;">
+              <td style="font-size:12px;font-weight:600;color:#0C1A16;">
                 {{ 'Web Attack' if rl.model_type == 'web_attack' else ('Tabel Kustom' if rl.model_type == 'custom_tabular' else 'Network Flow') }}
               </td>
               <td>
@@ -475,7 +475,7 @@ async function inspectSelectedCsv() {
     const res = await fetch('{{ url_for("superadmin.datasets_inspect_csv") }}', { method: 'POST', body: fd });
     const data = await res.json();
     if (!data.success) {
-      sum.innerHTML = '<span style="color:#F87171;">' + escHtml(data.message || 'Gagal membaca CSV.') + '</span>';
+      sum.innerHTML = '<span style="color:#DC2626;">' + escHtml(data.message || 'Gagal membaca CSV.') + '</span>';
       return;
     }
 
@@ -504,13 +504,13 @@ async function inspectSelectedCsv() {
     const payloadLabel = (data.suggested_model_type === 'web_attack') ? 'Kolom Payload' : 'Fitur';
     sum.innerHTML = `<span style="color:#10B981;font-weight:700;">Deteksi Otomatis Berhasil:</span> ` +
       `Target Model = <strong>${escHtml(modelName)}</strong> &bull; ` +
-      `${payloadLabel} = <code class="mono" style="color:#FBBF24;">${escHtml(data.suggested_payload_col)}</code> &bull; ` +
-      `Kolom Label = <code class="mono" style="color:#FBBF24;">${escHtml(data.suggested_label_col)}</code> ` +
+      `${payloadLabel} = <code class="mono" style="color:#D97706;">${escHtml(data.suggested_payload_col)}</code> &bull; ` +
+      `Kolom Label = <code class="mono" style="color:#D97706;">${escHtml(data.suggested_label_col)}</code> ` +
       `(${data.preview_rows_count.toLocaleString('id-ID')} baris valid).`;
 
     if (data.label_preview && Object.keys(data.label_preview).length > 0) {
       lblDiv.innerHTML = Object.entries(data.label_preview)
-        .map(([k, v]) => `<span style="font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.12);color:#FBBF24;border:1px solid rgba(245,158,11,0.3);">${escHtml(k)}: <strong>${v}</strong></span>`)
+        .map(([k, v]) => `<span style="font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(245,158,11,0.12);color:#D97706;border:1px solid rgba(245,158,11,0.3);">${escHtml(k)}: <strong>${v}</strong></span>`)
         .join('');
     }
 
@@ -524,7 +524,7 @@ async function inspectSelectedCsv() {
       tbl.innerHTML = html;
     }
   } catch (err) {
-    sum.innerHTML = '<span style="color:#F87171;">Error koneksi: ' + escHtml(err.message) + '</span>';
+    sum.innerHTML = '<span style="color:#DC2626;">Error koneksi: ' + escHtml(err.message) + '</span>';
   }
 }
 

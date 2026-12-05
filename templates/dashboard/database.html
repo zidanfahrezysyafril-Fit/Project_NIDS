@@ -4,10 +4,10 @@
 
 {% block content %}
 <!-- Info Bar Database -->
-<div class="card mb-6" style="background:#111114;border:1px solid rgba(255,255,255,0.08);">
+<div class="card mb-6" style="background:#F8FBFA;border:1px solid #DCE7E2;">
   <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
     <div style="display:flex;align-items:center;gap:12px;">
-      <div style="width:42px;height:42px;border-radius:10px;background:rgba(59,130,246,0.15);display:flex;align-items:center;justify-content:center;border:1px solid rgba(59,130,246,0.3);color:#60a5fa;">
+      <div style="width:42px;height:42px;border-radius:10px;background:rgba(59,130,246,0.15);display:flex;align-items:center;justify-content:center;border:1px solid rgba(59,130,246,0.3);color:#047857;">
         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
       </div>
       <div>
@@ -25,7 +25,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
         Refresh
       </a>
-      <span style="font-size:12px;color:var(--text-muted);background:rgba(255,255,255,0.05);padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.08);">
+      <span style="font-size:12px;color:var(--text-muted);background:#F4F8F6;padding:6px 12px;border-radius:6px;border:1px solid #DCE7E2;">
         Total: <strong style="color:var(--text);">{{ pagination.total if pagination else 0 }}</strong> data
       </span>
     </div>
@@ -39,7 +39,7 @@
      style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
     <span>Alerts</span>
-    <span style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.alerts }}</span>
+    <span style="background:#F3F7F5;padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.alerts }}</span>
   </a>
 
   <a href="{{ url_for('database_viewer', website_id=site.id if site else 1, table='log_entries') }}"
@@ -47,7 +47,7 @@
      style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
     <span>Log Entries</span>
-    <span style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.log_entries }}</span>
+    <span style="background:#F3F7F5;padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.log_entries }}</span>
   </a>
 
   <a href="{{ url_for('database_viewer', website_id=site.id if site else 1, table='websites') }}"
@@ -55,7 +55,7 @@
      style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
     <span>Websites</span>
-    <span style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.websites }}</span>
+    <span style="background:#F3F7F5;padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.websites }}</span>
   </a>
 
   <a href="{{ url_for('database_viewer', website_id=site.id if site else 1, table='traffic_metrics') }}"
@@ -63,7 +63,7 @@
      style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
     <span>Traffic Metrics</span>
-    <span style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.traffic_metrics }}</span>
+    <span style="background:#F3F7F5;padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.traffic_metrics }}</span>
   </a>
 
   <a href="{{ url_for('database_viewer', website_id=site.id if site else 1, table='users') }}"
@@ -71,7 +71,7 @@
      style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     <span>Users</span>
-    <span style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.users }}</span>
+    <span style="background:#F3F7F5;padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.users }}</span>
   </a>
 
   <a href="{{ url_for('database_viewer', website_id=site.id if site else 1, table='chat_messages') }}"
@@ -79,7 +79,7 @@
      style="display:flex;align-items:center;gap:6px;white-space:nowrap;">
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
     <span>Chat Messages</span>
-    <span style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.chat_messages }}</span>
+    <span style="background:#F3F7F5;padding:2px 6px;border-radius:10px;font-size:11px;">{{ counts.chat_messages }}</span>
   </a>
 </div>
 
@@ -89,7 +89,7 @@
   <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
     <div style="font-size:15px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px;">
       <span>Tabel:</span>
-      <code style="background:rgba(59,130,246,0.15);color:#60a5fa;padding:3px 8px;border-radius:6px;">public.{{ table_name }}</code>
+      <code style="background:rgba(59,130,246,0.15);color:#047857;padding:3px 8px;border-radius:6px;">public.{{ table_name }}</code>
     </div>
 
     <form method="GET" action="{{ url_for('database_viewer', website_id=site.id if site else 1) }}" style="display:flex;gap:8px;">
@@ -210,7 +210,7 @@
 </div>
 
 <!-- Modal Detail -->
-<div id="detailModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;">
+<div id="detailModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#F3F7F5;backdrop-filter:blur(4px);z-index:9999;align-items:center;justify-content:center;">
   <div class="card" style="width:90%;max-width:550px;box-shadow:0 20px 40px rgba(0,0,0,0.5);">
     <div class="card-header">
       <div class="card-title" style="display:flex;align-items:center;gap:6px;">
@@ -222,7 +222,7 @@
       </button>
     </div>
     <div style="margin:16px 0;">
-      <pre id="modalContent" style="background:rgba(15,23,42,0.9);padding:14px;border-radius:8px;font-size:12px;color:#a5f3fc;overflow-x:auto;white-space:pre-wrap;word-break:break-all;border:1px solid rgba(148,163,184,0.1);max-height:300px;"></pre>
+      <pre id="modalContent" style="background:rgba(15,23,42,0.9);padding:14px;border-radius:8px;font-size:12px;color:#047857;overflow-x:auto;white-space:pre-wrap;word-break:break-all;border:1px solid rgba(148,163,184,0.1);max-height:300px;"></pre>
     </div>
     <div style="text-align:right;">
       <button class="btn btn-primary btn-sm" onclick="closeDetail()">Tutup</button>

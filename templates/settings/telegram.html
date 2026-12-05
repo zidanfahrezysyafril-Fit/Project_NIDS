@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% block title %}Notifikasi Telegram — NIDS Monitor{% endblock %}
+{% block title %}Notifikasi Telegram — Verix{% endblock %}
 {% block page_title %}{{ 'Telegram Platform NIDS (Superadmin)' if is_superadmin_mode else 'Pengaturan Notifikasi Telegram' }}{% endblock %}
 
 {% block content %}
@@ -10,13 +10,13 @@
   <!-- Status & Scope Banner -->
   <div class="card mb-6" style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
     <div style="display:flex;align-items:flex-start;gap:14px;flex:1;min-width:260px;">
-      <div style="width:42px;height:42px;border-radius:8px;background:{% if is_connected %}rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.28);color:#10B981{% else %}rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);color:#FAFAFA{% endif %};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <div style="width:42px;height:42px;border-radius:8px;background:{% if is_connected %}rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.28);color:#10B981{% else %}#DCE7E2;border:1px solid #DCE7E2;color:#0C1A16{% endif %};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
         <svg style="width:20px;height:20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
         </svg>
       </div>
       <div>
-        <div style="font-size:15px;font-weight:700;color:#FAFAFA;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="font-size:15px;font-weight:700;color:#0C1A16;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span>{{ 'Notifikasi Telegram Serangan Platform NIDS' if is_superadmin_mode else 'Integrasi Alert Telegram Real-Time' }}</span>
           <span class="badge {% if is_connected %}badge-success{% else %}badge-secondary{% endif %}" id="tg-status-badge">
             {{ 'Terhubung' if is_connected else 'Belum Terhubung' }}
@@ -24,7 +24,7 @@
         </div>
         <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;line-height:1.55;">
           {% if is_superadmin_mode %}
-            Saat website/server NIDS Monitor sendiri menjadi target serangan (brute-force login, scanner, SQLi/XSS, flood), bot resmi platform (<code>@{{ bot_username }}</code>) akan langsung mengirim peringatan ke Telegram Anda secara real-time. Insiden website pengguna tetap dipantau lewat notifikasi web dan badge menu <em>Semua Website</em>.
+            Saat website/server Verix sendiri menjadi target serangan (brute-force login, scanner, SQLi/XSS, flood), bot resmi platform (<code>@{{ bot_username }}</code>) akan langsung mengirim peringatan ke Telegram Anda secara real-time. Insiden website pengguna tetap dipantau lewat notifikasi web dan badge menu <em>Semua Website</em>.
           {% else %}
             Saat website Anda menerima serangan dari WAF Gateway, Konektor PHP, atau Live Sniffer, bot resmi platform (<code>@{{ bot_username }}</code>) akan langsung mengirim detail serangan ke Telegram Anda secara real-time (jeda anti-spam 45 detik).
           {% endif %}
@@ -81,7 +81,7 @@
           <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
             <span style="font-size:12px;color:var(--text-dim);">Ingin mengganti akun Telegram?</span>
             <form method="POST" action="{{ disconnect_url }}" style="margin:0;">
-              <button type="submit" class="btn btn-secondary" style="color:#F87171;border-color:rgba(239,68,68,0.3);">
+              <button type="submit" class="btn btn-secondary" style="color:#DC2626;border-color:rgba(239,68,68,0.3);">
                 Putuskan Koneksi
               </button>
             </form>
@@ -91,7 +91,7 @@
       {% else %}
         <!-- State: Belum Terhubung -->
         <div style="display:flex;flex-direction:column;gap:16px;">
-          <div style="padding:14px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;font-size:12.5px;color:var(--text-muted);line-height:1.55;">
+          <div style="padding:14px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;font-size:12.5px;color:var(--text-muted);line-height:1.55;">
             Tidak perlu membuat bot atau mencari Chat ID secara manual. Klik tombol di bawah untuk membuka Telegram dan menekan <strong>Start</strong> sekali saja.
           </div>
 
@@ -106,7 +106,7 @@
             Hubungkan Telegram
           </a>
 
-          <div id="tg-waiting-banner" style="display:none;padding:12px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.28);border-radius:8px;font-size:12px;color:#FBBF24;line-height:1.5;">
+          <div id="tg-waiting-banner" style="display:none;padding:12px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.28);border-radius:8px;font-size:12px;color:#D97706;line-height:1.5;">
             <strong>Menunggu konfirmasi di Telegram...</strong><br/>
             Silakan tekan tombol <strong>Start</strong> di chat bot <code>@{{ bot_username }}</code>. Halaman ini akan otomatis diperbarui begitu tersambung.
           </div>
@@ -121,13 +121,13 @@
       </div>
 
       <div style="display:flex;flex-direction:column;gap:12px;font-size:12.5px;color:var(--text-muted);line-height:1.6;">
-        <div style="padding:12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
-          <div style="font-weight:700;color:#FAFAFA;margin-bottom:4px;">1. Klik &ldquo;Hubungkan Telegram&rdquo;</div>
+        <div style="padding:12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
+          <div style="font-weight:700;color:#0C1A16;margin-bottom:4px;">1. Klik &ldquo;Hubungkan Telegram&rdquo;</div>
           Anda akan diarahkan ke chat bot resmi <code>@{{ bot_username }}</code> di aplikasi Telegram dengan tautan unik akun Anda.
         </div>
 
-        <div style="padding:12px;background:#0D0D10;border:1px solid var(--border);border-radius:8px;">
-          <div style="font-weight:700;color:#FAFAFA;margin-bottom:4px;">2. Tekan Tombol Start</div>
+        <div style="padding:12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
+          <div style="font-weight:700;color:#0C1A16;margin-bottom:4px;">2. Tekan Tombol Start</div>
           Tekan <strong>Start</strong> pada chat bot tersebut. Sistem akan otomatis mendeteksi akun Anda dan mengaktifkan notifikasi real-time.
         </div>
       </div>

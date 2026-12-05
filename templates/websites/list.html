@@ -1,13 +1,13 @@
 {% extends "base_app.html" %}
-{% block title %}Website Saya – NIDS Monitor{% endblock %}
+{% block title %}Website Saya – Verix{% endblock %}
 {% block page_title %}
 <div style="display:flex;align-items:center;gap:10px;">
-  <div style="width:28px;height:28px;border-radius:8px;background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.3);display:flex;align-items:center;justify-content:center;color:#06B6D4;">
+  <div style="width:28px;height:28px;border-radius:8px;background:rgba(4,120,87,0.15);border:1px solid rgba(4,120,87,0.3);display:flex;align-items:center;justify-content:center;color:#047857;">
     <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
     </svg>
   </div>
-  <span style="font-weight:700;color:#fff;">Website Dipantau</span>
+  <span style="font-weight:700;color:#0C1A16;">Website Dipantau</span>
 </div>
 {% endblock %}
 
@@ -17,10 +17,10 @@
   <!-- Header Action Bar -->
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:16px;">
     <div>
-      <h2 style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#FFFFFF;margin-bottom:4px;">
+      <h2 style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:#0C1A16;margin-bottom:4px;">
         Daftar Target Keamanan
       </h2>
-      <p style="font-size:13px;color:#94A3B8;margin:0;">
+      <p style="font-size:13px;color:#425B53;margin:0;">
         Kelola dan pantau website target Anda secara terisolasi (Kuota Akun: {{ current_user.max_websites or 1 }} Target).
       </p>
     </div>
@@ -28,7 +28,7 @@
       {% set max_allowed = current_user.max_websites or 1 %}
       {% if websites and not current_user.is_superadmin and websites|length >= max_allowed %}
         <div style="display:flex;gap:10px;">
-          <a href="{{ url_for('website_setup', website_id=websites[0].id) }}" class="btn btn-secondary" id="btn-setup-website" style="display:inline-flex;align-items:center;gap:8px;border-color:rgba(6,182,212,0.4);color:#38BDF8;">
+          <a href="{{ url_for('website_setup', website_id=websites[0].id) }}" class="btn btn-secondary" id="btn-setup-website" style="display:inline-flex;align-items:center;gap:8px;border-color:rgba(4,120,87,0.4);color:#047857;">
             <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
             <span>Metode Proteksi (WAF / Sensor)</span>
           </a>
@@ -55,14 +55,14 @@
           <!-- Header Card -->
           <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;">
             <div style="display:flex;align-items:center;gap:12px;">
-              <div style="width:38px;height:38px;border-radius:8px;background:#18181C;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#FAFAFA;flex-shrink:0;">
+              <div style="width:38px;height:38px;border-radius:8px;background:#F8FBFA;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#0C1A16;flex-shrink:0;">
                 <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
               </div>
               <div style="min-width:0;">
-                <div style="font-size:16px;font-weight:700;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ site.name }}</div>
-                <div style="color:#64748B;font-size:12px;font-family:'JetBrains Mono',monospace;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ site.target_url }}</div>
+                <div style="font-size:16px;font-weight:700;color:#0C1A16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ site.name }}</div>
+                <div style="color:#6C857D;font-size:12px;font-family:'JetBrains Mono',monospace;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ site.target_url }}</div>
               </div>
             </div>
 
@@ -74,37 +74,37 @@
           </div>
 
           <!-- Stats Grid inside Card -->
-          <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:12px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:14px;margin-bottom:20px;">
+          <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:12px;background:#F3F7F5;border:1px solid #DCE7E2;border-radius:12px;padding:14px;margin-bottom:20px;">
             <div>
               <div style="font-size:18px;font-weight:800;color:#EF4444;">{{ site.alerts|selectattr('severity','equalto','Kritis')|list|length }}</div>
-              <div style="font-size:10.5px;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;margin-top:2px;">Kritis</div>
+              <div style="font-size:10.5px;color:#6C857D;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;margin-top:2px;">Kritis</div>
             </div>
             <div>
               <div style="font-size:18px;font-weight:800;color:#F59E0B;">{{ site.alerts|selectattr('severity','equalto','Tinggi')|list|length }}</div>
-              <div style="font-size:10.5px;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;margin-top:2px;">Tinggi</div>
+              <div style="font-size:10.5px;color:#6C857D;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;margin-top:2px;">Tinggi</div>
             </div>
             <div>
-              <div style="font-size:18px;font-weight:800;color:#06B6D4;">{{ site.alerts|length }}</div>
-              <div style="font-size:10.5px;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;margin-top:2px;">Total Alert</div>
+              <div style="font-size:18px;font-weight:800;color:#047857;">{{ site.alerts|length }}</div>
+              <div style="font-size:10.5px;color:#6C857D;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;margin-top:2px;">Total Alert</div>
             </div>
           </div>
 
           <!-- Gateway URL Quick Access -->
-          <div style="font-size:11.5px;color:#94A3B8;margin-bottom:20px;padding:10px 12px;background:rgba(6,182,212,0.06);border:1px dashed rgba(6,182,212,0.25);border-radius:8px;">
-            <span style="color:#64748B;">Gateway: </span>
-            <a href="{{ request.host_url.rstrip('/') }}/gateway/{{ site.id }}/" target="_blank" style="color:#38BDF8;font-family:'JetBrains Mono',monospace;text-decoration:underline;">
+          <div style="font-size:11.5px;color:#425B53;margin-bottom:20px;padding:10px 12px;background:rgba(4,120,87,0.06);border:1px dashed rgba(4,120,87,0.25);border-radius:8px;">
+            <span style="color:#6C857D;">Gateway: </span>
+            <a href="{{ request.host_url.rstrip('/') }}/gateway/{{ site.id }}/" target="_blank" style="color:#047857;font-family:'JetBrains Mono',monospace;text-decoration:underline;">
               /gateway/{{ site.id }}/
             </a>
           </div>
         </div>
 
         <!-- Action Buttons Row -->
-        <div style="display:flex;align-items:center;gap:8px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;padding-top:16px;border-top:1px solid #DCE7E2;flex-wrap:wrap;">
           <a href="{{ url_for('dashboard', website_id=site.id) }}" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;display:inline-flex;align-items:center;gap:6px;">
             <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
             <span>Dashboard</span>
           </a>
-          <a href="{{ url_for('website_setup', website_id=site.id) }}" class="btn btn-secondary btn-sm" title="Metode Proteksi" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(6,182,212,0.35);color:#38BDF8;">
+          <a href="{{ url_for('website_setup', website_id=site.id) }}" class="btn btn-secondary btn-sm" title="Metode Proteksi" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(4,120,87,0.35);color:#047857;">
             <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
             <span>Proteksi</span>
           </a>
@@ -127,11 +127,11 @@
   {% else %}
     <!-- Empty state -->
     <div class="card" style="text-align:center;padding:64px 20px;">
-      <div style="width:48px;height:48px;margin:0 auto 16px;border-radius:10px;background:#18181C;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#FAFAFA;">
+      <div style="width:48px;height:48px;margin:0 auto 16px;border-radius:10px;background:#F8FBFA;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:#0C1A16;">
         <svg style="width:24px;height:24px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
       </div>
-      <h3 style="font-size:17px;font-weight:600;color:#FAFAFA;margin-bottom:8px;">Belum Ada Target Website</h3>
-      <p style="font-size:13px;color:#71717A;max-width:340px;margin:0 auto 22px;line-height:1.6;">
+      <h3 style="font-size:17px;font-weight:600;color:#0C1A16;margin-bottom:8px;">Belum Ada Target Website</h3>
+      <p style="font-size:13px;color:#6C857D;max-width:340px;margin:0 auto 22px;line-height:1.6;">
         Daftarkan website pertama Anda untuk memulai perlindungan NIDS Gateway secara real-time.
       </p>
       <a href="{{ url_for('add_website') }}" class="btn btn-primary" id="btn-add-first" style="display:inline-flex;align-items:center;gap:8px;">

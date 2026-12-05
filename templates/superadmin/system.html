@@ -2,9 +2,9 @@
 {% block title %}Engine &amp; Audit Log – Superadmin{% endblock %}
 {% block page_title %}
 <div style="display:flex;align-items:center;gap:8px;">
-  <span style="font-weight:600;color:#FAFAFA;">Engine &amp; Audit Log</span>
+  <span style="font-weight:600;color:#0C1A16;">Engine &amp; Audit Log</span>
   <span style="color:#52525B;">/</span>
-  <span style="font-size:13px;color:#A1A1AA;font-weight:400;">System Health</span>
+  <span style="font-size:13px;color:#425B53;font-weight:400;">System Health</span>
 </div>
 {% endblock %}
 
@@ -18,24 +18,24 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="color:#A1A1AA;">Live Sniffer Status</span>
+          <span style="color:#425B53;">Live Sniffer Status</span>
           <strong style="color:{{ '#10B981' if sniffer_running else '#EF4444' }};">{{ sniffer_stats.status }}</strong>
         </div>
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="color:#A1A1AA;">Web Attack Model L7 (.pkl)</span>
+          <span style="color:#425B53;">Web Attack Model L7 (.pkl)</span>
           <strong style="color:{{ '#10B981' if sys_info.web_model_loaded else '#F59E0B' }};">{{ 'Dimuat (' ~ sys_info.web_model_algorithm ~ ' • ' ~ sys_info.web_model_classes ~ ' kelas)' if sys_info.web_model_loaded else 'Regex Fallback' }}</strong>
         </div>
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="color:#A1A1AA;">CICIDS Flow Model L3/4 (.pkl)</span>
+          <span style="color:#425B53;">CICIDS Flow Model L3/4 (.pkl)</span>
           <strong style="color:{{ '#10B981' if sys_info.xgb_loaded else '#F59E0B' }};">{{ 'Dimuat (' ~ sys_info.algorithm ~ ')' if sys_info.xgb_loaded else 'Heuristik Fallback' }}</strong>
         </div>
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="color:#A1A1AA;">Feature Scaler</span>
+          <span style="color:#425B53;">Feature Scaler</span>
           <strong style="color:{{ '#10B981' if sys_info.scaler_loaded else '#F59E0B' }};">{{ 'Aktif' if sys_info.scaler_loaded else 'Tidak Dimuat' }}</strong>
         </div>
         <div style="display:flex;justify-content:space-between;padding:8px 0;">
-          <span style="color:#A1A1AA;">Paket / Flow Dianalisis</span>
-          <strong class="mono" style="color:#FAFAFA;">{{ sniffer_stats.packets_captured }} pkt / {{ sniffer_stats.flows_analyzed }} flow</strong>
+          <span style="color:#425B53;">Paket / Flow Dianalisis</span>
+          <strong class="mono" style="color:#0C1A16;">{{ sniffer_stats.packets_captured }} pkt / {{ sniffer_stats.flows_analyzed }} flow</strong>
         </div>
       </div>
     </div>
@@ -46,19 +46,19 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="color:#A1A1AA;">Database Engine</span>
+          <span style="color:#425B53;">Database Engine</span>
           <strong class="mono">{{ sys_info.db_dialect|upper }}</strong>
         </div>
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="color:#A1A1AA;">Server LLM API Key (.env)</span>
+          <span style="color:#425B53;">Server LLM API Key (.env)</span>
           <strong style="color:{{ '#10B981' if sys_info.server_llm_configured else '#EF4444' }};">{{ 'Terkonfigurasi (Masked)' if sys_info.server_llm_configured else 'Belum Diatur' }}</strong>
         </div>
         <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
-          <span style="color:#A1A1AA;">Default Limit AI / Hari</span>
+          <span style="color:#425B53;">Default Limit AI / Hari</span>
           <strong class="mono">{{ sys_info.default_llm_limit }} pertanyaan</strong>
         </div>
         <div style="display:flex;justify-content:space-between;padding:8px 0;">
-          <span style="color:#A1A1AA;">Batas Upload CSV</span>
+          <span style="color:#425B53;">Batas Upload CSV</span>
           <strong class="mono">{{ sys_info.max_upload_mb }} MB</strong>
         </div>
       </div>
@@ -86,12 +86,12 @@
         <tbody id="sa-system-audit-tbody">
           {% for log in audit_logs %}
           <tr class="sa-system-audit-row">
-            <td class="mono" style="font-size:11.5px;color:#71717A;">{{ log.created_at|wib }}</td>
+            <td class="mono" style="font-size:11.5px;color:#6C857D;">{{ log.created_at|wib }}</td>
             <td style="font-size:12px;">{{ log.actor_email or '-' }}</td>
             <td><code class="mono" style="color:#F59E0B;font-size:11.5px;">{{ log.action }}</code></td>
             <td class="mono" style="font-size:12px;">{{ log.target_type }}{% if log.target_id %} #{{ log.target_id }}{% endif %}</td>
-            <td style="font-size:12px;color:#D4D4D8;">{{ log.details }}</td>
-            <td class="mono" style="font-size:11.5px;color:#71717A;">{{ log.ip_address or '-' }}</td>
+            <td style="font-size:12px;color:#0C1A16;">{{ log.details }}</td>
+            <td class="mono" style="font-size:11.5px;color:#6C857D;">{{ log.ip_address or '-' }}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -99,7 +99,7 @@
     </div>
     <div id="sa-system-audit-pg"></div>
     {% else %}
-    <div style="padding:32px;text-align:center;color:#71717A;">Belum ada catatan audit log.</div>
+    <div style="padding:32px;text-align:center;color:#6C857D;">Belum ada catatan audit log.</div>
     {% endif %}
   </div>
 </div>

@@ -13,29 +13,29 @@
       </div>
       <span style="font-size:12.5px;color:#10B981;font-weight:600;">Daftarkan Website</span>
     </div>
-    <div style="flex:1;height:1px;background:rgba(255,255,255,0.2);margin:0 8px;"></div>
+    <div style="flex:1;height:1px;background:#DCE7E2;margin:0 8px;"></div>
     <div style="display:flex;align-items:center;gap:8px;flex:1;">
-      <div style="width:26px;height:26px;border-radius:6px;background:#FAFAFA;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:#09090B;flex-shrink:0;">2</div>
-      <span style="font-size:12.5px;font-weight:600;color:#FAFAFA;">Pilih Metode Proteksi</span>
+      <div style="width:26px;height:26px;border-radius:6px;background:#047857;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:#FFFFFF;flex-shrink:0;">2</div>
+      <span style="font-size:12.5px;font-weight:600;color:#0C1A16;">Pilih Metode Proteksi</span>
     </div>
-    <div style="flex:1;height:1px;background:rgba(255,255,255,0.08);margin:0 8px;"></div>
+    <div style="flex:1;height:1px;background:#F4F8F6;margin:0 8px;"></div>
     <div style="display:flex;align-items:center;gap:8px;flex:1;">
-      <div style="width:26px;height:26px;border-radius:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:#A1A1AA;flex-shrink:0;">3</div>
-      <span style="font-size:12.5px;color:#71717A;">Monitoring SOC</span>
+      <div style="width:26px;height:26px;border-radius:6px;background:#F4F8F6;border:1px solid #DCE7E2;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:#425B53;flex-shrink:0;">3</div>
+      <span style="font-size:12.5px;color:#6C857D;">Monitoring SOC</span>
     </div>
   </div>
 
   <!-- Hero Success Card -->
-  <div style="background:#111114;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:18px 20px;margin-bottom:24px;display:flex;align-items:flex-start;gap:16px;">
+  <div style="background:#F8FBFA;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:18px 20px;margin-bottom:24px;display:flex;align-items:flex-start;gap:16px;">
     <div style="width:40px;height:40px;border-radius:8px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.25);display:flex;align-items:center;justify-content:center;color:#10B981;flex-shrink:0;">
       <svg style="width:24px;height:24px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
       </svg>
     </div>
     <div style="flex:1;">
-      <div style="font-size:15px;font-weight:700;color:#FFFFFF;">Website Terdaftar: {{ site.name }}</div>
-      <div style="font-size:12.5px;color:#94A3B8;margin-top:4px;line-height:1.5;">
-        Target Origin Backend: <code style="color:#38BDF8;font-family:'JetBrains Mono',monospace;">{{ site.target_url }}</code>.<br>
+      <div style="font-size:15px;font-weight:700;color:#0C1A16;">Website Terdaftar: {{ site.name }}</div>
+      <div style="font-size:12.5px;color:#425B53;margin-top:4px;line-height:1.5;">
+        Target Origin Backend: <code style="color:#047857;font-family:'JetBrains Mono',monospace;">{{ site.target_url }}</code>.<br>
         Pilih salah satu metode integrasi di bawah ini sesuai arsitektur infrastruktur server Anda.
       </div>
     </div>
@@ -43,37 +43,37 @@
 
   <!-- Petunjuk Navigasi Tab -->
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-    <span style="font-size:12px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px;">Pilih Salah Satu Metode Proteksi:</span>
-    <span style="font-size:11.5px;color:#06B6D4;">Cukup gunakan salah satu metode sesuai kebutuhan</span>
+    <span style="font-size:12px;font-weight:600;color:#425B53;text-transform:uppercase;letter-spacing:0.5px;">Pilih Salah Satu Metode Proteksi:</span>
+    <span style="font-size:11.5px;color:#047857;">Cukup gunakan salah satu metode sesuai kebutuhan</span>
   </div>
 
   <!-- Dual-Tab Navigation Buttons -->
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
     <!-- Tab 1 Button -->
     <button type="button" id="tab-btn-gateway" onclick="switchSetupTab('gateway')"
-            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.35);color:#FAFAFA;cursor:pointer;text-align:left;transition:all 0.2s;">
-      <div style="width:36px;height:36px;border-radius:10px;background:rgba(6,182,212,0.2);display:flex;align-items:center;justify-content:center;color:#06B6D4;flex-shrink:0;">
+            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;background:#F4F8F6;border:1px solid #C2D6CE;color:#0C1A16;cursor:pointer;text-align:left;transition:all 0.2s;">
+      <div style="width:36px;height:36px;border-radius:10px;background:rgba(4,120,87,0.2);display:flex;align-items:center;justify-content:center;color:#047857;flex-shrink:0;">
         <svg style="width:20px;height:20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
         </svg>
       </div>
       <div>
-        <div style="font-size:13.5px;font-weight:700;color:#FFFFFF;">Metode 1: WAF Gateway</div>
+        <div style="font-size:13.5px;font-weight:700;color:#0C1A16;">Metode 1: WAF Gateway</div>
         <div style="font-size:11px;color:#10B981;font-weight:600;margin-top:2px;">Zero-Code-Touch & Blokir Aktif (403)</div>
       </div>
     </button>
 
     <!-- Tab 2 Button -->
     <button type="button" id="tab-btn-agent" onclick="switchSetupTab('agent')"
-            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,0.03);border:2px solid rgba(255,255,255,0.08);color:#94A3B8;cursor:pointer;text-align:left;transition:all 0.2s;">
-      <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;color:#A78BFA;flex-shrink:0;">
+            style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:#F4F8F6;border:2px solid #DCE7E2;color:#425B53;cursor:pointer;text-align:left;transition:all 0.2s;">
+      <div style="width:36px;height:36px;border-radius:10px;background:#F4F8F6;display:flex;align-items:center;justify-content:center;color:#7C3AED;flex-shrink:0;">
         <svg style="width:20px;height:20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
         </svg>
       </div>
       <div>
-        <div style="font-size:13.5px;font-weight:700;color:#FFFFFF;">Metode 2: Sensor PHP (Konektor)</div>
-        <div style="font-size:11px;color:#94A3B8;margin-top:2px;">Cocok untuk Shared Hosting & Domain Asli</div>
+        <div style="font-size:13.5px;font-weight:700;color:#0C1A16;">Metode 2: Sensor PHP (Konektor)</div>
+        <div style="font-size:11px;color:#425B53;margin-top:2px;">Cocok untuk Shared Hosting & Domain Asli</div>
       </div>
     </button>
   </div>
@@ -81,10 +81,10 @@
   <!-- ════════════════════════════════════════════════════════════════════════ -->
   <!-- TAB PANE 1: WAF GATEWAY / DNS REVERSE PROXY                            -->
   <!-- ════════════════════════════════════════════════════════════════════════ -->
-  <div id="tab-content-gateway" class="card mb-6" style="border-color:rgba(255,255,255,0.12);background:#111114;">
-    <div class="card-header" style="border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:14px;margin-bottom:16px;">
+  <div id="tab-content-gateway" class="card mb-6" style="border-color:#DCE7E2;background:#F8FBFA;">
+    <div class="card-header" style="border-bottom:1px solid #DCE7E2;padding-bottom:14px;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:10px;">
-        <div style="width:32px;height:32px;border-radius:8px;background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.3);display:flex;align-items:center;justify-content:center;color:#06B6D4;">
+        <div style="width:32px;height:32px;border-radius:8px;background:rgba(4,120,87,0.15);border:1px solid rgba(4,120,87,0.3);display:flex;align-items:center;justify-content:center;color:#047857;">
           <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
@@ -98,23 +98,23 @@
     </div>
 
     <!-- Penjelasan Kapan Menggunakan -->
-    <div style="background:rgba(6,182,212,0.06);border:1px solid rgba(6,182,212,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
-      <div style="font-size:12px;font-weight:700;color:#38BDF8;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
+    <div style="background:rgba(4,120,87,0.06);border:1px solid rgba(4,120,87,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
+      <div style="font-size:12px;font-weight:700;color:#047857;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
         <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         Kapan Menggunakan Metode Ini?
       </div>
-      <div style="font-size:12px;color:#94A3B8;line-height:1.5;">
+      <div style="font-size:12px;color:#425B53;line-height:1.5;">
         Gunakan metode ini jika Anda ingin serangan <strong>langsung diblokir secara fisik (HTTP 403 Forbidden)</strong> sebelum sempat menyentuh database atau kode web Anda. Anda sama sekali tidak perlu mengedit atau meng-upload file ke dalam kodingan website asli.
       </div>
     </div>
 
     <!-- Gateway URL Box (Pengujian Lokal) -->
     <div style="margin-bottom:18px;">
-      <label style="display:block;font-size:11.5px;font-weight:600;color:#CBD5E1;margin-bottom:6px;">
+      <label style="display:block;font-size:11.5px;font-weight:600;color:#0C1A16;margin-bottom:6px;">
         1. URL Gateway Lokal (Untuk Pengujian & Sidang Skripsi di Laptop):
       </label>
       <div style="display:flex;gap:10px;align-items:center;">
-        <div style="flex:1;background:rgba(0,0,0,0.4);border:1px solid rgba(6,182,212,0.3);border-radius:10px;padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#38BDF8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="gateway-url-display">
+        <div style="flex:1;background:#F3F7F5;border:1px solid rgba(4,120,87,0.3);border-radius:10px;padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#047857;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="gateway-url-display">
           {{ request.host_url.rstrip('/') }}/gateway/{{ site.id }}/
         </div>
         <button class="btn btn-secondary" onclick="copyGatewayUrl()" id="btn-copy-gw" style="display:inline-flex;align-items:center;gap:6px;">
@@ -126,18 +126,18 @@
           <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
         </a>
       </div>
-      <div style="font-size:11px;color:#64748B;margin-top:5px;">
+      <div style="font-size:11px;color:#6C857D;margin-top:5px;">
         Arahkan penyerang / simulasi ke URL gateway di atas. Lalu lintas normal akan diteruskan transparan ke <code>{{ site.target_url }}</code>, sedangkan serangan akan langsung diblokir.
       </div>
     </div>
 
     <!-- Production DNS Instruction Accordion -->
-    <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px 16px;">
-      <div style="font-size:12.5px;font-weight:700;color:#F3F4F6;display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-        <svg style="width:16px;height:16px;color:#06B6D4;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/></svg>
+    <div style="background:#F4F8F6;border:1px solid #DCE7E2;border-radius:12px;padding:14px 16px;">
+      <div style="font-size:12.5px;font-weight:700;color:#0C1A16;display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <svg style="width:16px;height:16px;color:#047857;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/></svg>
         2. Untuk Website Publik / Online (DNS Routing VPS):
       </div>
-      <div style="font-size:12px;color:#94A3B8;line-height:1.6;">
+      <div style="font-size:12px;color:#425B53;line-height:1.6;">
         Jika NIDS di-deploy di VPS dengan IP Publik, Anda cukup mengarahkan <strong>A-Record DNS</strong> domain website target ke IP VPS NIDS. Seluruh pengunjung akan melewati filter NIDS secara otomatis tanpa perlu membuka port backend secara terbuka.
       </div>
     </div>
@@ -146,40 +146,40 @@
   <!-- ════════════════════════════════════════════════════════════════════════ -->
   <!-- TAB PANE 2: PHP AGENT SENSOR / KONEKTOR KODE                           -->
   <!-- ════════════════════════════════════════════════════════════════════════ -->
-  <div id="tab-content-agent" class="card mb-6" style="display:none;border-color:rgba(255,255,255,0.12);background:#111114;">
-    <div class="card-header" style="border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:14px;margin-bottom:16px;">
+  <div id="tab-content-agent" class="card mb-6" style="display:none;border-color:#DCE7E2;background:#F8FBFA;">
+    <div class="card-header" style="border-bottom:1px solid #DCE7E2;padding-bottom:14px;margin-bottom:16px;">
       <div style="display:flex;align-items:center;gap:10px;">
-        <div style="width:32px;height:32px;border-radius:8px;background:rgba(167,139,250,0.15);border:1px solid rgba(167,139,250,0.3);display:flex;align-items:center;justify-content:center;color:#A78BFA;">
+        <div style="width:32px;height:32px;border-radius:8px;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);display:flex;align-items:center;justify-content:center;color:#7C3AED;">
           <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
           </svg>
         </div>
         <div>
           <div class="card-title" style="margin:0;font-size:15px;">PHP Agent Sensor (Konektor Host-Based Monitoring)</div>
-          <div style="font-size:11px;color:#A78BFA;font-weight:600;">Metode Sensor Lokal – Tanpa Mengubah DNS / IP Domain</div>
+          <div style="font-size:11px;color:#7C3AED;font-weight:600;">Metode Sensor Lokal – Tanpa Mengubah DNS / IP Domain</div>
         </div>
       </div>
-      <span class="badge" style="background:rgba(167,139,250,0.15);color:#A78BFA;border:1px solid rgba(167,139,250,0.3);font-size:11px;">Mendukung PHP & Laravel</span>
+      <span class="badge" style="background:rgba(124,58,237,0.15);color:#7C3AED;border:1px solid rgba(124,58,237,0.3);font-size:11px;">Mendukung PHP & Laravel</span>
     </div>
 
     <!-- Penjelasan Kapan Menggunakan -->
-    <div style="background:rgba(167,139,250,0.06);border:1px solid rgba(167,139,250,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
-      <div style="font-size:12px;font-weight:700;color:#C4B5FD;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
+    <div style="background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
+      <div style="font-size:12px;font-weight:700;color:#7C3AED;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
         <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         Kapan Menggunakan Metode Ini?
       </div>
-      <div style="font-size:12px;color:#94A3B8;line-height:1.5;">
+      <div style="font-size:12px;color:#425B53;line-height:1.5;">
         Gunakan metode ini jika website Anda di-hosting di <strong>Shared Hosting (cPanel)</strong> dan Anda tidak ingin mengubah pengaturan DNS A-Record. Penyerang menembak langsung ke domain asli Anda, dan sensor PHP di server akan secara otomatis mengirimkan telemetri serangan ke NIDS.
       </div>
     </div>
 
     <!-- Langkah 1: Unduh File Agent -->
     <div style="margin-bottom:20px;">
-      <div style="font-size:12.5px;font-weight:700;color:#F3F4F6;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
-        <span style="width:20px;height:20px;border-radius:50%;background:#A78BFA;color:#0F172A;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;">1</span>
+      <div style="font-size:12.5px;font-weight:700;color:#0C1A16;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
+        <span style="width:20px;height:20px;border-radius:50%;background:#7C3AED;color:#0F172A;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;">1</span>
         Unduh File Sensor Otomatis
       </div>
-      <div style="font-size:12px;color:#94A3B8;margin-bottom:10px;">
+      <div style="font-size:12px;color:#425B53;margin-bottom:10px;">
         Klik tombol di bawah ini. File <code>nids_agent.php</code> akan di-generate otomatis dengan API Key dan Server URL website ini yang sudah terkonfigurasi.
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -187,7 +187,7 @@
           <svg style="width:15px;height:15px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
           <span>Unduh nids_agent.php</span>
         </a>
-        <div style="font-size:11.5px;color:#64748B;">
+        <div style="font-size:11.5px;color:#6C857D;">
           Simpan file ini ke dalam folder <code>public/</code> website Laravel Anda.
         </div>
       </div>
@@ -195,15 +195,15 @@
 
     <!-- Langkah 2: Sisipkan Kode Pemanggil dengan Prinsip Fail-Open -->
     <div style="margin-bottom:20px;">
-      <div style="font-size:12.5px;font-weight:700;color:#F3F4F6;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
-        <span style="width:20px;height:20px;border-radius:50%;background:#A78BFA;color:#0F172A;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;">2</span>
+      <div style="font-size:12.5px;font-weight:700;color:#0C1A16;margin-bottom:6px;display:flex;align-items:center;gap:8px;">
+        <span style="width:20px;height:20px;border-radius:50%;background:#7C3AED;color:#0F172A;font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;">2</span>
         Sisipkan 1 Baris Kode Aman (Prinsip Fail-Open)
       </div>
-      <div style="font-size:12px;color:#94A3B8;margin-bottom:8px;">
+      <div style="font-size:12px;color:#425B53;margin-bottom:8px;">
         Buka file <code>public/index.php</code> di website target Anda, lalu sisipkan blok kode di bawah ini pada baris paling atas setelah tag <code>&lt;?php</code>:
       </div>
       <div style="position:relative;">
-        <pre style="background:rgba(0,0,0,0.5);border:1px solid rgba(167,139,250,0.3);border-radius:10px;padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#C4B5FD;overflow-x:auto;margin:0;line-height:1.6;" id="php-code-snippet">// Sensor NIDS Monitor (Fail-Open: Website dijamin tidak akan pernah error)
+        <pre style="background:#F3F7F5;border:1px solid rgba(124,58,237,0.3);border-radius:10px;padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#7C3AED;overflow-x:auto;margin:0;line-height:1.6;" id="php-code-snippet">// Sensor Verix (Fail-Open: Website dijamin tidak akan pernah error)
 try {
     if (file_exists(__DIR__ . '/nids_agent.php')) {
         require_once __DIR__ . '/nids_agent.php';
@@ -221,10 +221,10 @@ try {
     </div>
 
     <!-- Informasi API Key -->
-    <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+    <div style="background:#F4F8F6;border:1px solid #DCE7E2;border-radius:10px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
       <div>
-        <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;font-weight:600;">API Key Kredensial Unik Website:</div>
-        <code style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#A78BFA;">{{ site.api_key }}</code>
+        <div style="font-size:11px;color:#425B53;text-transform:uppercase;font-weight:600;">API Key Kredensial Unik Website:</div>
+        <code style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#7C3AED;">{{ site.api_key }}</code>
       </div>
       <button class="btn btn-secondary btn-sm" onclick="copyApiKey('{{ site.api_key }}')" id="btn-copy-key" style="font-size:11px;display:inline-flex;align-items:center;gap:4px;">
         <svg style="width:12px;height:12px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
@@ -234,7 +234,7 @@ try {
   </div>
 
   <!-- Interactive Quick Test & Attack Simulation -->
-  <div class="card mb-6" style="border-color:rgba(255,255,255,0.12);background:#111114;">
+  <div class="card mb-6" style="border-color:#DCE7E2;background:#F8FBFA;">
     <div class="card-header">
       <div style="display:flex;align-items:center;gap:8px;">
         <svg style="width:16px;height:16px;color:#10B981;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -244,7 +244,7 @@ try {
       </div>
       <span class="badge" style="background:rgba(16,185,129,0.15);color:#10B981;border:1px solid rgba(16,185,129,0.3);font-size:11px;" id="status-live-badge">{{ site.status }}</span>
     </div>
-    <p style="font-size:12.5px;color:#94A3B8;margin-bottom:14px;">
+    <p style="font-size:12.5px;color:#425B53;margin-bottom:14px;">
       Uji responsivitas deteksi NIDS secara instan. Hasil simulasi akan langsung muncul pada Dashboard SOC:
     </p>
     <div style="display:flex;flex-wrap:wrap;gap:8px;">
@@ -252,8 +252,8 @@ try {
         <svg style="width:13px;height:13px;color:#10B981;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
         <span>Trafik Normal (Ping)</span>
       </button>
-      <button class="btn btn-secondary btn-sm" onclick="runSim('sqli')" id="btn-sim-sqli" style="border-color:rgba(167,139,250,0.5);display:inline-flex;align-items:center;gap:6px;">
-        <svg style="width:13px;height:13px;color:#A78BFA;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+      <button class="btn btn-secondary btn-sm" onclick="runSim('sqli')" id="btn-sim-sqli" style="border-color:rgba(124,58,237,0.5);display:inline-flex;align-items:center;gap:6px;">
+        <svg style="width:13px;height:13px;color:#7C3AED;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
         <span>Simulasi SQL Injection</span>
       </button>
       <button class="btn btn-secondary btn-sm" onclick="runSim('xss')" id="btn-sim-xss" style="border-color:rgba(249,115,22,0.5);display:inline-flex;align-items:center;gap:6px;">
@@ -294,25 +294,25 @@ function switchSetupTab(mode) {
 
   if (mode === 'gateway') {
     // Active Gateway
-    btnGw.style.background = 'rgba(255,255,255,0.05)';
-    btnGw.style.borderColor = 'rgba(255,255,255,0.35)';
-    btnGw.style.color = '#FAFAFA';
+    btnGw.style.background = '#ECFDF5';
+    btnGw.style.borderColor = '#047857';
+    btnGw.style.color = '#064E3B';
 
-    btnAg.style.background = '#111114';
-    btnAg.style.borderColor = 'rgba(255,255,255,0.08)';
-    btnAg.style.color = '#A1A1AA';
+    btnAg.style.background = '#FFFFFF';
+    btnAg.style.borderColor = '#DCE7E2';
+    btnAg.style.color = '#425B53';
 
     paneGw.style.display = 'block';
     paneAg.style.display = 'none';
   } else {
     // Active Agent
-    btnAg.style.background = 'rgba(255,255,255,0.05)';
-    btnAg.style.borderColor = 'rgba(255,255,255,0.35)';
-    btnAg.style.color = '#FAFAFA';
+    btnAg.style.background = '#ECFDF5';
+    btnAg.style.borderColor = '#047857';
+    btnAg.style.color = '#064E3B';
 
-    btnGw.style.background = '#111114';
-    btnGw.style.borderColor = 'rgba(255,255,255,0.08)';
-    btnGw.style.color = '#A1A1AA';
+    btnGw.style.background = '#FFFFFF';
+    btnGw.style.borderColor = '#DCE7E2';
+    btnGw.style.color = '#425B53';
 
     paneGw.style.display = 'none';
     paneAg.style.display = 'block';
@@ -376,7 +376,7 @@ async function runSim(type) {
       fb.style.background = 'rgba(16,185,129,0.1)';
       fb.style.border = '1px solid rgba(16,185,129,0.3)';
       fb.style.color = '#10B981';
-      fb.innerHTML = `<strong>SUKSES:</strong> ${data.message} <a href="{{ url_for('dashboard', website_id=site.id) }}" style="color:#06B6D4;text-decoration:underline;margin-left:8px;font-weight:700;">Lihat di Dashboard SOC →</a>`;
+      fb.innerHTML = `<strong>SUKSES:</strong> ${data.message} <a href="{{ url_for('dashboard', website_id=site.id) }}" style="color:#047857;text-decoration:underline;margin-left:8px;font-weight:700;">Lihat di Dashboard SOC →</a>`;
       const badge = document.getElementById('status-live-badge');
       if (badge) {
         badge.textContent = 'Terhubung';

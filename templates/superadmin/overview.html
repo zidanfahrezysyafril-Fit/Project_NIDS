@@ -1,10 +1,10 @@
 {% extends "base_app.html" %}
-{% block title %}Superadmin Overview – NIDS Monitor{% endblock %}
+{% block title %}Superadmin Overview – Verix{% endblock %}
 {% block page_title %}
 <div style="display:flex;align-items:center;gap:8px;">
-  <span style="font-weight:600;color:#FAFAFA;">Platform Overview</span>
+  <span style="font-weight:600;color:#0C1A16;">Platform Overview</span>
   <span style="color:#52525B;">/</span>
-  <span style="font-size:13px;color:#A1A1AA;font-weight:400;">Global Telemetry</span>
+  <span style="font-size:13px;color:#425B53;font-weight:400;">Global Telemetry</span>
 </div>
 {% endblock %}
 
@@ -14,8 +14,8 @@
   <!-- Header -->
   <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:20px;">
     <div>
-      <h2 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#FAFAFA;margin:0 0 3px;">Command Center</h2>
-      <p style="font-size:13px;color:#71717A;margin:0;">Pengawasan lintas tenant, kendali engine deteksi, dan tata kelola kuota.</p>
+      <h2 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#0C1A16;margin:0 0 3px;">Command Center</h2>
+      <p style="font-size:13px;color:#6C857D;margin:0;">Pengawasan lintas tenant, kendali engine deteksi, dan tata kelola kuota.</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <a href="{{ url_for('superadmin.users') }}" class="btn btn-secondary btn-sm">Kelola Pengguna</a>
@@ -28,7 +28,7 @@
   <div class="stats-grid">
     <div class="stat-card">
       <div class="stat-label">Total Pengguna</div>
-      <div class="stat-value" id="sa-kpi-users" style="color:#FAFAFA;">{{ stats.total_users }}</div>
+      <div class="stat-value" id="sa-kpi-users" style="color:#0C1A16;">{{ stats.total_users }}</div>
       <div class="stat-sub" id="sa-kpi-users-sub">{{ stats.analyst_users }} Analyst &bull; {{ stats.superadmin_users }} Superadmin &bull; {{ stats.suspended_users }} Suspend</div>
     </div>
     <div class="stat-card">
@@ -43,7 +43,7 @@
     </div>
     <div class="stat-card">
       <div class="stat-label">Panggilan AI Hari Ini</div>
-      <div class="stat-value" id="sa-kpi-ai" style="color:#FAFAFA;">{{ stats.ai_calls_today }}</div>
+      <div class="stat-value" id="sa-kpi-ai" style="color:#0C1A16;">{{ stats.ai_calls_today }}</div>
       <div class="stat-sub">Akumulasi pemakaian Server Key</div>
     </div>
   </div>
@@ -52,21 +52,21 @@
   <div class="card mb-6" style="padding:16px 20px;">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
       <div>
-        <div style="font-size:13.5px;font-weight:600;color:#FAFAFA;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="font-size:13.5px;font-weight:600;color:#0C1A16;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <span>Global Live Sniffer &amp; ML Engine</span>
           <span id="sa-sniffer-badge" class="badge {{ 'badge-success' if sniffer_running else 'badge-critical' }}">
             {{ 'RUNNING' if sniffer_running else 'STOPPED' }}
           </span>
-          <span class="badge" style="background:#18181C;border:1px solid var(--border);color:#A1A1AA;">
+          <span class="badge" style="background:#F8FBFA;border:1px solid var(--border);color:#425B53;">
             {{ ml_algorithm }} &bull; {{ 'Model .pkl Aktif' if xgb_loaded else 'Heuristik Fallback' }}
           </span>
         </div>
-        <div style="font-size:12px;color:#71717A;margin-top:3px;">
+        <div style="font-size:12px;color:#6C857D;margin-top:3px;">
           Kendali terpusat thread Live Packet Sniffer seluruh server.
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:12px;">
-        <div class="mono" style="color:#A1A1AA;" id="sa-sniffer-metrics">
+        <div class="mono" style="color:#425B53;" id="sa-sniffer-metrics">
           {{ sniffer_stats.packets_captured }} pkt / {{ sniffer_stats.flows_analyzed }} flow
         </div>
         <button id="sa-toggle-sniffer-btn" onclick="saToggleSniffer()" class="btn btn-secondary btn-sm">
@@ -84,7 +84,7 @@
           <span>Insiden Terbaru Lintas Tenant</span>
           <span class="badge badge-low">Live</span>
         </div>
-        <a href="{{ url_for('superadmin.websites') }}" style="font-size:12px;color:#A1A1AA;">Semua Website &rarr;</a>
+        <a href="{{ url_for('superadmin.websites') }}" style="font-size:12px;color:#425B53;">Semua Website &rarr;</a>
       </div>
       <div class="table-wrapper">
         <table>
@@ -102,22 +102,22 @@
               {% for a in recent_alerts %}
               <tr class="sa-alert-row" data-alert-id="{{ a.id }}">
                 <td>
-                  <a href="{{ url_for('superadmin.website_alerts', website_id=a.website_id) }}" style="color:#F4F4F5;font-weight:500;">
+                  <a href="{{ url_for('superadmin.website_alerts', website_id=a.website_id) }}" style="color:#0C1A16;font-weight:500;">
                     {{ a.website.name if a.website else ('#' ~ a.website_id) }}
                   </a>
-                  <div style="font-size:11px;color:#71717A;">{{ a.website.owner.email if a.website and a.website.owner else '-' }}</div>
+                  <div style="font-size:11px;color:#6C857D;">{{ a.website.owner.email if a.website and a.website.owner else '-' }}</div>
                 </td>
                 <td style="font-size:12.5px;">{{ a.attack_type }}</td>
-                <td><code class="mono" style="color:#A1A1AA;">{{ a.source_ip }}</code></td>
+                <td><code class="mono" style="color:#425B53;">{{ a.source_ip }}</code></td>
                 <td>
                   <span class="badge badge-{{ 'critical' if a.severity == 'Kritis' else 'high' if a.severity == 'Tinggi' else 'warning' }}">{{ a.severity }}</span>
                 </td>
-                <td class="mono" style="font-size:11.5px;color:#71717A;">{{ a.created_at|wib('%d/%m %H:%M') }}</td>
+                <td class="mono" style="font-size:11.5px;color:#6C857D;">{{ a.created_at|wib('%d/%m %H:%M') }}</td>
               </tr>
               {% endfor %}
             {% else %}
               <tr id="sa-no-alerts-row">
-                <td colspan="5" style="padding:28px;text-align:center;color:#71717A;font-size:12.5px;">Belum ada insiden tercatat.</td>
+                <td colspan="5" style="padding:28px;text-align:center;color:#6C857D;font-size:12.5px;">Belum ada insiden tercatat.</td>
               </tr>
             {% endif %}
           </tbody>
@@ -129,24 +129,24 @@
     <div class="card">
       <div class="card-header">
         <div class="card-title">Audit Log Terbaru</div>
-        <a href="{{ url_for('superadmin.system') }}" style="font-size:12px;color:#A1A1AA;">Lihat Lengkap &rarr;</a>
+        <a href="{{ url_for('superadmin.system') }}" style="font-size:12px;color:#425B53;">Lihat Lengkap &rarr;</a>
       </div>
       {% if recent_audits %}
       <div id="sa-recent-audits-list" style="display:flex;flex-direction:column;gap:8px;">
         {% for log in recent_audits %}
-        <div class="sa-audit-item" style="padding:10px 12px;border-radius:8px;background:#0D0D10;border:1px solid var(--border);">
+        <div class="sa-audit-item" style="padding:10px 12px;border-radius:8px;background:#F8FBFA;border:1px solid var(--border);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <span class="mono" style="font-size:11px;font-weight:600;color:#F59E0B;">{{ log.action }}</span>
-            <span class="mono" style="font-size:11px;color:#71717A;">{{ log.created_at|wib('%d/%m %H:%M') }}</span>
+            <span class="mono" style="font-size:11px;color:#6C857D;">{{ log.created_at|wib('%d/%m %H:%M') }}</span>
           </div>
-          <div style="font-size:12.5px;color:#E4E4E7;margin-top:4px;">{{ log.details }}</div>
-          <div style="font-size:11px;color:#71717A;margin-top:2px;">{{ log.actor_email or '-' }} &bull; {{ log.ip_address or '-' }}</div>
+          <div style="font-size:12.5px;color:#0C1A16;margin-top:4px;">{{ log.details }}</div>
+          <div style="font-size:11px;color:#6C857D;margin-top:2px;">{{ log.actor_email or '-' }} &bull; {{ log.ip_address or '-' }}</div>
         </div>
         {% endfor %}
       </div>
       <div id="sa-overview-audits-pg"></div>
       {% else %}
-      <div style="padding:28px;text-align:center;color:#71717A;font-size:12.5px;">Belum ada aktivitas audit tercatat.</div>
+      <div style="padding:28px;text-align:center;color:#6C857D;font-size:12.5px;">Belum ada aktivitas audit tercatat.</div>
       {% endif %}
     </div>
   </div>
@@ -233,13 +233,13 @@ window.addEventListener('sa:live-update', (ev) => {
       tr.style.background = 'rgba(245,158,11,0.06)';
       tr.innerHTML = `
         <td>
-          <a href="${saOverviewEsc(a.audit_url)}" style="color:#F4F4F5;font-weight:500;">${saOverviewEsc(a.website_name)}</a>
-          <div style="font-size:11px;color:#71717A;">${saOverviewEsc(a.owner_email)}</div>
+          <a href="${saOverviewEsc(a.audit_url)}" style="color:#0C1A16;font-weight:500;">${saOverviewEsc(a.website_name)}</a>
+          <div style="font-size:11px;color:#6C857D;">${saOverviewEsc(a.owner_email)}</div>
         </td>
         <td style="font-size:12.5px;">${saOverviewEsc(a.attack_type)}</td>
-        <td><code class="mono" style="color:#A1A1AA;">${saOverviewEsc(a.source_ip)}</code></td>
+        <td><code class="mono" style="color:#425B53;">${saOverviewEsc(a.source_ip)}</code></td>
         <td><span class="badge badge-${sevCls}">${saOverviewEsc(a.severity)}</span></td>
-        <td class="mono" style="font-size:11.5px;color:#71717A;">${saOverviewEsc(a.created_at_wib)}</td>
+        <td class="mono" style="font-size:11.5px;color:#6C857D;">${saOverviewEsc(a.created_at_wib)}</td>
       `;
       tbody.prepend(tr);
       setTimeout(() => { tr.style.background = ''; }, 3000);
