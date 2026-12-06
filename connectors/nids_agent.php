@@ -62,7 +62,7 @@ if (!defined('NIDS_API_KEY')) {
     $uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
     $uri_path = parse_url($uri, PHP_URL_PATH) ?: $uri;
 
-    // Abaikan aset statis (CSS, JS, gambar, font — termasuk yang memiliki query ?v=...)
+    // Abaikan aset statis (CSS, JS, gambar, font - termasuk yang memiliki query ?v=...)
     if (preg_match('/\.(css|js|jpg|jpeg|png|gif|ico|svg|woff|woff2|ttf|eot)$/i', $uri_path)) {
         return;
     }
@@ -93,7 +93,7 @@ if (!defined('NIDS_API_KEY')) {
 
     $endpoint = $server_url . '/api/ingest';
 
-    // Kirim secara non-blocking via curl jika tersedia (timeout 500ms agar aplikasi web tidak lambat)
+    // Kirim via curl jika tersedia (timeout 2000ms agar kompatibel dengan hosting cloud/Vercel)
     if (function_exists('curl_init')) {
         $ch = curl_init($endpoint);
         curl_setopt($ch, CURLOPT_POST, true);
@@ -103,8 +103,8 @@ if (!defined('NIDS_API_KEY')) {
             'X-NIDS-KEY: ' . $api_key,
         ]);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 500);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, 300);
+        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 2000);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, 1200);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         @curl_exec($ch);
@@ -116,7 +116,7 @@ if (!defined('NIDS_API_KEY')) {
                 'header'  => "Content-Type: application/json\r\n" .
                              "X-NIDS-KEY: " . $api_key . "\r\n",
                 'content' => $payload,
-                'timeout' => 0.5,
+                'timeout' => 2.0,
                 'ignore_errors' => true,
             ]
         ];

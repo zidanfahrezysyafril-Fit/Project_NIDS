@@ -104,6 +104,10 @@
               /gateway/{{ site.id }}/
             </a>
           </div>
+          {% elif site.protection_mode == 'worker' %}
+          <div style="font-size:11.5px;color:#047857;margin-bottom:20px;padding:10px 12px;background:#ECFDF5;border:1px dashed #A7F3D0;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span><strong>Mode Aktif:</strong> Cloudflare Worker Edge WAF (Domain Asli)</span>
+          </div>
           {% elif site.protection_mode == 'agent' %}
           <div style="font-size:11.5px;color:#6D28D9;margin-bottom:20px;padding:10px 12px;background:#F5F3FF;border:1px dashed #DDD6FE;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <span><strong>Mode Aktif:</strong> PHP Security Agent (Host-Based Sensor)</span>

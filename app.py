@@ -854,11 +854,47 @@ def edit_website(website_id):
     return render_template('websites/edit.html', site=site)
 
 
+def _render_cloudflare_worker_script(site, host_url, mode='block'):
+    """Render script Cloudflare Worker dengan API Key, endpoint Verix, dan mode blokir/monitor."""
+    template_path = os.path.join(app.root_path, 'connectors', 'cloudflare_worker.js')
+    with open(template_path, 'r', encoding='utf-8') as f:
+        content = f.read()
+    clean_mode = 'monitor' if str(mode).strip().lower() == 'monitor' else 'block'
+    endpoint = f"{host_url.rstrip('/')}/api/ingest"
+    content = content.replace('__VERIX_ENDPOINT__', endpoint)
+    content = content.replace('__VERIX_API_KEY__', site.api_key)
+    content = content.replace('__VERIX_MODE__', clean_mode)
+    return content
+
+
 @app.route('/websites/<int:website_id>/setup')
 @login_required
 def website_setup(website_id):
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
-    return render_template('websites/setup.html', site=site)
+    host_url = request.host_url.rstrip('/')
+    worker_script_block = _render_cloudflare_worker_script(site, host_url, mode='block')
+    worker_script_monitor = _render_cloudflare_worker_script(site, host_url, mode='monitor')
+    parsed_target = urllib.parse.urlparse(site.target_url or '')
+    target_host = parsed_target.hostname or 'domain-anda.com'
+    return render_template(
+        'websites/setup.html',
+        site=site,
+        worker_script_block=worker_script_block,
+        worker_script_monitor=worker_script_monitor,
+        target_host=target_host,
+    )
+
+
+@app.route('/websites/<int:website_id>/download-worker')
+@login_required
+def download_cloudflare_worker(website_id):
+    """Unduh file verix-cloudflare-worker.js yang sudah siap paste/deploy ke Cloudflare Workers."""
+    site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
+    mode = (request.args.get('mode') or 'block').strip().lower()
+    content = _render_cloudflare_worker_script(site, request.host_url.rstrip('/'), mode=mode)
+    resp = Response(content, mimetype='application/javascript')
+    resp.headers['Content-Disposition'] = f'attachment; filename=verix-worker-site-{site.id}.js'
+    return resp
 
 
 @app.route('/websites/<int:website_id>/setup/confirm', methods=['POST'])
@@ -869,12 +905,21 @@ def confirm_protection_mode(website_id):
     mode = (request.form.get('protection_mode') or '').strip().lower()
     lang = session.get('lang', 'id')
 
-    if mode not in ('gateway', 'agent', 'unconfigured'):
+    if mode not in ('worker', 'gateway', 'agent', 'unconfigured'):
         flash('Metode proteksi tidak valid.' if lang != 'en' else 'Invalid protection mode.', 'danger')
         return redirect(url_for('website_setup', website_id=site.id))
 
     site.protection_mode = mode
-    if mode == 'gateway':
+    if mode == 'worker':
+        if site.status == 'Menunggu Konektor':
+            site.status = 'Terhubung'
+        flash(
+            f'Metode Proteksi Cloudflare Worker berhasil dikonfirmasi untuk {site.name}! Pastikan script Worker dan Route sudah aktif di Cloudflare Dashboard.'
+            if lang != 'en'
+            else f'Cloudflare Worker Edge Protection confirmed for {site.name}! Ensure your Worker script and Route are active in Cloudflare Dashboard.',
+            'success',
+        )
+    elif mode == 'gateway':
         if site.status == 'Menunggu Konektor':
             site.status = 'Terhubung'
         flash(
@@ -1171,6 +1216,10 @@ def api_ingest():
     status_code = int(data.get('status_code') or request.form.get('status_code') or 200)
     response_size = int(data.get('response_size') or data.get('bytes_sent') or 0)
     response_time_ms = float(data.get('response_time_ms') or 0.0)
+    action_mode = (data.get('action_mode') or 'monitor').strip().lower()
+    connector_source = (data.get('connector_source') or '').strip().lower()
+    is_block_mode = (action_mode == 'block')
+    src_prefix = 'CF Edge ' if connector_source == 'cloudflare_worker' else ''
 
     # Ingest ke Live Traffic Sniffer & Flow Aggregator
     pkg_len = max(len(uri) + len(post_body) + 64, 64)
@@ -1320,19 +1369,21 @@ def api_ingest():
                 website_id=site.id,
                 attack_type='DDoS',
                 severity='Kritis',
-                status='Terdeteksi',
+                status='Diblokir' if is_block_mode else 'Terdeteksi',
                 source_ip=ip,
                 target_endpoint=uri[:250],
                 payload_sample=f"Lonjakan trafik: {ddos_rate} request dalam {site.ddos_window_sec} detik (RPS: {current_rps:.1f})",
                 pattern_detected=f"HTTP Flood Rate Limit Exceeded ({ddos_rate} reqs)",
                 confidence_score=ddos_conf,
-                detector_source='Layer 1 – Rate Limiter + CICIDS Flow',
+                detector_source=f'{src_prefix}Layer 1 - Rate Limiter + CICIDS Flow',
                 notes=f'Lonjakan request per IP melebihi ambang batas aman. Flow model: {flow_label} ({flow_conf:.0f}%).'
             )
             db.session.add(alert_obj)
             db.session.flush()
             site.status = 'Serangan Aktif'
             site.total_alerts_count = (site.total_alerts_count or 0) + 1
+        else:
+            norm_type = 'DDoS'
 
     elif is_web_attack:
         norm_type = 'XSS' if 'XSS' in attack_type else ('SQL Injection' if 'SQL' in attack_type else attack_type)
@@ -1340,13 +1391,13 @@ def api_ingest():
             website_id=site.id,
             attack_type=norm_type,
             severity='Kritis' if 'SQL' in norm_type else 'Peringatan',
-            status='Terdeteksi',
+            status='Diblokir' if is_block_mode else 'Terdeteksi',
             source_ip=ip,
             target_endpoint=uri[:250],
             payload_sample=payload_sample[:250],
             pattern_detected=pattern_desc[:200],
             confidence_score=conf_score,
-            detector_source='Layer 2 – Regex + Text ML',
+            detector_source=f'{src_prefix}Layer 2 - Regex + Text ML',
             notes=f'Terdeteksi upaya eksploitasi {norm_type} pada endpoint {uri}. Flow model: {flow_label} ({flow_conf:.0f}%).'
         )
         db.session.add(alert_obj)
@@ -1355,7 +1406,7 @@ def api_ingest():
         site.total_alerts_count = (site.total_alerts_count or 0) + 1
 
     elif is_flow_attack:
-        # Layer 3 saja yang mendeteksi — model CICIDS2017
+        # Layer 3 saja yang mendeteksi - model CICIDS2017
         if 'DDoS' in flow_label or 'DoS' in flow_label or 'Bot' in flow_label:
             norm_type = 'DDoS'
             severity = 'Kritis'
@@ -1382,19 +1433,22 @@ def api_ingest():
             website_id=site.id,
             attack_type=norm_type,
             severity=severity,
-            status='Terdeteksi',
+            status='Diblokir' if is_block_mode else 'Terdeteksi',
             source_ip=ip,
             target_endpoint=uri[:250],
             payload_sample=f"Flow anomaly dari {ip} | RPS: {current_rps:.1f} | Method: {method}",
             pattern_detected=f"CICIDS2017 Model: {flow_label} (confidence: {flow_conf:.1f}%)",
             confidence_score=flow_conf,
-            detector_source='Layer 3 – CICIDS2017 XGBoost/RF',
+            detector_source=f'{src_prefix}Layer 3 - CICIDS2017 XGBoost/RF',
             notes=f'Terdeteksi oleh model ML terlatih CICIDS2017. Label: {flow_label}.'
         )
         db.session.add(alert_obj)
         db.session.flush()
         site.status = 'Serangan Aktif'
         site.total_alerts_count = (site.total_alerts_count or 0) + 1
+
+    is_any_attack = (is_ddos or is_web_attack or is_flow_attack)
+    effective_status = (429 if is_ddos else 403) if (is_any_attack and is_block_mode) else status_code
 
     # Simpan log entry
     log_entry = LogEntry(
@@ -1403,10 +1457,10 @@ def api_ingest():
         ip_address=ip,
         http_method=method,
         request_uri=uri,
-        status_code=status_code,
+        status_code=effective_status,
         user_agent=user_agent[:250],
-        is_suspicious=(is_ddos or is_web_attack or is_flow_attack),
-        attack_label=norm_type if (is_ddos or is_web_attack or is_flow_attack) else 'BENIGN',
+        is_suspicious=is_any_attack,
+        attack_label=norm_type if is_any_attack else 'BENIGN',
         confidence=(conf_score if is_web_attack else (ddos_conf if is_ddos else (flow_conf if is_flow_attack else 0.0)))
     )
     db.session.add(log_entry)
@@ -1416,7 +1470,7 @@ def api_ingest():
         website_id=site.id,
         timestamp=now,
         request_count=1,
-        suspicious_count=(1 if (is_ddos or is_web_attack or is_flow_attack) else 0),
+        suspicious_count=(1 if is_any_attack else 0),
         unique_ips=1,
         current_rps=current_rps
     )
@@ -1432,10 +1486,12 @@ def api_ingest():
         except Exception:
             pass
 
-    verdict = norm_type if (is_ddos or is_web_attack or is_flow_attack) else 'BENIGN'
+    verdict = norm_type if is_any_attack else 'BENIGN'
     return jsonify({
         'status': 'ok',
         'verdict': verdict,
+        'blocked': bool(is_any_attack and is_block_mode),
+        'block_status': (429 if is_ddos else 403) if is_any_attack else 200,
         'layers': {
             'ddos_rate_limiter': is_ddos,
             'web_attack_ml': is_web_attack,

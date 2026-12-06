@@ -76,7 +76,7 @@ class Website(db.Model):
     api_key = db.Column(db.String(64), unique=True, nullable=False, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
-    # Status & Mode Proteksi ('unconfigured' = gateway terkunci, 'gateway' = WAF aktif, 'agent' = PHP Agent)
+    # Status & Mode Proteksi ('unconfigured' = terkunci, 'worker' = Cloudflare Worker, 'gateway' = WAF Gateway, 'agent' = PHP Agent)
     status = db.Column(db.String(30), default='Menunggu Konektor') # Menunggu Konektor, Terhubung, Peringatan, Serangan Aktif
     protection_mode = db.Column(db.String(30), default='unconfigured', nullable=False)
     is_suspended = db.Column(db.Boolean, default=False, nullable=False)
@@ -108,7 +108,7 @@ class Website(db.Model):
 
     @property
     def is_protection_configured(self):
-        return (self.protection_mode or 'unconfigured') in ('gateway', 'agent')
+        return (self.protection_mode or 'unconfigured') in ('worker', 'gateway', 'agent')
 
     @property
     def is_gateway_unlocked(self):
