@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% block title %}Deteksi & Mitigasi DDoS – {{ site.name }}{% endblock %}
+{% block title %}Deteksi & Mitigasi DDoS - {{ site.name }}{% endblock %}
 
 {% block page_title %}
 <div style="display:flex;align-items:center;gap:10px;">
@@ -163,7 +163,7 @@
       Opsi 2: Uji Nyata dari Kali Linux / Terminal (Wajib Konkurensi / Multi-Request)
     </div>
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.6;">
-      <strong>Penyebab Pengujian Sekuensial Gagal:</strong> Web server backend lokal (PHP) memproses 1 request dalam ~0.5–1.0 detik. Jika Anda menjalankan <code>curl</code> berurutan satu demi satu, hanya ~10–15 request yang selesai dalam jendela 10 detik, sehingga ambang batas tidak pernah terlampaui. <em>Gunakan perintah konkurensi di bawah agar request dikirim serentak</em>:
+      <strong>Penyebab Pengujian Sekuensial Gagal:</strong> Web server backend lokal (PHP) memproses 1 request dalam ~0.5-1.0 detik. Jika Anda menjalankan <code>curl</code> berurutan satu demi satu, hanya ~10-15 request yang selesai dalam jendela 10 detik, sehingga ambang batas tidak pernah terlampaui. <em>Gunakan perintah konkurensi di bawah agar request dikirim serentak</em>:
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:14px;">
@@ -227,7 +227,7 @@
         <div>
           <label class="form-label" style="font-size:12px;font-weight:600;display:block;margin-bottom:6px;">Jendela Waktu Sliding (Detik)</label>
           <input type="number" id="input_ddos_win" name="ddos_window_sec" class="form-control" value="{{ site.ddos_window_sec or 10 }}" min="1" max="300" required style="width:100%;padding:9px 12px;background:#F3F7F5;border:1px solid var(--border);border-radius:8px;color:#0C1A16;font-family:'JetBrains Mono',monospace;">
-          <div style="font-size:11px;color:var(--text-dim);margin-top:4px;">Rekomendasi 10–15 detik</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-top:4px;">Rekomendasi 10-15 detik</div>
         </div>
       </div>
 
@@ -600,7 +600,7 @@ async function pollDdosAlerts() {
               ${escHtml(rawStatus)}
             </span>
           </td>
-          <td class="mono" style="color:#047857;font-weight:600;">${escHtml(a.source_ip || '–')}</td>
+          <td class="mono" style="color:#047857;font-weight:600;">${escHtml(a.source_ip || '-')}</td>
           <td style="min-width:280px;max-width:550px;font-size:12px;color:#0C1A16;word-break:break-word;line-height:1.45;vertical-align:top;">
             ${(a.target_endpoint && a.target_endpoint !== '/' && a.target_endpoint !== '') ? `
               <div style="font-family:'JetBrains Mono',monospace;color:#047857;font-weight:600;font-size:12px;word-break:break-all;margin-bottom:3px;">

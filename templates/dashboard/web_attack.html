@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% block title %}Serangan Web (SQLi & XSS) – {{ site.name }}{% endblock %}
+{% block title %}Serangan Web (SQLi & XSS) - {{ site.name }}{% endblock %}
 {% block page_title %}
 <div style="display:flex;align-items:center;gap:10px;">
   <div style="width:28px;height:28px;border-radius:8px;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);display:flex;align-items:center;justify-content:center;color:#7C3AED;">
@@ -170,7 +170,7 @@
             <td class="mono">{{ a.source_ip }}</td>
             <td style="min-width:280px;max-width:550px;font-size:12.5px;line-height:1.45;word-break:break-word;vertical-align:top;">
               <div style="font-family:'JetBrains Mono',monospace;color:#c084fc;font-weight:600;font-size:12px;word-break:break-all;line-height:1.4;" title="{{ a.target_endpoint|unquote }}">
-                {{ a.target_endpoint|unquote if a.target_endpoint and a.target_endpoint not in ('/', '') else (a.detail or '–') }}
+                {{ a.target_endpoint|unquote if a.target_endpoint and a.target_endpoint not in ('/', '') else (a.detail or '-') }}
               </div>
               <div style="font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.4;word-break:break-word;">
                 {% if a.payload_sample and a.payload_sample not in ["'", "--", ""] %}
@@ -264,7 +264,7 @@ async function testPayloadNow() {
       box.style.borderColor = 'rgba(0,230,118,0.5)';
       box.style.background = 'rgba(0,230,118,0.08)';
       resIcon.innerHTML = ICON_SAFE;
-      resTitle.textContent = 'STATUS: NORMAL (BENIGN) – AMAN';
+      resTitle.textContent = 'STATUS: NORMAL (BENIGN) - AMAN';
       resTitle.style.color = '#00e676';
       resConf.textContent = `Confidence: ${d.confidence}%`;
       resConf.style.color = '#00e676';

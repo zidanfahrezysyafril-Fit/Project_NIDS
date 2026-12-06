@@ -1,5 +1,5 @@
 {% extends "base_app.html" %}
-{% block title %}Dataset &amp; Latih AI — Superadmin{% endblock %}
+{% block title %}Dataset &amp; Latih AI - Superadmin{% endblock %}
 {% block page_title %}Manajemen Dataset &amp; Pelatihan AI (Superadmin){% endblock %}
 
 {% block content %}
@@ -37,13 +37,13 @@
         <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji</div>
           <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
-            {{ '%.2f%%'|format(web_info.metrics.accuracy * 100) if web_info.metrics.get('accuracy') is not none else '–' }}
+            {{ '%.2f%%'|format(web_info.metrics.accuracy * 100) if web_info.metrics.get('accuracy') is not none else '-' }}
           </div>
         </div>
         <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:11px;color:var(--text-dim);">F1-Weighted</div>
           <div class="mono" style="font-size:18px;font-weight:700;color:#0C1A16;margin-top:2px;">
-            {{ '%.2f%%'|format(web_info.metrics.f1_weighted * 100) if web_info.metrics.get('f1_weighted') is not none else '–' }}
+            {{ '%.2f%%'|format(web_info.metrics.f1_weighted * 100) if web_info.metrics.get('f1_weighted') is not none else '-' }}
           </div>
         </div>
       </div>
@@ -94,13 +94,13 @@
         <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji</div>
           <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
-            {{ '%.2f%%'|format(flow_info.metrics.accuracy * 100) if flow_info.metrics.get('accuracy') is not none else '–' }}
+            {{ '%.2f%%'|format(flow_info.metrics.accuracy * 100) if flow_info.metrics.get('accuracy') is not none else '-' }}
           </div>
         </div>
         <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:11px;color:var(--text-dim);">F1-Weighted</div>
           <div class="mono" style="font-size:18px;font-weight:700;color:#0C1A16;margin-top:2px;">
-            {{ '%.2f%%'|format(flow_info.metrics.f1_weighted * 100) if flow_info.metrics.get('f1_weighted') is not none else '–' }}
+            {{ '%.2f%%'|format(flow_info.metrics.f1_weighted * 100) if flow_info.metrics.get('f1_weighted') is not none else '-' }}
           </div>
         </div>
       </div>
@@ -153,13 +153,13 @@
       <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
         <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji (rata-rata)</div>
         <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
-          {{ '%.2f%%'|format(tabular_info.metrics.accuracy * 100) if tabular_info.metrics.get('accuracy') is not none else '–' }}
+          {{ '%.2f%%'|format(tabular_info.metrics.accuracy * 100) if tabular_info.metrics.get('accuracy') is not none else '-' }}
         </div>
       </div>
       <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
         <div style="font-size:11px;color:var(--text-dim);">F1-Weighted (rata-rata)</div>
         <div class="mono" style="font-size:18px;font-weight:700;color:#0C1A16;margin-top:2px;">
-          {{ '%.2f%%'|format(tabular_info.metrics.f1_weighted * 100) if tabular_info.metrics.get('f1_weighted') is not none else '–' }}
+          {{ '%.2f%%'|format(tabular_info.metrics.f1_weighted * 100) if tabular_info.metrics.get('f1_weighted') is not none else '-' }}
         </div>
       </div>
     </div>
@@ -247,7 +247,7 @@
       <!-- Pengaturan Manual Disembunyikan di Opsi Lanjutan -->
       <details style="background:#F8FBFA;border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
         <summary style="cursor:pointer;font-size:12px;color:var(--text-dim);user-select:none;">
-          Opsi Lanjutan: Ubah Pemetaan Kolom Secara Manual (Opsional — sudah diatur otomatis)
+          Opsi Lanjutan: Ubah Pemetaan Kolom Secara Manual (Opsional - sudah diatur otomatis)
         </summary>
         <div class="grid-3" style="gap:14px;margin-top:12px;">
           <div>
@@ -405,12 +405,12 @@
                 </span>
               </td>
               <td class="mono" style="font-size:12px;">
-                {{ '%.2f%%'|format(rl.acc_before * 100) if rl.acc_before is not none else '–' }}
+                {{ '%.2f%%'|format(rl.acc_before * 100) if rl.acc_before is not none else '-' }}
                 &rarr;
-                <strong style="color:#10B981;">{{ '%.2f%%'|format(rl.acc_after * 100) if rl.acc_after is not none else '–' }}</strong>
+                <strong style="color:#10B981;">{{ '%.2f%%'|format(rl.acc_after * 100) if rl.acc_after is not none else '-' }}</strong>
               </td>
               <td class="mono" style="font-size:12px;">
-                {{ '%.2f%%'|format(rl.f1_after * 100) if rl.f1_after is not none else '–' }}
+                {{ '%.2f%%'|format(rl.f1_after * 100) if rl.f1_after is not none else '-' }}
               </td>
               <td style="font-size:12px;color:var(--text-muted);max-width:360px;">
                 {{ rl.message }}

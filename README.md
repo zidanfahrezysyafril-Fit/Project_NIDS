@@ -17,8 +17,8 @@
 - **Gateway Layer 2 (TF-IDF XGBoost Payload Classifier):** Inspeksi URL, query string, dan request body untuk memblokir **SQL Injection**, **XSS**, serta **LDAP & XPath Injection** dengan **HTTP 403**.
 - **Network Flow NIDS (CIC-IDS2017 XGBoost + Live Sniffer):** Klasifikasi flow jaringan 14 fitur untuk mendeteksi **DDoS**, **DoS Slowloris / Hulk**, **PortScan**, dan **Brute Force**.
 - **2 Mode Integrasi Fleksibel:**
-  - **Reverse Proxy WAF Gateway** (`/gateway/<website_id>/`) — tanpa ubah kode aplikasi target.
-  - **PHP Security Agent** (`connectors/nids_agent.php`) — cukup 1 baris `require_once` dengan inspeksi langsung.
+  - **Reverse Proxy WAF Gateway** (`/gateway/<website_id>/`) - tanpa ubah kode aplikasi target.
+  - **PHP Security Agent** (`connectors/nids_agent.php`) - cukup 1 baris `require_once` dengan inspeksi langsung.
 
 ### 2. Kode Warna Serangan Siber Standar
 | Jenis Serangan | Kode Warna | Lapisan Deteksi |
@@ -35,7 +35,7 @@
 ### 3. Keamanan Autentikasi & Aplikasi
 - **Google OAuth 2.0** (*Masuk / Daftar dengan Google*) dengan validasi CSRF `state` dan `email_verified`.
 - **Google reCAPTCHA v2** pada halaman Login, Registrasi, dan Kontak.
-- **Kebijakan Password Kuat:** Minimal 8 karakter wajib kombinasi huruf besar (`A–Z`), huruf kecil (`a–z`), angka (`0–9`), dan simbol (`!@#$%...`).
+- **Kebijakan Password Kuat:** Minimal 8 karakter wajib kombinasi huruf besar (`A-Z`), huruf kecil (`a-z`), angka (`0-9`), dan simbol (`!@#$%...`).
 - **Isolasi Portal & Multi-Tenant RBAC:** Portal login pengguna biasa (`/login`) terpisah penuh dari portal Superadmin (`/superadmin/login`), dengan verifikasi kepemilikan ketat pada setiap endpoint API.
 - **Proteksi Anti-SSRF (*Defense-in-Depth*):** Memblokir pendaftaran maupun proxy ke IP lokal/privat/loopback/metadata cloud (`127.0.0.1`, `169.254.169.254`, `10.x`, `192.168.x`, `::1`, DNS rebinding, dan self-proxy loop).
 

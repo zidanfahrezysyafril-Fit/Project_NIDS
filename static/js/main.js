@@ -1,5 +1,5 @@
 /**
- * NIDS Monitor – main.js
+ * NIDS Monitor - main.js
  * Global scripts: flash dismiss, responsive sidebar, shared 5-item slide pagination
  */
 
@@ -111,7 +111,7 @@ window.paginateList = function(containerId, itemSelector, paginationId, pageSize
   };
 
   let html = `<div class="nids-pagination">`;
-  html += `<span class="pg-info">Menampilkan <strong>${startNum}&ndash;${endNum}</strong> dari <strong>${total}</strong> ${itemLabel}</span>`;
+  html += `<span class="pg-info">Menampilkan <strong>${startNum}-${endNum}</strong> dari <strong>${total}</strong> ${itemLabel}</span>`;
   html += `<div class="pg-controls">`;
   html += `<button type="button" class="pg-btn" ${currentPage <= 1 ? 'disabled' : ''} onclick="goSlidePage('${containerId}', ${currentPage - 1})" aria-label="Slide sebelumnya">&lsaquo; Prev</button>`;
 
