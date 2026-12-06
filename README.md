@@ -1,4 +1,4 @@
-# Verix — Multi-Tier XGBoost NIDS & Web Application Firewall
+# Verix - Multi-Tier XGBoost NIDS & Web Application Firewall
 
  Website: [https://verix.my.id](https://verix.my.id)
 
