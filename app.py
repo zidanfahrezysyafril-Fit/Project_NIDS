@@ -1560,6 +1560,20 @@ def proxy_gateway(website_id, subpath):
             payload=None
         ), 403
 
+    # Mode Full Custom Domain via Cloudflare Tunnel + Nginx (tanpa prefix /gateway/<id>/)
+    # Nginx mengirim header X-Verix-Custom-Domain yang cocok persis dengan Host domain target.
+    raw_custom_domain = (request.headers.get('X-Verix-Custom-Domain') or '').strip().lower()
+    req_host_only = (request.host or '').split(':')[0].strip().lower()
+    custom_domain = ''
+    if (
+        raw_custom_domain
+        and raw_custom_domain == req_host_only
+        and raw_custom_domain not in ('verix.my.id', 'www.verix.my.id', 'localhost', '127.0.0.1')
+        and re.match(r'^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$', raw_custom_domain)
+    ):
+        custom_domain = raw_custom_domain
+    public_origin = f"{request.scheme}://{custom_domain}" if custom_domain else ''
+
     origin_base = (site.target_url or 'http://127.0.0.1:8000').rstrip('/')
 
     # Runtime Anti-SSRF Check (cegah DNS rebinding & akses target internal/metadata via Gateway)
@@ -1641,7 +1655,7 @@ def proxy_gateway(website_id, subpath):
                     payload_sample=f"Gateway HTTP Flood: {ddos_rate} reqs dalam {site.ddos_window_sec}s (RPS: {current_rps:.1f})",
                     pattern_detected=f"HTTP Flood Rate Limit Exceeded ({ddos_rate} reqs)",
                     confidence_score=ddos_conf,
-                    detector_source='Gateway L1 – Rate Limiter',
+                    detector_source='Gateway L1 - Rate Limiter',
                     notes='Request diblokir secara otomatis oleh NIDS Gateway sebelum mencapai backend.'
                 )
                 db.session.add(alert_obj)
@@ -1671,7 +1685,7 @@ def proxy_gateway(website_id, subpath):
                 payload_sample=payload_sample[:250],
                 pattern_detected=pattern_desc[:200],
                 confidence_score=conf_score,
-                detector_source='Gateway L2 – Web Attack WAF',
+                detector_source='Gateway L2 - Web Attack WAF',
                 notes=f'Upaya serangan {norm_type} berhasil diblokir oleh NIDS Gateway.'
             )
             db.session.add(alert_obj)
@@ -1703,7 +1717,10 @@ def proxy_gateway(website_id, subpath):
     # ── Forwarding Request ke Origin Server (Clean Traffic) ──────────────────
     # Hapus Accept-Encoding browser (br/zstd) dan minta 'identity' agar respons HTML/asset
     # tidak rusak menjadi karakter biner terkompresi (Brotli/Zstd) saat diteruskan & di-rewrite.
-    skip_req_headers = HOP_BY_HOP_HEADERS | {'host', 'accept-encoding', 'content-length'}
+    skip_req_headers = HOP_BY_HOP_HEADERS | {
+        'host', 'accept-encoding', 'content-length',
+        'x-verix-custom-domain', 'x-forwarded-host'
+    }
     forward_headers = {k: v for k, v in request.headers if k.lower() not in skip_req_headers}
     forward_headers['Accept-Encoding'] = 'identity'
     forward_headers['X-Forwarded-For'] = client_ip
@@ -1763,38 +1780,49 @@ def proxy_gateway(website_id, subpath):
         if not raw_set_cookies and 'Set-Cookie' in backend_resp.headers:
             raw_set_cookies = [backend_resp.headers['Set-Cookie']]
 
-        # Handle Location header on redirects to keep visitor in gateway
+        # Handle Location header on redirects to keep visitor in gateway or custom domain
         new_resp_headers = []
         for k, v in resp_headers:
             if k.lower() == 'location':
-                if v.startswith(origin_base):
-                    v = v.replace(origin_base, f"/gateway/{website_id}", 1)
-                elif v.startswith(backend_origin):
-                    v = v.replace(backend_origin, f"/gateway/{website_id}", 1)
-                elif v.startswith('/') and not v.startswith(f"/gateway/{website_id}"):
-                    v = f"/gateway/{website_id}{v}"
+                if custom_domain:
+                    if v.startswith(origin_base):
+                        v = v.replace(origin_base, public_origin, 1)
+                    elif v.startswith(backend_origin):
+                        v = v.replace(backend_origin, public_origin, 1)
+                else:
+                    if v.startswith(origin_base):
+                        v = v.replace(origin_base, f"/gateway/{website_id}", 1)
+                    elif v.startswith(backend_origin):
+                        v = v.replace(backend_origin, f"/gateway/{website_id}", 1)
+                    elif v.startswith('/') and not v.startswith(f"/gateway/{website_id}"):
+                        v = f"/gateway/{website_id}{v}"
             new_resp_headers.append((k, v))
 
         for sc in raw_set_cookies:
+            # Hapus atribut Domain origin (mis. .vercel.app) agar cookie session/CSRF menempel di domain aktif
+            sc = re.sub(r';\s*Domain=[^;]+', '', sc, flags=re.IGNORECASE)
             if request.scheme == 'http':
                 sc = re.sub(r';\s*Secure\b', '', sc, flags=re.IGNORECASE)
             new_resp_headers.append(('Set-Cookie', sc))
 
         content_type = backend_resp.headers.get('content-type', '').lower()
         if 'text/html' in content_type:
-            # HTML Link Rewriting: Pastikan link internal, asset, dan form action tetap di route gateway
             raw_html = backend_resp.content.decode('utf-8', errors='ignore')
-            # Ganti URL origin absolut ke path gateway
-            rewritten_html = raw_html.replace(origin_base, f"/gateway/{website_id}")
-            if backend_origin != origin_base:
-                rewritten_html = rewritten_html.replace(backend_origin, f"/gateway/{website_id}")
-            
-            # Ganti path root-relative pada atribut HTML umum ke /gateway/{website_id}/
-            rewritten_html = re.sub(
-                r'(href|action|src)=(["\'])/(?!gateway/|https?://|//)',
-                rf'\1=\2/gateway/{website_id}/',
-                rewritten_html
-            )
+            if custom_domain:
+                # Mode Full Custom Domain: ganti URL origin absolut ke domain publik, biarkan path / tetap bersih
+                rewritten_html = raw_html.replace(origin_base, public_origin)
+                if backend_origin != origin_base:
+                    rewritten_html = rewritten_html.replace(backend_origin, public_origin)
+            else:
+                # Mode URL Gateway: pastikan link internal, asset, dan form action tetap di route /gateway/<id>/
+                rewritten_html = raw_html.replace(origin_base, f"/gateway/{website_id}")
+                if backend_origin != origin_base:
+                    rewritten_html = rewritten_html.replace(backend_origin, f"/gateway/{website_id}")
+                rewritten_html = re.sub(
+                    r'(href|action|src)=(["\'])/(?!gateway/|https?://|//)',
+                    rf'\1=\2/gateway/{website_id}/',
+                    rewritten_html
+                )
             return Response(rewritten_html, status=backend_resp.status_code, headers=new_resp_headers)
 
         response = Response(

@@ -134,7 +134,7 @@
     <!-- Gateway URL Box (Terkunci hingga dikonfirmasi!) -->
     <div style="margin-bottom:18px;">
       <label style="display:block;font-size:11.5px;font-weight:600;color:#0C1A16;margin-bottom:6px;">
-        1. URL WAF Gateway Terproteksi:
+        1. Akses Cepat via URL WAF Gateway (Tanpa Ubah DNS):
       </label>
       {% if site.is_gateway_unlocked %}
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
@@ -187,14 +187,58 @@
       {% endif %}
     </div>
 
-    <!-- Production DNS Instruction Accordion -->
-    <div style="background:#F4F8F6;border:1px solid #DCE7E2;border-radius:12px;padding:14px 16px;">
-      <div style="font-size:12.5px;font-weight:700;color:#0C1A16;display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-        <svg style="width:16px;height:16px;color:#047857;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/></svg>
-        2. Untuk Website Publik / Online (DNS Routing VPS):
+    <!-- Full Custom Domain via Cloudflare Tunnel + Nginx Instruction -->
+    <div style="background:#F4F8F6;border:1px solid #DCE7E2;border-radius:12px;padding:16px 18px;">
+      <div style="font-size:13px;font-weight:700;color:#0C1A16;display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <svg style="width:16px;height:16px;color:#047857;flex-shrink:0;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        2. Proteksi Full Domain Asli via Cloudflare Tunnel &amp; Nginx (Tanpa /gateway/{{ site.id }}/)
       </div>
-      <div style="font-size:12px;color:#425B53;line-height:1.6;">
-        Jika NIDS di-deploy di VPS dengan IP Publik, Anda cukup mengarahkan <strong>A-Record DNS</strong> domain website target ke IP VPS NIDS. Seluruh pengunjung akan melewati filter NIDS secara otomatis tanpa perlu membuka port backend secara terbuka.
+      <div style="font-size:12px;color:#425B53;line-height:1.6;margin-bottom:12px;">
+        Agar seluruh pengunjung dan penyerang yang membuka <strong>domain asli website Anda</strong> langsung melewati filter WAF Verix secara transparan (tanpa embel-embel <code>/gateway/{{ site.id }}/</code>), ikuti 4 langkah berikut:
+      </div>
+
+      <ol style="margin:0 0 14px 18px;padding:0;font-size:12px;color:#0C1A16;line-height:1.65;display:flex;flex-direction:column;gap:8px;">
+        <li>
+          <strong>Ubah Target Origin ke URL Bawaan Hosting (Cegah Infinite Loop):</strong>
+          Buka menu <a href="{{ url_for('edit_website', website_id=site.id) }}" style="color:#047857;font-weight:600;text-decoration:underline;">Ubah Website</a> lalu isi <em>URL Target</em> dengan alamat server origin bawaan hosting Anda (contoh Vercel: <code>https://nama-project.vercel.app</code>, atau subdomain/origin terpisah). <strong>Jangan</strong> isi dengan domain publik yang sama dengan domain yang akan dibelokkan ke Tunnel.
+        </li>
+        <li>
+          <strong>Konfirmasi &amp; Aktifkan WAF Gateway di Bagian 1:</strong>
+          Pastikan status Metode 1 di atas sudah <strong>Aktif &amp; Terbuka</strong> agar jalur <code>/gateway/{{ site.id }}/</code> dapat menerima trafik dari Nginx.
+        </li>
+        <li>
+          <strong>Tambahkan Virtual Host Nginx di VPS Verix:</strong>
+          Buat file <code>/etc/nginx/sites-available/custom-site-{{ site.id }}</code> untuk meneruskan domain asli ke Verix Gateway dengan header <code>X-Verix-Custom-Domain</code> (otomatis menjaga link HTML, cookie, dan redirect tetap bersih di domain asli):
+          <div style="position:relative;margin-top:8px;">
+            <pre id="nginx-custom-snippet" style="background:#0C1A16;color:#D1FAE5;border-radius:9px;padding:12px 14px;font-family:'JetBrains Mono',monospace;font-size:11.5px;overflow-x:auto;margin:0;line-height:1.55;">server {
+    listen 80;
+    server_name domain-anda.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:5000/gateway/{{ site.id }}/;
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Verix-Custom-Domain $host;
+        proxy_set_header X-Real-IP $verix_client_ip;
+        proxy_set_header X-Forwarded-For $verix_client_ip;
+        proxy_set_header X-Forwarded-Proto $verix_proto;
+    }
+}</pre>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="copyNginxSnippet()" id="btn-copy-nginx" style="position:absolute;top:8px;right:8px;font-size:11px;padding:3px 8px;background:#132A23;color:#ECFDF5;border-color:#047857;">
+              <span id="txt-copy-nginx">Salin Nginx</span>
+            </button>
+          </div>
+        </li>
+        <li>
+          <strong>Arahkan DNS Cloudflare ke Cloudflare Tunnel Verix:</strong>
+          Tambahkan blok <code>- hostname: domain-anda.com</code> (service <code>http://127.0.0.1:80</code>) di <code>/etc/cloudflared/config.yml</code>, lalu di <strong>Cloudflare Dashboard -> DNS -> Records</strong> ubah record domain menjadi <strong>CNAME (Proxied / awan oranye)</strong> ke <code>&lt;TUNNEL_ID&gt;.cfargotunnel.com</code>, kemudian reload <code>nginx</code> dan <code>cloudflared</code>.
+        </li>
+      </ol>
+
+      <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:10px 12px;font-size:11.5px;color:#92400E;line-height:1.55;">
+        <strong>Catatan Arsitektur:</strong> Routing full domain melalui Cloudflare Tunnel memerlukan domain target berada di akun Cloudflare yang sama dengan Tunnel Verix (agar tidak terkena Cloudflare Error 1014). Jika Anda tidak mengelola DNS/Cloudflare Tunnel, cukup gunakan <strong>URL Gateway</strong> di bagian 1 atau pilih <strong>Metode 2 (Sensor PHP Agent)</strong>.
       </div>
     </div>
   </div>
@@ -225,7 +269,7 @@
         Kapan Menggunakan Metode Ini?
       </div>
       <div style="font-size:12px;color:#425B53;line-height:1.5;">
-        Gunakan metode ini jika website Anda di-hosting di <strong>Shared Hosting (cPanel)</strong> dan Anda tidak ingin mengubah pengaturan DNS A-Record. Penyerang menembak langsung ke domain asli Anda, dan sensor PHP di server akan secara otomatis mengirimkan telemetri serangan ke NIDS.
+        Gunakan metode ini jika website PHP / Laravel Anda di-hosting di <strong>Shared Hosting (cPanel)</strong> atau platform lain (seperti Vercel) dan Anda tidak ingin mengubah pengaturan DNS / Reverse Proxy. Pengunjung tetap mengakses domain asli, dan sensor <code>nids_agent.php</code> akan memeriksa lalu lintas serta mengirim telemetri serangan ke Verix secara real-time.
       </div>
     </div>
 
@@ -407,6 +451,19 @@ function copyGatewayUrl() {
     txt.style.color = '#10B981';
     setTimeout(() => {
       txt.textContent = 'Salin URL';
+      txt.style.color = '';
+    }, 2500);
+  });
+}
+
+function copyNginxSnippet() {
+  const code = document.getElementById('nginx-custom-snippet').textContent.trim();
+  navigator.clipboard.writeText(code).then(() => {
+    const txt = document.getElementById('txt-copy-nginx');
+    txt.textContent = 'Tersalin!';
+    txt.style.color = '#34D399';
+    setTimeout(() => {
+      txt.textContent = 'Salin Nginx';
       txt.style.color = '';
     }, 2500);
   });
