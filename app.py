@@ -714,6 +714,28 @@ def validate_public_target_url(raw_url: str, lang: str = 'id'):
     return True, ''
 
 
+@app.route('/api/websites/scan-tech', methods=['POST'])
+@login_required
+def api_scan_website_tech():
+    """Scan pasif teknologi/framework website target (dilindungi Anti-SSRF)."""
+    from services.tech_scanner import scan_website_tech
+
+    data = request.get_json(silent=True) or {}
+    raw_url = (data.get('url') or '').strip()
+    lang = session.get('lang', 'id')
+    if not raw_url:
+        return jsonify({
+            'success': False,
+            'error': 'URL wajib diisi untuk scan.' if lang != 'en' else 'URL is required for scanning.',
+        }), 400
+    if not raw_url.startswith(('http://', 'https://')):
+        raw_url = 'https://' + raw_url
+
+    result = scan_website_tech(raw_url, validate_public_target_url, lang=lang)
+    status = 200 if result.get('success') else 400
+    return jsonify(result), status
+
+
 @app.route('/websites/add', methods=['GET', 'POST'])
 @login_required
 def add_website():

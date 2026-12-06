@@ -1,121 +1,156 @@
 {% extends "base_app.html" %}
-{% block title %}Tambah Website - Verix{% endblock %}
-{% block page_title %}Tambah Website{% endblock %}
+{% block title %}{{ tr('Tambah Website', 'Add Website') }} - Verix{% endblock %}
+{% block page_title %}{{ tr('Tambah Website', 'Add Website') }}{% endblock %}
 
 {% block content %}
-<div style="max-width:600px;margin:0 auto;">
+<div style="max-width:680px;margin:4px auto 24px;">
 
   <!-- Progress indicator -->
-  <div style="display:flex;align-items:center;gap:0;margin-bottom:32px;">
+  <div style="display:flex;align-items:center;gap:0;margin-bottom:26px;">
     <div style="display:flex;align-items:center;gap:8px;flex:1;">
-      <div style="width:28px;height:28px;border-radius:6px;background:#047857;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">1</div>
-      <span style="font-size:13px;font-weight:600;color:var(--text-primary);">Daftarkan Website</span>
+      <div style="width:28px;height:28px;border-radius:7px;background:#047857;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">1</div>
+      <span style="font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;">{{ tr('Daftarkan Website', 'Register Website') }}</span>
     </div>
-    <div style="flex:1;height:2px;background:var(--border);margin:0 8px;"></div>
+    <div style="flex:0.6;height:2px;background:var(--border);margin:0 10px;"></div>
     <div style="display:flex;align-items:center;gap:8px;flex:1;">
       <div style="width:28px;height:28px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text-dim);flex-shrink:0;">2</div>
-      <span style="font-size:13px;color:var(--text-dim);">Konfigurasi Gateway</span>
+      <span style="font-size:13px;color:var(--text-dim);white-space:nowrap;">{{ tr('Konfigurasi Gateway', 'Gateway Setup') }}</span>
     </div>
-    <div style="flex:1;height:2px;background:var(--border);margin:0 8px;"></div>
+    <div style="flex:0.6;height:2px;background:var(--border);margin:0 10px;"></div>
     <div style="display:flex;align-items:center;gap:8px;flex:1;">
       <div style="width:28px;height:28px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text-dim);flex-shrink:0;">3</div>
-      <span style="font-size:13px;color:var(--text-dim);">Dashboard Live</span>
+      <span style="font-size:13px;color:var(--text-dim);white-space:nowrap;">{{ tr('Dashboard Live', 'Live Dashboard') }}</span>
     </div>
   </div>
 
   <div class="card">
     <div class="card-header">
       <div class="card-title">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
-        Informasi Website
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:-2px;color:#047857;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+        {{ tr('Informasi Website', 'Website Information') }}
       </div>
+      <span style="font-size:11px;font-weight:600;color:#047857;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 9px;border-radius:999px;">
+        Auto-Detect Stack
+      </span>
     </div>
 
     <form method="POST" action="{{ url_for('add_website') }}" id="form-add-website" novalidate>
 
-      <!-- URL Input -->
+      <!-- URL Input + Scan Button -->
       <div class="form-group">
-        <label class="form-label" for="url">URL Website <span style="color:var(--danger);">*</span></label>
-        <div style="position:relative;">
-          <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-dim);line-height:1;display:flex;align-items:center;">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
-          </span>
-          <input type="text" id="url" name="url" class="form-control"
-                 placeholder="https://website-anda.com"
-                 style="padding-left:36px;"
-                 required autofocus
-                 oninput="handleUrlInput(this.value)" />
+        <label class="form-label" for="url">{{ tr('URL Website', 'Website URL') }} <span style="color:var(--danger);">*</span></label>
+        <div style="display:flex;gap:8px;align-items:stretch;">
+          <div style="position:relative;flex:1;">
+            <span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-dim);line-height:1;display:flex;align-items:center;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+            </span>
+            <input type="text" id="url" name="url" class="form-control"
+                   placeholder="https://website-anda.com"
+                   style="padding-left:36px;"
+                   required autofocus
+                   oninput="handleUrlInput(this.value)" />
+          </div>
+          <button type="button" id="btn-scan-tech" class="btn btn-secondary" onclick="triggerTechScan(true)"
+                  style="border-color:#A7F3D0;background:#ECFDF5;color:#065F46;font-weight:600;white-space:nowrap;padding:0 14px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span id="btn-scan-txt">{{ tr('Scan Stack', 'Scan Stack') }}</span>
+          </button>
         </div>
         <div id="url-hint" style="font-size:11px;color:var(--text-dim);margin-top:5px;">
-          Masukkan URL domain publik (https:// ditambahkan otomatis). IP lokal, privat, dan metadata cloud diblokir oleh proteksi Anti-SSRF.
+          {{ tr('Masukkan URL domain publik (https:// ditambahkan otomatis). Sistem otomatis mendeteksi framework & platform (dilindungi Anti-SSRF).', 'Enter a public domain URL (https:// added automatically). Verix auto-detects framework & platform (Anti-SSRF protected).') }}
         </div>
       </div>
 
       <!-- Nama -->
       <div class="form-group">
-        <label class="form-label" for="name">Nama Tampilan</label>
+        <label class="form-label" for="name">{{ tr('Nama Tampilan', 'Display Name') }}</label>
         <input type="text" id="name" name="name" class="form-control"
-               placeholder="Akan diisi otomatis dari URL" maxlength="80" />
+               placeholder="{{ tr('Akan diisi otomatis dari URL / hasil scan', 'Auto-filled from URL / scan result') }}" maxlength="80" />
         <div style="font-size:11px;color:var(--text-dim);margin-top:5px;">
-          Nama singkat untuk memudahkan identifikasi (opsional).
+          {{ tr('Nama singkat untuk memudahkan identifikasi (opsional).', 'Short display label for identification (optional).') }}
         </div>
       </div>
 
-      <!-- Platform -->
+      <!-- Platform (4 cards incl. Laravel / PHP) -->
       <div class="form-group">
-        <label class="form-label">Platform Website</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <label class="form-label">{{ tr('Platform / Framework Website', 'Website Platform / Framework') }}</label>
+        <div class="platform-grid">
+          <label class="platform-card" for="plat-laravel">
+            <input type="radio" name="platform" id="plat-laravel" value="laravel" checked hidden />
+            <div class="platform-inner" id="plat-laravel-box">
+              <div style="margin-bottom:7px;display:flex;justify-content:center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:#047857;"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div style="font-size:12px;font-weight:700;">Laravel / PHP</div>
+              <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">WAF &amp; PHP Agent</div>
+            </div>
+          </label>
+
           <label class="platform-card" for="plat-wp">
-            <input type="radio" name="platform" id="plat-wp" value="wordpress" checked hidden />
+            <input type="radio" name="platform" id="plat-wp" value="wordpress" hidden />
             <div class="platform-inner" id="plat-wp-box">
-              <div style="margin-bottom:8px;display:flex;justify-content:center;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:#047857;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <div style="margin-bottom:7px;display:flex;justify-content:center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:#0284C7;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
               </div>
-              <div style="font-size:12px;font-weight:600;">WordPress</div>
-              <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">Plugin otomatis</div>
+              <div style="font-size:12px;font-weight:700;">WordPress</div>
+              <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">Plugin &amp; WAF</div>
             </div>
           </label>
-          <label class="platform-card" for="plat-php">
-            <input type="radio" name="platform" id="plat-php" value="php" hidden />
-            <div class="platform-inner" id="plat-php-box">
-              <div style="margin-bottom:8px;display:flex;justify-content:center;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:#047857;"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+
+          <label class="platform-card" for="plat-webapp">
+            <input type="radio" name="platform" id="plat-webapp" value="webapp" hidden />
+            <div class="platform-inner" id="plat-webapp-box">
+              <div style="margin-bottom:7px;display:flex;justify-content:center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:#047857;"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
               </div>
-              <div style="font-size:12px;font-weight:600;">PHP Biasa</div>
-              <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">File PHP + cron</div>
+              <div style="font-size:12px;font-weight:700;">Web App / API</div>
+              <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">Next, Node, Python</div>
             </div>
           </label>
+
           <label class="platform-card" for="plat-manual">
             <input type="radio" name="platform" id="plat-manual" value="manual" hidden />
             <div class="platform-inner" id="plat-manual-box">
-              <div style="margin-bottom:8px;display:flex;justify-content:center;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:#7C3AED;"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <div style="margin-bottom:7px;display:flex;justify-content:center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="color:#7C3AED;"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               </div>
-              <div style="font-size:12px;font-weight:600;">Upload Log</div>
-              <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">Manual (non-live)</div>
+              <div style="font-size:12px;font-weight:700;">Upload Log</div>
+              <div style="font-size:10px;color:var(--text-muted);margin-top:2px;">Manual CSV</div>
             </div>
           </label>
         </div>
       </div>
 
-      <!-- Preview -->
-      <div id="preview-box" style="display:none;background:#F8FBFA;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:14px 16px;margin-bottom:20px;">
-        <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">Preview</div>
+      <!-- Preview + Live Tech Scan Results -->
+      <div id="preview-box" style="display:none;background:#F8FBFA;border:1px solid #DCE7E2;border-radius:10px;padding:15px 16px;margin-bottom:20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <span style="font-size:10.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.7px;font-weight:700;">{{ tr('Preview & Deteksi Teknologi', 'Preview & Tech Detection') }}</span>
+          <span id="scan-status-pill" style="display:none;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;"></span>
+        </div>
+
         <div style="display:flex;align-items:center;gap:10px;">
-          <div id="preview-favicon" style="width:32px;height:32px;border-radius:6px;background:#F4F8F6;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;">
+          <div id="preview-favicon" style="width:34px;height:34px;border-radius:8px;background:#ECFDF5;border:1px solid #A7F3D0;color:#047857;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
           </div>
-          <div>
-            <div id="preview-name" style="font-size:14px;font-weight:600;">-</div>
-            <div id="preview-url" style="font-size:12px;color:var(--text-muted);">-</div>
+          <div style="min-width:0;flex:1;">
+            <div id="preview-name" style="font-size:14px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
+            <div id="preview-url" class="mono" style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
           </div>
         </div>
+
+        <!-- Detected Stack Badges -->
+        <div id="tech-result-box" style="display:none;margin-top:12px;padding-top:12px;border-top:1px dashed #C2D6CE;">
+          <div id="tech-badges" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+          <div id="tech-rec" style="font-size:11.5px;color:#065F46;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;padding:8px 10px;line-height:1.5;"></div>
+        </div>
+
+        <div id="tech-error-box" style="display:none;margin-top:10px;font-size:11.5px;color:#B91C1C;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:8px 10px;"></div>
       </div>
 
       <div style="display:flex;gap:12px;margin-top:8px;">
-        <a href="{{ url_for('websites') }}" class="btn btn-secondary" id="btn-cancel-add">← Batal</a>
+        <a href="{{ url_for('websites') }}" class="btn btn-secondary" id="btn-cancel-add">← {{ tr('Batal', 'Cancel') }}</a>
         <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;" id="btn-submit-add">
-          Lanjut - Konfigurasi Gateway →
+          {{ tr('Lanjut - Konfigurasi Gateway', 'Continue - Gateway Setup') }} →
         </button>
       </div>
     </form>
@@ -124,79 +159,223 @@
 </div>
 
 <style>
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .platform-grid { grid-template-columns: 1fr 1fr; }
+}
 .platform-card { cursor: pointer; display: block; }
 .platform-inner {
   text-align: center;
-  padding: 14px 10px;
-  border: 1px solid var(--border);
+  padding: 13px 8px;
+  border: 1.5px solid var(--border);
   border-radius: 10px;
-  transition: all 0.2s;
+  background: #FFFFFF;
+  transition: all 0.18s;
 }
 .platform-inner:hover {
-  border-color: #DCE7E2;
-  background:#F4F8F6;
+  border-color: #A7F3D0;
+  background: #F8FBFA;
 }
 input[type=radio]:checked + .platform-inner {
   border-color: #047857;
-  background:#F4F8F6;
+  background: #ECFDF5;
+  box-shadow: 0 4px 12px rgba(4, 120, 87, 0.1);
+}
+.tech-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid;
 }
 </style>
 
 <script>
+let _scanTimer = null;
+let _lastScannedUrl = '';
+
+function escText(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function normalizeUrlInput(raw) {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  return /^https?:\/\//i.test(trimmed) ? trimmed : ('https://' + trimmed);
+}
+
 function handleUrlInput(val) {
   const nameField = document.getElementById('name');
   const previewBox = document.getElementById('preview-box');
   const hint = document.getElementById('url-hint');
 
-  if (!val) { previewBox.style.display = 'none'; return; }
+  if (!val || !val.trim()) {
+    previewBox.style.display = 'none';
+    clearTimeout(_scanTimer);
+    return;
+  }
 
-  let url = val;
-  if (!url.startsWith('http')) url = 'https://' + url;
-
+  const url = normalizeUrlInput(val);
   try {
     const parsed = new URL(url);
-    const host = parsed.hostname.replace('www.','');
-    const nameSuggestion = host.split('.')[0];
-    nameSuggestion.charAt(0).toUpperCase();
+    if (!parsed.hostname || !parsed.hostname.includes('.')) {
+      throw new Error('incomplete');
+    }
+    const host = parsed.hostname.replace(/^www\./i, '');
+    const seg = host.split('.')[0];
+    const suggested = seg.charAt(0).toUpperCase() + seg.slice(1);
 
-    // Auto-fill nama jika masih kosong
     if (!nameField.value) {
-      nameField.placeholder = nameSuggestion.charAt(0).toUpperCase() + nameSuggestion.slice(1);
+      nameField.placeholder = suggested;
     }
 
-    // Update preview
-    document.getElementById('preview-name').textContent =
-      nameField.value || (nameSuggestion.charAt(0).toUpperCase() + nameSuggestion.slice(1));
+    document.getElementById('preview-name').textContent = nameField.value || suggested;
     document.getElementById('preview-url').textContent = url;
     previewBox.style.display = 'block';
 
     hint.textContent = 'URL valid: ' + url;
     hint.style.color = 'var(--success)';
-  } catch(e) {
-    hint.textContent = 'Format belum valid (contoh: https://website.com)';
+
+    // Auto-scan setelah user berhenti mengetik 900ms
+    clearTimeout(_scanTimer);
+    if (url !== _lastScannedUrl) {
+      _scanTimer = setTimeout(() => triggerTechScan(false), 900);
+    }
+  } catch (e) {
+    clearTimeout(_scanTimer);
+    hint.textContent = "{{ tr('Format belum valid (contoh: https://website-anda.com)', 'Invalid format (e.g. https://your-website.com)') }}";
     hint.style.color = 'var(--warning)';
     previewBox.style.display = 'none';
   }
 }
 
-// Update preview name saat user ketik nama manual
+async function triggerTechScan(manual) {
+  const raw = document.getElementById('url').value.trim();
+  const url = normalizeUrlInput(raw);
+  if (!url) return;
+
+  const btn = document.getElementById('btn-scan-tech');
+  const btnTxt = document.getElementById('btn-scan-txt');
+  const pill = document.getElementById('scan-status-pill');
+  const resBox = document.getElementById('tech-result-box');
+  const errBox = document.getElementById('tech-error-box');
+  const previewBox = document.getElementById('preview-box');
+
+  previewBox.style.display = 'block';
+  resBox.style.display = 'none';
+  errBox.style.display = 'none';
+
+  pill.style.display = 'inline-block';
+  pill.style.background = '#F0F9FF';
+  pill.style.color = '#0284C7';
+  pill.style.border = '1px solid #BAE6FD';
+  pill.textContent = "{{ tr('Memindai...', 'Scanning...') }}";
+
+  if (btn) btn.disabled = true;
+  if (btnTxt) btnTxt.textContent = "{{ tr('Memindai...', 'Scanning...') }}";
+  _lastScannedUrl = url;
+
+  try {
+    const resp = await fetch('/api/websites/scan-tech', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: url })
+    });
+    const data = await resp.json();
+
+    if (!resp.ok || !data.success) {
+      pill.style.background = '#FEF2F2';
+      pill.style.color = '#DC2626';
+      pill.style.border = '1px solid #FECACA';
+      pill.textContent = "{{ tr('Gagal Scan', 'Scan Failed') }}";
+      errBox.textContent = data.error || "{{ tr('Tidak dapat memindai website target.', 'Unable to scan target website.') }}";
+      errBox.style.display = 'block';
+      return;
+    }
+
+    pill.style.background = '#ECFDF5';
+    pill.style.color = '#059669';
+    pill.style.border = '1px solid #A7F3D0';
+    pill.textContent = 'HTTP ' + data.status_code + ' - ' + data.framework;
+
+    // Auto-select kartu platform sesuai hasil deteksi
+    const platMap = {
+      laravel: 'plat-laravel',
+      wordpress: 'plat-wp',
+      webapp: 'plat-webapp',
+      manual: 'plat-manual'
+    };
+    const radioId = platMap[data.platform_key] || 'plat-webapp';
+    const radioEl = document.getElementById(radioId);
+    if (radioEl) radioEl.checked = true;
+
+    // Update judul & nama tampilan jika belum diisi manual
+    const nameField = document.getElementById('name');
+    if (data.title && !nameField.value) {
+      const shortTitle = data.title.split(' - ')[0].split(' | ')[0].trim().slice(0, 48);
+      if (shortTitle) {
+        nameField.placeholder = shortTitle;
+        document.getElementById('preview-name').textContent = data.title;
+      }
+    }
+
+    const chips = [];
+    chips.push(`<span class="tech-chip" style="background:#ECFDF5;color:#047857;border-color:#A7F3D0;">Framework: ${escText(data.framework)}</span>`);
+    if (data.runtime) {
+      chips.push(`<span class="tech-chip" style="background:#F5F3FF;color:#7C3AED;border-color:#DDD6FE;">Runtime: ${escText(data.runtime)}</span>`);
+    }
+    (data.infra || []).forEach(i => {
+      chips.push(`<span class="tech-chip" style="background:#F0F9FF;color:#0284C7;border-color:#BAE6FD;">Server/CDN: ${escText(i)}</span>`);
+    });
+    (data.frontend || []).forEach(f => {
+      chips.push(`<span class="tech-chip" style="background:#FFFBEB;color:#B45309;border-color:#FDE68A;">${escText(f)}</span>`);
+    });
+
+    document.getElementById('tech-badges').innerHTML = chips.join('');
+    document.getElementById('tech-rec').textContent = data.recommendation || '';
+    resBox.style.display = 'block';
+  } catch (err) {
+    pill.style.background = '#FEF2F2';
+    pill.style.color = '#DC2626';
+    pill.style.border = '1px solid #FECACA';
+    pill.textContent = 'Error';
+    if (manual) {
+      errBox.textContent = "{{ tr('Terjadi kesalahan jaringan saat memindai URL.', 'Network error while scanning URL.') }}";
+      errBox.style.display = 'block';
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+    if (btnTxt) btnTxt.textContent = "{{ tr('Scan Stack', 'Scan Stack') }}";
+  }
+}
+
 document.getElementById('name').addEventListener('input', function() {
   const el = document.getElementById('preview-name');
   if (el) el.textContent = this.value || document.getElementById('name').placeholder;
 });
 
-// Validasi sebelum submit
 document.getElementById('form-add-website').addEventListener('submit', function(e) {
   const url = document.getElementById('url').value.trim();
   if (!url) {
     e.preventDefault();
-    document.getElementById('url-hint').textContent = 'URL wajib diisi!';
+    document.getElementById('url-hint').textContent = "{{ tr('URL wajib diisi!', 'URL is required!') }}";
     document.getElementById('url-hint').style.color = 'var(--danger)';
     document.getElementById('url').focus();
     return;
   }
   const btn = document.getElementById('btn-submit-add');
-  btn.textContent = 'Mendaftarkan...';
+  btn.textContent = "{{ tr('Mendaftarkan...', 'Registering...') }}";
   btn.disabled = true;
 });
 </script>
