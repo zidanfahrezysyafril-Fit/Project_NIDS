@@ -791,9 +791,9 @@ def add_website():
         db.session.commit()
         session['last_website_id'] = site.id
 
-        # Redirect langsung ke dashboard live
-        flash(f'Website {site.name} berhasil didaftarkan! Gateway WAF aktif di /gateway/{site.id}/', 'success')
-        return redirect(url_for('dashboard', website_id=site.id))
+        # Arahkan ke Step 2 (Pilih & Konfigurasi Metode Proteksi) sesuai alur 3 langkah
+        flash(f'Website {site.name} berhasil didaftarkan! Silakan pilih metode proteksi (Reverse Proxy WAF atau PHP Agent).', 'success')
+        return redirect(url_for('website_setup', website_id=site.id))
     return render_template('websites/add.html')
 
 
@@ -1648,10 +1648,13 @@ def proxy_gateway(website_id, subpath):
             return render_template('gateway_blocked.html', reason=f"Ancaman {norm_type} Terdeteksi", ip=client_ip, uri=full_uri, payload=payload_sample), 403
 
     # ── Forwarding Request ke Origin Server (Clean Traffic) ──────────────────
-    forward_headers = {k: v for k, v in request.headers if k.lower() not in HOP_BY_HOP_HEADERS and k.lower() != 'host'}
+    # Hapus Accept-Encoding browser (br/zstd) dan minta 'identity' agar respons HTML/asset
+    # tidak rusak menjadi karakter biner terkompresi (Brotli/Zstd) saat diteruskan & di-rewrite.
+    skip_req_headers = HOP_BY_HOP_HEADERS | {'host', 'accept-encoding', 'content-length'}
+    forward_headers = {k: v for k, v in request.headers if k.lower() not in skip_req_headers}
+    forward_headers['Accept-Encoding'] = 'identity'
     forward_headers['X-Forwarded-For'] = client_ip
     forward_headers['X-Forwarded-Proto'] = request.scheme
-    forward_headers['X-Forwarded-Host'] = request.host
     forward_headers['X-NIDS-Proxy'] = 'Active-Gateway-v2'
 
     try:

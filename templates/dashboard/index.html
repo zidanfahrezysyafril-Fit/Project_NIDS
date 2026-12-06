@@ -33,10 +33,17 @@
 <!-- ── WAF GATEWAY QUICK ACCESS BAR ── -->
 <div class="card" style="padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#10B981;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);padding:3px 9px;border-radius:6px;">
-      <span style="width:6px;height:6px;border-radius:50%;background:#10B981;"></span>
-      WAF Gateway Aktif
+    {% if site.status == 'Menunggu Konektor' %}
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 9px;border-radius:6px;">
+      <span style="width:6px;height:6px;border-radius:50%;background:#D97706;"></span>
+      {{ tr('WAF Gateway Siap - Menunggu Trafik', 'WAF Gateway Ready - Awaiting Traffic') }}
     </div>
+    {% else %}
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 9px;border-radius:6px;">
+      <span style="width:6px;height:6px;border-radius:50%;background:#059669;"></span>
+      {{ tr('WAF Gateway Aktif', 'WAF Gateway Active') }}
+    </div>
+    {% endif %}
     <div style="display:flex;align-items:center;gap:8px;">
       <span style="font-size:12px;color:var(--text-dim);">Akses Terproteksi:</span>
       <code class="mono" style="color:#0C1A16;background:#F8FBFA;border:1px solid var(--border);padding:3px 9px;border-radius:6px;" id="gw-url-display">{{ request.host_url }}gateway/{{ site.id }}/</code>
