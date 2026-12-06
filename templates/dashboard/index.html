@@ -32,18 +32,12 @@
 
 <!-- ── WAF GATEWAY QUICK ACCESS BAR ── -->
 <div class="card" style="padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  {% if site.is_gateway_unlocked %}
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    {% if site.status == 'Menunggu Konektor' %}
-    <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 9px;border-radius:6px;">
-      <span style="width:6px;height:6px;border-radius:50%;background:#D97706;"></span>
-      {{ tr('WAF Gateway Siap - Menunggu Trafik', 'WAF Gateway Ready - Awaiting Traffic') }}
-    </div>
-    {% else %}
     <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 9px;border-radius:6px;">
       <span style="width:6px;height:6px;border-radius:50%;background:#059669;"></span>
       {{ tr('WAF Gateway Aktif', 'WAF Gateway Active') }}
     </div>
-    {% endif %}
     <div style="display:flex;align-items:center;gap:8px;">
       <span style="font-size:12px;color:var(--text-dim);">Akses Terproteksi:</span>
       <code class="mono" style="color:#0C1A16;background:#F8FBFA;border:1px solid var(--border);padding:3px 9px;border-radius:6px;" id="gw-url-display">{{ request.host_url }}gateway/{{ site.id }}/</code>
@@ -59,6 +53,27 @@
       <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
     </a>
   </div>
+  {% elif site.protection_mode == 'agent' %}
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#7C3AED;background:#F5F3FF;border:1px solid #DDD6FE;padding:3px 9px;border-radius:6px;">
+      <span style="width:6px;height:6px;border-radius:50%;background:#7C3AED;"></span>
+      {{ tr('Mode Aktif: PHP Security Agent', 'Active Mode: PHP Security Agent') }}
+    </div>
+    <span style="font-size:12.5px;color:#425B53;">{{ tr('Monitoring aktif melalui sensor nids_agent.php (URL Reverse Proxy Gateway dinonaktifkan).', 'Monitoring active via nids_agent.php sensor (Reverse Proxy Gateway URL is locked).') }}</span>
+  </div>
+  <a href="{{ url_for('website_setup', website_id=site.id) }}" class="btn btn-secondary btn-sm" style="font-size:12px;padding:6px 12px;">{{ tr('Ganti Metode Proteksi', 'Change Protection Mode') }}</a>
+  {% else %}
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;padding:4px 10px;border-radius:6px;">
+      <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      {{ tr('WAF Gateway Terkunci', 'WAF Gateway Locked') }}
+    </div>
+    <span style="font-size:12.5px;color:#425B53;">{{ tr('Pilih & konfirmasi Metode Proteksi terlebih dahulu untuk membuka URL Gateway atau mengaktifkan Sensor PHP.', 'Select & confirm your Protection Mode first to unlock the Gateway URL or activate PHP Agent.') }}</span>
+  </div>
+  <a href="{{ url_for('website_setup', website_id=site.id) }}" class="btn btn-primary btn-sm" style="font-size:12px;padding:7px 14px;">
+    {{ tr('Atur & Konfirmasi Proteksi', 'Setup & Confirm Protection') }} →
+  </a>
+  {% endif %}
 </div>
 
 <!-- ── STAT CARDS (4 LEGA & CLEAN) ── -->

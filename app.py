@@ -861,6 +861,48 @@ def website_setup(website_id):
     return render_template('websites/setup.html', site=site)
 
 
+@app.route('/websites/<int:website_id>/setup/confirm', methods=['POST'])
+@login_required
+def confirm_protection_mode(website_id):
+    """Konfirmasi dan aktifkan (atau kunci kembali) metode proteksi website."""
+    site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
+    mode = (request.form.get('protection_mode') or '').strip().lower()
+    lang = session.get('lang', 'id')
+
+    if mode not in ('gateway', 'agent', 'unconfigured'):
+        flash('Metode proteksi tidak valid.' if lang != 'en' else 'Invalid protection mode.', 'danger')
+        return redirect(url_for('website_setup', website_id=site.id))
+
+    site.protection_mode = mode
+    if mode == 'gateway':
+        if site.status == 'Menunggu Konektor':
+            site.status = 'Terhubung'
+        flash(
+            f'Metode Proteksi Reverse Proxy WAF berhasil dikonfirmasi & diaktifkan untuk {site.name}! URL Gateway kini terbuka.'
+            if lang != 'en'
+            else f'Reverse Proxy WAF confirmed & activated for {site.name}! Your Gateway URL is now unlocked.',
+            'success',
+        )
+    elif mode == 'agent':
+        flash(
+            f'Metode Proteksi PHP Security Agent berhasil dikonfirmasi untuk {site.name}! Pastikan nids_agent.php sudah terpasang di server target.'
+            if lang != 'en'
+            else f'PHP Security Agent mode confirmed for {site.name}! Ensure nids_agent.php is installed on your target server.',
+            'success',
+        )
+    else:
+        site.status = 'Menunggu Konektor'
+        flash(
+            f'Metode proteksi untuk {site.name} dinonaktifkan & URL Gateway dikunci kembali.'
+            if lang != 'en'
+            else f'Protection deactivated for {site.name} & Gateway URL locked.',
+            'warning',
+        )
+
+    db.session.commit()
+    return redirect(url_for('website_setup', website_id=site.id))
+
+
 @app.route('/websites/<int:website_id>/download-agent')
 @login_required
 def download_php_agent(website_id):
@@ -1507,6 +1549,17 @@ def proxy_gateway(website_id, subpath):
             uri=f'/{subpath}',
             payload=None
         ), 403
+
+    if not getattr(site, 'is_gateway_unlocked', False):
+        return render_template(
+            'gateway_blocked.html',
+            status_code=403,
+            reason='WAF Gateway Terkunci - Pemilik website belum mengonfirmasi Metode Proteksi (Reverse Proxy WAF).',
+            ip=request.headers.get('X-Forwarded-For', request.remote_addr or '127.0.0.1').split(',')[0].strip(),
+            uri=f'/{subpath}',
+            payload=None
+        ), 403
+
     origin_base = (site.target_url or 'http://127.0.0.1:8000').rstrip('/')
 
     # Runtime Anti-SSRF Check (cegah DNS rebinding & akses target internal/metadata via Gateway)
@@ -2550,6 +2603,8 @@ def ensure_schema_updates():
         site_cols = {c['name'] for c in inspector.get_columns('websites')}
         if 'is_suspended' not in site_cols:
             alter_stmts.append(f"ALTER TABLE websites ADD COLUMN is_suspended BOOLEAN NOT NULL DEFAULT {bool_false}")
+        if 'protection_mode' not in site_cols:
+            alter_stmts.append("ALTER TABLE websites ADD COLUMN protection_mode VARCHAR(30) NOT NULL DEFAULT 'unconfigured'")
 
     if alter_stmts:
         with db.engine.connect() as conn:

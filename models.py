@@ -76,8 +76,9 @@ class Website(db.Model):
     api_key = db.Column(db.String(64), unique=True, nullable=False, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
-    # Status
+    # Status & Mode Proteksi ('unconfigured' = gateway terkunci, 'gateway' = WAF aktif, 'agent' = PHP Agent)
     status = db.Column(db.String(30), default='Menunggu Konektor') # Menunggu Konektor, Terhubung, Peringatan, Serangan Aktif
+    protection_mode = db.Column(db.String(30), default='unconfigured', nullable=False)
     is_suspended = db.Column(db.Boolean, default=False, nullable=False)
     last_ping_at = db.Column(db.DateTime, nullable=True)
     
@@ -104,6 +105,14 @@ class Website(db.Model):
     @property
     def is_active(self):
         return self.status == 'Terhubung'
+
+    @property
+    def is_protection_configured(self):
+        return (self.protection_mode or 'unconfigured') in ('gateway', 'agent')
+
+    @property
+    def is_gateway_unlocked(self):
+        return (self.protection_mode or 'unconfigured') == 'gateway'
 
     @staticmethod
     def generate_api_key():

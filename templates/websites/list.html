@@ -67,10 +67,17 @@
             </div>
 
             <!-- Status Badge -->
+            {% if not site.is_protection_configured %}
+            <span class="badge" style="font-size:11px;padding:3px 9px;border:1px solid #FDE68A;background:#FFFBEB;color:#B45309;">
+              <span style="width:6px;height:6px;border-radius:50%;background:#D97706;display:inline-block;margin-right:4px;"></span>
+              {{ tr('Belum Dikonfirmasi', 'Unconfigured') }}
+            </span>
+            {% else %}
             <span class="badge" style="font-size:11px;padding:3px 9px;border:1px solid currentColor;background:{{ 'rgba(16,185,129,0.12)' if site.status == 'Terhubung' else 'rgba(239,68,68,0.12)' if site.status == 'Serangan Aktif' else 'rgba(245,158,11,0.12)' }};color:{{ '#10B981' if site.status == 'Terhubung' else '#EF4444' if site.status == 'Serangan Aktif' else '#F59E0B' }};">
               <span style="width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;margin-right:4px;"></span>
               {{ site.status }}
             </span>
+            {% endif %}
           </div>
 
           <!-- Stats Grid inside Card -->
@@ -89,13 +96,27 @@
             </div>
           </div>
 
-          <!-- Gateway URL Quick Access -->
+          <!-- Gateway URL Quick Access / Lock State -->
+          {% if site.is_gateway_unlocked %}
           <div style="font-size:11.5px;color:#425B53;margin-bottom:20px;padding:10px 12px;background:rgba(4,120,87,0.06);border:1px dashed rgba(4,120,87,0.25);border-radius:8px;">
-            <span style="color:#6C857D;">Gateway: </span>
-            <a href="{{ request.host_url.rstrip('/') }}/gateway/{{ site.id }}/" target="_blank" style="color:#047857;font-family:'JetBrains Mono',monospace;text-decoration:underline;">
+            <span style="color:#6C857D;">Gateway WAF: </span>
+            <a href="{{ request.host_url.rstrip('/') }}/gateway/{{ site.id }}/" target="_blank" style="color:#047857;font-family:'JetBrains Mono',monospace;text-decoration:underline;font-weight:600;">
               /gateway/{{ site.id }}/
             </a>
           </div>
+          {% elif site.protection_mode == 'agent' %}
+          <div style="font-size:11.5px;color:#6D28D9;margin-bottom:20px;padding:10px 12px;background:#F5F3FF;border:1px dashed #DDD6FE;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span><strong>Mode Aktif:</strong> PHP Security Agent (Host-Based Sensor)</span>
+          </div>
+          {% else %}
+          <div style="font-size:11.5px;color:#B45309;margin-bottom:20px;padding:10px 12px;background:#FFFBEB;border:1px dashed #FCD34D;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <svg style="width:14px;height:14px;flex-shrink:0;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span><strong>Gateway Terkunci</strong> - Atur &amp; konfirmasi Metode Proteksi dulu</span>
+            </span>
+            <a href="{{ url_for('website_setup', website_id=site.id) }}" style="color:#047857;font-weight:700;text-decoration:underline;">Aktifkan →</a>
+          </div>
+          {% endif %}
         </div>
 
         <!-- Action Buttons Row -->

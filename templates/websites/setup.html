@@ -33,10 +33,29 @@
       </svg>
     </div>
     <div style="flex:1;">
-      <div style="font-size:15px;font-weight:700;color:#0C1A16;">Website Terdaftar: {{ site.name }}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div style="font-size:15px;font-weight:700;color:#0C1A16;">Website Terdaftar: {{ site.name }}</div>
+        {% if site.is_gateway_unlocked %}
+        <span class="badge" style="background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;font-size:11px;padding:4px 10px;">
+          Aktif: Metode 1 (Reverse Proxy WAF)
+        </span>
+        {% elif site.protection_mode == 'agent' %}
+        <span class="badge" style="background:#F5F3FF;color:#7C3AED;border:1px solid #DDD6FE;font-size:11px;padding:4px 10px;">
+          Aktif: Metode 2 (Sensor PHP Agent)
+        </span>
+        {% else %}
+        <span class="badge" style="background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;font-size:11px;padding:4px 10px;">
+          Terkunci - Belum Konfirmasi Metode Proteksi
+        </span>
+        {% endif %}
+      </div>
       <div style="font-size:12.5px;color:#425B53;margin-top:4px;line-height:1.5;">
         Target Origin Backend: <code style="color:#047857;font-family:'JetBrains Mono',monospace;">{{ site.target_url }}</code>.<br>
-        Pilih salah satu metode integrasi di bawah ini sesuai arsitektur infrastruktur server Anda.
+        {% if not site.is_protection_configured %}
+        Pilih salah satu metode proteksi di bawah ini lalu klik <strong>Konfirmasi &amp; Aktifkan</strong> untuk membuka akses proteksi.
+        {% else %}
+        Metode proteksi Anda sudah dikonfirmasi aktif. Anda dapat mengganti atau mengunci kembali proteksi kapan saja di halaman ini.
+        {% endif %}
       </div>
     </div>
   </div>
@@ -94,7 +113,11 @@
           <div style="font-size:11px;color:#10B981;font-weight:600;">Direkomendasikan - Nol Modifikasi Kode Website</div>
         </div>
       </div>
-      <span class="badge" style="background:rgba(16,185,129,0.15);color:#10B981;border:1px solid rgba(16,185,129,0.3);font-size:11px;">Aktif Real-Time</span>
+      {% if site.is_gateway_unlocked %}
+      <span class="badge" style="background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;font-size:11px;">Aktif &amp; Terbuka</span>
+      {% else %}
+      <span class="badge" style="background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;font-size:11px;">Terkunci - Perlu Konfirmasi</span>
+      {% endif %}
     </div>
 
     <!-- Penjelasan Kapan Menggunakan -->
@@ -108,13 +131,14 @@
       </div>
     </div>
 
-    <!-- Gateway URL Box (Pengujian Lokal) -->
+    <!-- Gateway URL Box (Terkunci hingga dikonfirmasi!) -->
     <div style="margin-bottom:18px;">
       <label style="display:block;font-size:11.5px;font-weight:600;color:#0C1A16;margin-bottom:6px;">
-        1. URL Gateway Lokal (Untuk Pengujian & Sidang Skripsi di Laptop):
+        1. URL WAF Gateway Terproteksi:
       </label>
-      <div style="display:flex;gap:10px;align-items:center;">
-        <div style="flex:1;background:#F3F7F5;border:1px solid rgba(4,120,87,0.3);border-radius:10px;padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#047857;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="gateway-url-display">
+      {% if site.is_gateway_unlocked %}
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div style="flex:1;background:#FFFFFF;border:1.5px solid #A7F3D0;border-radius:10px;padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#047857;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="gateway-url-display">
           {{ request.host_url.rstrip('/') }}/gateway/{{ site.id }}/
         </div>
         <button class="btn btn-secondary" onclick="copyGatewayUrl()" id="btn-copy-gw" style="display:inline-flex;align-items:center;gap:6px;">
@@ -126,9 +150,41 @@
           <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
         </a>
       </div>
-      <div style="font-size:11px;color:#6C857D;margin-top:5px;">
-        Arahkan penyerang / simulasi ke URL gateway di atas. Lalu lintas normal akan diteruskan transparan ke <code>{{ site.target_url }}</code>, sedangkan serangan akan langsung diblokir.
+      <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div style="font-size:11.5px;color:#059669;font-weight:600;">
+          ✓ Mode Reverse Proxy WAF sudah dikonfirmasi aktif. Lalu lintas normal diteruskan ke <code>{{ site.target_url }}</code>.
+        </div>
+        <form method="POST" action="{{ url_for('confirm_protection_mode', website_id=site.id) }}" style="margin:0;">
+          <input type="hidden" name="protection_mode" value="unconfigured" />
+          <button type="submit" class="btn btn-secondary btn-sm" style="color:#B45309;border-color:#FDE68A;background:#FFFBEB;font-size:11px;">
+            Kunci / Nonaktifkan Gateway
+          </button>
+        </form>
       </div>
+      {% else %}
+      <div style="background:#FFFBEB;border:1.5px dashed #F59E0B;border-radius:12px;padding:18px 18px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <div style="width:34px;height:34px;border-radius:9px;background:#FEF3C7;color:#B45309;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13.5px;font-weight:700;color:#92400E;">URL Gateway Masih Terkunci</div>
+            <div style="font-size:12px;color:#B45309;">Konfirmasi terlebih dahulu bahwa Anda memilih <strong>Metode 1 (Reverse Proxy WAF)</strong> untuk membuka dan mengaktifkan link Gateway.</div>
+          </div>
+        </div>
+        <form method="POST" action="{{ url_for('confirm_protection_mode', website_id=site.id) }}" style="margin-top:12px;">
+          <input type="hidden" name="protection_mode" value="gateway" />
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#0C1A16;margin-bottom:12px;cursor:pointer;">
+            <input type="checkbox" required style="margin-top:2px;accent-color:#047857;" />
+            <span>Saya mengonfirmasi ingin mengaktifkan <strong>Reverse Proxy WAF Gateway</strong> untuk target <code>{{ site.target_url }}</code>.</span>
+          </label>
+          <button type="submit" class="btn btn-primary" id="btn-confirm-gateway" style="display:inline-flex;align-items:center;gap:8px;">
+            <svg style="width:15px;height:15px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span>Konfirmasi &amp; Aktifkan WAF Gateway</span>
+          </button>
+        </form>
+      </div>
+      {% endif %}
     </div>
 
     <!-- Production DNS Instruction Accordion -->
@@ -230,6 +286,30 @@ try {
         <svg style="width:12px;height:12px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
         <span id="txt-copy-key">Salin Kunci</span>
       </button>
+    </div>
+
+    <!-- Konfirmasi Aktivasi Mode PHP Agent -->
+    <div style="margin-top:16px;padding:14px 16px;border-radius:10px;background:{{ '#ECFDF5' if site.protection_mode == 'agent' else '#F5F3FF' }};border:1px solid {{ '#A7F3D0' if site.protection_mode == 'agent' else '#DDD6FE' }};">
+      {% if site.protection_mode == 'agent' %}
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <span style="font-size:12px;font-weight:700;color:#059669;">✓ Mode PHP Security Agent sudah dikonfirmasi aktif untuk website ini.</span>
+        <form method="POST" action="{{ url_for('confirm_protection_mode', website_id=site.id) }}" style="margin:0;">
+          <input type="hidden" name="protection_mode" value="unconfigured" />
+          <button type="submit" class="btn btn-secondary btn-sm" style="font-size:11px;color:#B45309;border-color:#FDE68A;">Nonaktifkan</button>
+        </form>
+      </div>
+      {% else %}
+      <form method="POST" action="{{ url_for('confirm_protection_mode', website_id=site.id) }}" style="margin:0;">
+        <input type="hidden" name="protection_mode" value="agent" />
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#0C1A16;margin-bottom:10px;cursor:pointer;">
+          <input type="checkbox" required style="margin-top:2px;accent-color:#7C3AED;" />
+          <span>Saya mengonfirmasi akan menggunakan <strong>Metode 2 (PHP Security Agent)</strong> dan memasang <code>nids_agent.php</code> di website target.</span>
+        </label>
+        <button type="submit" class="btn btn-primary" id="btn-confirm-agent" style="background:#7C3AED;border-color:#7C3AED;">
+          ✓ Konfirmasi &amp; Aktifkan Mode PHP Agent
+        </button>
+      </form>
+      {% endif %}
     </div>
   </div>
 
