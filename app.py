@@ -2291,44 +2291,118 @@ def api_update_alert_status(alert_id):
     return jsonify({'error': 'Status tidak valid'}), 400
 
 
+def _safe_csv_cell(val):
+    """Bersihkan nilai sel CSV: hapus newline agar baris Excel rapi & cegah CSV Formula Injection."""
+    text = '' if val is None else str(val)
+    text = text.replace('\r\n', ' ').replace('\r', ' ').replace('\n', ' ').replace('\t', ' ')
+    text = text.replace('\u2014', '-').replace('\u2013', '-')
+    text = re.sub(r'\s+', ' ', text).strip()
+    if text and text[0] in ('=', '+', '-', '@'):
+        # Jangan awali tanda kutip untuk angka negatif murni, hanya ekspresi/payload berisiko
+        if not re.match(r'^-\d+(\.\d+)?$', text):
+            text = "'" + text
+    return text
+
+
 @app.route('/dashboard/<int:website_id>/export', methods=['GET'])
 @login_required
 def export_alerts_csv(website_id):
-    """Mengunduh riwayat insiden / alert keamanan dalam format CSV untuk audit forensik."""
+    """Mengunduh laporan riwayat insiden / alert keamanan dalam format CSV rapi (UTF-8 BOM, anti-formula injection)."""
     import csv
     from io import StringIO
-    from flask import Response
 
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
-    alerts = Alert.query.filter_by(website_id=site.id).order_by(Alert.id.desc()).all()
+    q = Alert.query.filter_by(website_id=site.id)
+
+    # Dukung filter opsional (?type=... & ?severity=... & ?scope=ddos|web)
+    f_type = (request.args.get('type') or '').strip()
+    f_sev = (request.args.get('severity') or '').strip()
+    f_scope = (request.args.get('scope') or '').strip().lower()
+    if f_type:
+        q = q.filter(Alert.attack_type == f_type)
+    if f_sev:
+        q = q.filter(Alert.severity == f_sev)
+
+    alerts = q.order_by(Alert.id.desc()).all()
+    if f_scope == 'ddos':
+        alerts = [a for a in alerts if any(k in (a.attack_type or '').lower() for k in ('ddos', 'dos', 'hulk', 'slowloris', 'portscan'))]
+    elif f_scope == 'web':
+        alerts = [a for a in alerts if any(k in (a.attack_type or '').lower() for k in ('sql', 'xss', 'ldap', 'xpath', 'command', 'traversal', 'ssti', 'web'))]
+
+    lang = session.get('lang', 'id')
+    sep_param = (request.args.get('sep') or '').lower()
+    if sep_param in ('comma', ','):
+        delim = ','
+    elif sep_param in ('semi', 'semicolon', ';'):
+        delim = ';'
+    else:
+        # Locale Indonesia di Microsoft Excel memakai ';' sebagai pemisah kolom bawaan
+        delim = ';' if lang != 'en' else ','
 
     si = StringIO()
-    cw = csv.writer(si)
-    cw.writerow([
-        'ID Alert', 'Waktu (WIB / UTC+7)', 'Tipe Serangan', 'Tingkat Bahaya',
-        'IP Sumber', 'Target Endpoint', 'Confidence (%)', 'Detector Source',
-        'Status', 'Detail / Payload'
-    ])
+    # UTF-8 BOM agar Microsoft Excel langsung membaca karakter UTF-8 dengan bersih
+    si.write('\ufeff')
+    cw = csv.writer(si, delimiter=delim, quoting=csv.QUOTE_MINIMAL, lineterminator='\r\n')
 
-    for a in alerts:
-        wib_time = (a.created_at + timedelta(hours=7)).strftime('%Y-%m-%d %H:%M:%S WIB') if a.created_at else ''
+    if lang == 'en':
+        headers = [
+            'No', 'Alert ID', 'Website', 'Date (WIB)', 'Time (WIB)',
+            'Attack Type', 'Severity', 'Status', 'Source IP',
+            'Target Endpoint', 'Payload Sample', 'Detected Pattern',
+            'Confidence (%)', 'Detector Source', 'Notes'
+        ]
+    else:
+        headers = [
+            'No', 'ID Alert', 'Website', 'Tanggal (WIB)', 'Jam (WIB)',
+            'Jenis Serangan', 'Tingkat Bahaya', 'Status', 'IP Sumber',
+            'Endpoint Target', 'Sampel Payload', 'Pola Terdeteksi',
+            'Keyakinan (%)', 'Sumber Detektor', 'Catatan'
+        ]
+    cw.writerow(headers)
+
+    for idx, a in enumerate(alerts, 1):
+        if a.created_at:
+            dt_wib = a.created_at + timedelta(hours=7)
+            date_str = dt_wib.strftime('%Y-%m-%d')
+            time_str = dt_wib.strftime('%H:%M:%S')
+        else:
+            date_str, time_str = '-', '-'
+
+        conf_val = float(a.confidence_score or 0.0)
+        conf_str = f"{conf_val:.1f}%"
+
+        endpoint = urllib.parse.unquote(a.target_endpoint or '') or '-'
+        payload = urllib.parse.unquote(a.payload_sample or '') or '-'
+        pattern = a.pattern_detected or '-'
+        notes = a.notes or '-'
+        detector = a.detector_source or 'Verix Engine'
+
         cw.writerow([
+            idx,
             a.id,
-            wib_time,
-            a.attack_type,
-            a.severity,
-            a.source_ip,
-            urllib.parse.unquote(a.target_endpoint or ''),
-            f"{a.confidence_score:.1f}",
-            a.detector_source,
-            a.status,
-            a.detail
+            _safe_csv_cell(site.name),
+            date_str,
+            time_str,
+            _safe_csv_cell(a.attack_type or '-'),
+            _safe_csv_cell(a.severity or '-'),
+            _safe_csv_cell(a.status or 'Terdeteksi'),
+            _safe_csv_cell(a.source_ip or '-'),
+            _safe_csv_cell(endpoint),
+            _safe_csv_cell(payload),
+            _safe_csv_cell(pattern),
+            conf_str,
+            _safe_csv_cell(detector),
+            _safe_csv_cell(notes),
         ])
 
-    clean_name = "".join(c for c in site.name if c.isalnum() or c in (' ', '_', '-')).strip().replace(' ', '_')
-    filename = f"nids_alerts_{clean_name}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
-    output = Response(si.getvalue(), mimetype='text/csv')
-    output.headers["Content-Disposition"] = f"attachment; filename={filename}"
+    clean_name = "".join(c for c in (site.name or 'website') if c.isalnum() or c in (' ', '_', '-')).strip().replace(' ', '_') or 'website'
+    now_wib = (datetime.utcnow() + timedelta(hours=7)).strftime('%Y%m%d_%H%M%S')
+    scope_tag = f"_{f_scope}" if f_scope in ('ddos', 'web') else ''
+    filename = f"verix_alerts_{clean_name}{scope_tag}_{now_wib}_WIB.csv"
+
+    output = Response(si.getvalue().encode('utf-8'), mimetype='text/csv; charset=utf-8')
+    output.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    output.headers["X-Content-Type-Options"] = "nosniff"
     return output
 
 
