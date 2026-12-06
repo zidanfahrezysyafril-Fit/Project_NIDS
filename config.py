@@ -48,6 +48,13 @@ class Config:
     DB_PORT = int(os.environ.get('DB_PORT', 3306))
     DB_NAME = os.environ.get('DB_NAME', 'nids_monitor')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Pool resilien untuk PostgreSQL Cloud (Supabase Pooler) maupun lokal
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'pool_pre_ping': True,
+        'pool_recycle': 280,
+        'pool_size': 5,
+        'max_overflow': 10,
+    }
     
     # Session config (30 days persistence)
     PERMANENT_SESSION_LIFETIME = timedelta(days=30)
@@ -76,6 +83,18 @@ class Config:
     # Telegram Default Configuration (Platform 1-Bot)
     TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
     TELEGRAM_BOT_USERNAME = os.environ.get('TELEGRAM_BOT_USERNAME', 'cyber_guard_id_bot')
+
+    # Google OAuth 2.0 (Login dengan Google)
+    GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '').strip()
+    GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '').strip()
+    GOOGLE_REDIRECT_URI = os.environ.get('GOOGLE_REDIRECT_URI', '').strip()
+
+    # Google reCAPTCHA v2 (Checkbox "I'm not a robot")
+    RECAPTCHA_SITE_KEY = os.environ.get('RECAPTCHA_SITE_KEY', '').strip()
+    RECAPTCHA_SECRET_KEY = os.environ.get('RECAPTCHA_SECRET_KEY', '').strip()
+
+    # Keamanan Anti-SSRF untuk pendaftaran website publik (default: blokir IP lokal/privat/metadata)
+    ALLOW_PRIVATE_TARGETS = os.environ.get('ALLOW_PRIVATE_TARGETS', '0').strip().lower() in ('1', 'true', 'yes')
     
 os.makedirs(Config.UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(os.path.join(BASE_DIR, 'data'), exist_ok=True)

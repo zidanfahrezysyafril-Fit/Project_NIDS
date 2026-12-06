@@ -15,11 +15,14 @@ if BASE_DIR not in sys.path:
 import time
 import secrets
 import re
+import ipaddress
+import socket
 import requests
 from datetime import datetime, timedelta
 
 from flask import Flask, render_template, redirect, url_for, request, flash, jsonify, session, Response, stream_with_context
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from models import db, User, Website, Alert, LogEntry, TrafficMetric, ChatMessage, AdminAuditLog
@@ -37,6 +40,8 @@ from routes.superadmin import superadmin_bp
 # ── Init App ─────────────────────────────────────────────────────────────────
 app = Flask(__name__)
 app.config.from_object(Config)
+# Percayai header reverse proxy (Nginx + Cloudflare Tunnel) agar https:// & IP asli akurat
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 
 db.init_app(app)
 app.register_blueprint(superadmin_bp)
@@ -93,10 +98,18 @@ def _inject_i18n_and_brand():
     def tr(id_text, en_text):
         return en_text if lang == 'en' else id_text
 
+    recaptcha_site_key = (app.config.get('RECAPTCHA_SITE_KEY') or '').strip()
+    recaptcha_secret_key = (app.config.get('RECAPTCHA_SECRET_KEY') or '').strip()
+    google_client_id = (app.config.get('GOOGLE_CLIENT_ID') or '').strip()
+    google_client_secret = (app.config.get('GOOGLE_CLIENT_SECRET') or '').strip()
+
     return {
         'lang': lang,
         'tr': tr,
         'brand_name': 'Verix',
+        'recaptcha_site_key': recaptcha_site_key,
+        'recaptcha_enabled': bool(recaptcha_site_key and recaptcha_secret_key),
+        'google_oauth_enabled': bool(google_client_id and google_client_secret),
     }
 
 
@@ -179,8 +192,176 @@ def index():
 
 @app.route('/landing')
 def landing():
-    """Halaman publik Landing Page NIDS Monitor."""
+    """Halaman publik Landing Page Verix."""
     return render_template('landing.html')
+
+
+@app.route('/about')
+def about_page():
+    """Halaman publik Tentang Platform Verix."""
+    return render_template('about.html')
+
+
+@app.route('/contact', methods=['GET', 'POST'])
+def contact_page():
+    """Halaman publik Kontak & Formulir Pertanyaan Verix."""
+    if request.method == 'POST':
+        lang = session.get('lang', 'id')
+        ok_captcha, captcha_err = verify_recaptcha(
+            request.form.get('g-recaptcha-response', ''),
+            request.remote_addr,
+        )
+        if not ok_captcha:
+            flash(captcha_err, 'warning')
+            return redirect(url_for('contact_page'))
+
+        name = request.form.get('name', '').strip()[:120]
+        email = request.form.get('email', '').strip()[:150]
+        topic = request.form.get('topic', 'Umum').strip()[:80]
+        message = request.form.get('message', '').strip()[:2000]
+
+        if not name or not email or not message:
+            flash(
+                'Please complete your name, email, and message.'
+                if lang == 'en'
+                else 'Nama, alamat email, dan pesan wajib diisi.',
+                'warning',
+            )
+            return redirect(url_for('contact_page'))
+        if '@' not in email or '.' not in email.split('@')[-1]:
+            flash(
+                'Please enter a valid email address.'
+                if lang == 'en'
+                else 'Format alamat email tidak valid.',
+                'warning',
+            )
+            return redirect(url_for('contact_page'))
+
+        # Simpan pesan kontak secara aman ke file lokal data/contact_messages.json
+        try:
+            import json as _json
+            contact_file = os.path.join(BASE_DIR, 'data', 'contact_messages.json')
+            entries = []
+            if os.path.exists(contact_file):
+                with open(contact_file, 'r', encoding='utf-8') as f:
+                    entries = _json.load(f)
+                    if not isinstance(entries, list):
+                        entries = []
+            entries.append({
+                'timestamp_utc': datetime.utcnow().isoformat() + 'Z',
+                'name': name,
+                'email': email,
+                'topic': topic,
+                'message': message,
+                'source_ip': request.remote_addr or '',
+            })
+            with open(contact_file, 'w', encoding='utf-8') as f:
+                _json.dump(entries[-200:], f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
+        flash(
+            'Thank you! Your message has been received by the Verix team.'
+            if lang == 'en'
+            else 'Terima kasih! Pesan Anda telah diterima oleh tim Verix.',
+            'success',
+        )
+        return redirect(url_for('contact_page'))
+
+    return render_template('contact.html')
+
+
+def validate_strong_password(password: str, lang: str = 'id'):
+    """Validasi password kuat: min. 8 karakter + huruf besar + huruf kecil + angka + simbol."""
+    missing = []
+    if len(password or '') < 8:
+        missing.append('at least 8 characters' if lang == 'en' else 'minimal 8 karakter')
+    if not re.search(r'[A-Z]', password or ''):
+        missing.append('an uppercase letter (A-Z)' if lang == 'en' else 'huruf besar (A-Z)')
+    if not re.search(r'[a-z]', password or ''):
+        missing.append('a lowercase letter (a-z)' if lang == 'en' else 'huruf kecil (a-z)')
+    if not re.search(r'\d', password or ''):
+        missing.append('a number (0-9)' if lang == 'en' else 'angka (0-9)')
+    if not re.search(r'[^A-Za-z0-9\s]', password or ''):
+        missing.append('a symbol (!@#$%...)' if lang == 'en' else 'simbol (!@#$%...)')
+    if missing:
+        prefix = 'Password must contain: ' if lang == 'en' else 'Password wajib mengandung: '
+        return False, prefix + ', '.join(missing) + '.'
+    return True, ''
+
+
+def verify_recaptcha(token: str, remote_ip: str = ''):
+    """Verifikasi token Google reCAPTCHA v2 jika RECAPTCHA_SITE_KEY & SECRET_KEY sudah diisi di .env."""
+    site_key = (app.config.get('RECAPTCHA_SITE_KEY') or '').strip()
+    secret_key = (app.config.get('RECAPTCHA_SECRET_KEY') or '').strip()
+    if not site_key or not secret_key:
+        # Mode pengembangan sebelum kunci reCAPTCHA diisi di .env
+        return True, ''
+    lang = session.get('lang', 'id')
+    if not token:
+        msg = (
+            'Please complete the reCAPTCHA verification first.'
+            if lang == 'en'
+            else 'Silakan centang verifikasi reCAPTCHA terlebih dahulu.'
+        )
+        return False, msg
+    try:
+        resp = requests.post(
+            'https://www.google.com/recaptcha/api/siteverify',
+            data={
+                'secret': secret_key,
+                'response': token,
+                'remoteip': remote_ip or '',
+            },
+            timeout=6,
+        )
+        payload = resp.json() if resp.ok else {}
+        if payload.get('success'):
+            return True, ''
+    except Exception:
+        pass
+    msg = (
+        'reCAPTCHA verification failed. Please try again.'
+        if lang == 'en'
+        else 'Verifikasi reCAPTCHA gagal atau kedaluwarsa. Silakan coba lagi.'
+    )
+    return False, msg
+
+
+def _complete_user_login(user, via_google=False):
+    """Helper terpusat untuk menyelesaikan login user standar (email/password & Google OAuth)."""
+    if getattr(user, 'is_superadmin', False):
+        log_admin_action(
+            'SUPERADMIN_LOGIN_BLOCKED_AT_USER_PORTAL',
+            target_type='User',
+            target_id=user.id,
+            details=f"Percobaan login Superadmin lewat portal user biasa ({'Google OAuth' if via_google else 'Password'}): {user.email}",
+            actor=user,
+        )
+        flash('Portal ini khusus pengguna standar. Superadmin wajib masuk melalui portal Superadmin terpisah.', 'warning')
+        return redirect(url_for('login'))
+
+    if not user.is_active_account:
+        flash('Akun Anda sedang ditangguhkan oleh Superadmin. Hubungi administrator platform.', 'danger')
+        return redirect(url_for('login'))
+
+    login_user(user, remember=True)
+    last_target = user.last_selected_target_id
+    if last_target:
+        site = Website.query.filter_by(id=last_target, user_id=user.id).first()
+        if site:
+            session['last_website_id'] = last_target
+            flash(f'Selamat datang kembali, {user.full_name or user.email}!', 'success')
+            return redirect(url_for('dashboard', website_id=last_target))
+
+    first_site = Website.query.filter_by(user_id=user.id).first()
+    if first_site:
+        session['last_website_id'] = first_site.id
+        flash(f'Selamat datang, {user.full_name or user.email}!', 'success')
+        return redirect(url_for('dashboard', website_id=first_site.id))
+
+    flash(f'Selamat datang, {user.full_name or user.email}! Tambahkan website pertama Anda.', 'success')
+    return redirect(url_for('websites'))
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -188,47 +369,150 @@ def login():
     if current_user.is_authenticated:
         return redirect(url_for('index'))
     if request.method == 'POST':
+        ok_captcha, captcha_err = verify_recaptcha(
+            request.form.get('g-recaptcha-response', ''),
+            request.remote_addr,
+        )
+        if not ok_captcha:
+            flash(captcha_err, 'warning')
+            return redirect(url_for('login'))
+
         email    = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         user = User.query.filter(User.email.ilike(email)).first() if email else None
         if user and user.check_password(password):
-            # Pisahkan portal login: akun superadmin tidak diizinkan login lewat /login user biasa
-            if getattr(user, 'is_superadmin', False):
-                log_admin_action(
-                    'SUPERADMIN_LOGIN_BLOCKED_AT_USER_PORTAL',
-                    target_type='User',
-                    target_id=user.id,
-                    details=f'Percobaan login Superadmin lewat portal user biasa: {email}',
-                    actor=user
-                )
-                flash('Portal ini khusus pengguna standar. Superadmin wajib masuk melalui portal Superadmin terpisah.', 'warning')
-                return redirect(url_for('login'))
-
-            if not user.is_active_account:
-                flash('Akun Anda sedang ditangguhkan oleh Superadmin. Hubungi administrator platform.', 'danger')
-                return redirect(url_for('login'))
-
-            login_user(user, remember=True)
-            # Simpan last_website ke session jika ada
-            last_target = user.last_selected_target_id
-            if last_target:
-                site = Website.query.filter_by(id=last_target, user_id=user.id).first()
-                if site:
-                    session['last_website_id'] = last_target
-                    flash(f'Selamat datang kembali, {user.full_name or user.email}!', 'success')
-                    return redirect(url_for('dashboard', website_id=last_target))
-            # Cek website pertama user
-            first_site = Website.query.filter_by(user_id=user.id).first()
-            if first_site:
-                session['last_website_id'] = first_site.id
-                flash(f'Selamat datang, {user.full_name or user.email}!', 'success')
-                return redirect(url_for('dashboard', website_id=first_site.id))
-            # Belum punya website, arahkan ke halaman tambah
-            flash(f'Selamat datang, {user.full_name or user.email}! Tambahkan website pertama Anda.', 'success')
-            return redirect(url_for('websites'))
+            return _complete_user_login(user, via_google=False)
         record_failed_login(app, 'User', email=email)
         flash('Email atau password salah.', 'danger')
     return render_template('auth/login.html')
+
+
+@app.route('/auth/google')
+def google_login():
+    """Mulai alur Google OAuth 2.0 Authorization Code."""
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+
+    client_id = (app.config.get('GOOGLE_CLIENT_ID') or '').strip()
+    client_secret = (app.config.get('GOOGLE_CLIENT_SECRET') or '').strip()
+    if not client_id or not client_secret:
+        lang = session.get('lang', 'id')
+        flash(
+            'Google Login is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env.'
+            if lang == 'en'
+            else 'Login Google belum dikonfigurasi. Tambahkan GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di file .env.',
+            'warning',
+        )
+        return redirect(url_for('login'))
+
+    state = secrets.token_urlsafe(24)
+    session['google_oauth_state'] = state
+    redirect_uri = (app.config.get('GOOGLE_REDIRECT_URI') or '').strip() or url_for('google_callback', _external=True)
+
+    params = urllib.parse.urlencode({
+        'client_id': client_id,
+        'redirect_uri': redirect_uri,
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'state': state,
+        'access_type': 'online',
+        'prompt': 'select_account',
+    })
+    return redirect(f'https://accounts.google.com/o/oauth2/v2/auth?{params}')
+
+
+@app.route('/auth/google/callback')
+def google_callback():
+    """Callback Google OAuth 2.0: verifikasi state, tukar code -> token, login/daftar otomatis."""
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+
+    lang = session.get('lang', 'id')
+    if request.args.get('error'):
+        flash(
+            'Google sign-in was cancelled or denied.'
+            if lang == 'en'
+            else 'Login Google dibatalkan atau ditolak.',
+            'warning',
+        )
+        return redirect(url_for('login'))
+
+    expected_state = session.pop('google_oauth_state', None)
+    returned_state = request.args.get('state', '')
+    code = request.args.get('code', '')
+    if not expected_state or not secrets.compare_digest(expected_state, returned_state) or not code:
+        flash(
+            'Invalid Google OAuth session state. Please try again.'
+            if lang == 'en'
+            else 'Sesi autentikasi Google tidak valid. Silakan coba lagi.',
+            'danger',
+        )
+        return redirect(url_for('login'))
+
+    client_id = (app.config.get('GOOGLE_CLIENT_ID') or '').strip()
+    client_secret = (app.config.get('GOOGLE_CLIENT_SECRET') or '').strip()
+    redirect_uri = (app.config.get('GOOGLE_REDIRECT_URI') or '').strip() or url_for('google_callback', _external=True)
+
+    try:
+        token_resp = requests.post(
+            'https://oauth2.googleapis.com/token',
+            data={
+                'code': code,
+                'client_id': client_id,
+                'client_secret': client_secret,
+                'redirect_uri': redirect_uri,
+                'grant_type': 'authorization_code',
+            },
+            timeout=10,
+        )
+        token_data = token_resp.json() if token_resp.ok else {}
+        access_token = token_data.get('access_token')
+        if not access_token:
+            raise ValueError('Missing access_token from Google')
+
+        userinfo_resp = requests.get(
+            'https://openidconnect.googleapis.com/v1/userinfo',
+            headers={'Authorization': f'Bearer {access_token}'},
+            timeout=10,
+        )
+        info = userinfo_resp.json() if userinfo_resp.ok else {}
+    except Exception:
+        flash(
+            'Failed to verify Google account. Check your Client ID, Secret, and Redirect URI.'
+            if lang == 'en'
+            else 'Gagal memverifikasi akun Google. Periksa Client ID, Client Secret, dan Redirect URI di .env.',
+            'danger',
+        )
+        return redirect(url_for('login'))
+
+    email = (info.get('email') or '').strip().lower()
+    email_verified = bool(info.get('email_verified'))
+    full_name = (info.get('name') or email.split('@')[0] or 'Verix User').strip()[:120]
+
+    if not email or not email_verified:
+        flash(
+            'Your Google account email must be verified to sign in.'
+            if lang == 'en'
+            else 'Email akun Google Anda harus terverifikasi untuk masuk.',
+            'danger',
+        )
+        return redirect(url_for('login'))
+
+    user = User.query.filter(User.email.ilike(email)).first()
+    if not user:
+        base = re.sub(r'[^a-zA-Z0-9_.-]', '', (email.split('@')[0] or 'user'))[:40] or 'user'
+        username = base
+        counter = 1
+        while User.query.filter_by(username=username).first():
+            username = f"{base[:36]}{counter}"
+            counter += 1
+        user = User(username=username, full_name=full_name, email=email)
+        # Set random strong password hash for OAuth-created account
+        user.set_password(secrets.token_urlsafe(32) + 'Aa1!')
+        db.session.add(user)
+        db.session.commit()
+
+    return _complete_user_login(user, via_google=True)
 
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -236,17 +520,27 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for('index'))
     if request.method == 'POST':
+        ok_captcha, captcha_err = verify_recaptcha(
+            request.form.get('g-recaptcha-response', ''),
+            request.remote_addr,
+        )
+        if not ok_captcha:
+            flash(captcha_err, 'warning')
+            return redirect(url_for('register'))
+
         name     = request.form.get('name', '').strip()
         email    = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
+        lang     = session.get('lang', 'id')
         if not name or not email or not password:
             flash('Semua field wajib diisi.', 'warning')
             return redirect(url_for('register'))
         if '@' not in email or '.' not in email.split('@')[-1]:
             flash('Format alamat email tidak valid.', 'warning')
             return redirect(url_for('register'))
-        if len(password) < 8:
-            flash('Password minimal 8 karakter.', 'warning')
+        ok_pw, pw_err = validate_strong_password(password, lang=lang)
+        if not ok_pw:
+            flash(pw_err, 'warning')
             return redirect(url_for('register'))
         if User.query.filter(User.email.ilike(email)).first():
             flash('Email sudah terdaftar. Silakan login.', 'warning')
@@ -287,6 +581,139 @@ def websites():
     return render_template('websites/list.html', websites=user_sites)
 
 
+def _is_forbidden_ip(ip_obj):
+    """Periksa apakah IP bersifat privat, loopback, link-local (metadata cloud), multicast, atau reserved."""
+    if getattr(ip_obj, 'ipv4_mapped', None) is not None:
+        ip_obj = ip_obj.ipv4_mapped
+    return (
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_multicast
+        or ip_obj.is_reserved
+        or ip_obj.is_unspecified
+        or (not ip_obj.is_global)
+    )
+
+
+def validate_public_target_url(raw_url: str, lang: str = 'id'):
+    """
+    Validasi Anti-SSRF untuk URL target website (pendaftaran, ubah website, & runtime gateway).
+    Memblokir skema non-HTTP(S), kredensial tersemat, IP privat/loopback/metadata cloud,
+    DNS rebinding ke IP internal, serta self-proxy loop ke domain Verix sendiri.
+    """
+    try:
+        parsed = urllib.parse.urlparse(raw_url)
+    except Exception:
+        return False, ('Invalid URL format.' if lang == 'en' else 'Format URL tidak valid.')
+
+    if parsed.scheme not in ('http', 'https'):
+        return False, (
+            'Only http:// and https:// URLs are allowed.'
+            if lang == 'en'
+            else 'Hanya URL dengan skema http:// atau https:// yang diizinkan.'
+        )
+
+    if parsed.username or parsed.password:
+        return False, (
+            'URLs with embedded credentials are not allowed.'
+            if lang == 'en'
+            else 'URL yang mengandung kredensial (user:pass@) tidak diizinkan.'
+        )
+
+    hostname = (parsed.hostname or '').strip().lower().rstrip('.')
+    if not hostname:
+        return False, ('Missing target hostname.' if lang == 'en' else 'Hostname tujuan tidak valid.')
+
+    # Cegah self-proxy loop ke domain platform sendiri
+    blocked_self_hosts = {'verix.my.id', 'www.verix.my.id'}
+    try:
+        req_host = (request.host or '').split(':')[0].strip().lower().rstrip('.')
+        if req_host and req_host not in ('localhost', '127.0.0.1'):
+            blocked_self_hosts.add(req_host)
+    except RuntimeError:
+        pass
+    if hostname in blocked_self_hosts:
+        return False, (
+            'Cannot register the Verix platform domain itself as a target (proxy loop prevented).'
+            if lang == 'en'
+            else 'Domain platform Verix sendiri tidak dapat didaftarkan sebagai target (mencegah loop proxy).'
+        )
+
+    if app.config.get('ALLOW_PRIVATE_TARGETS', False):
+        return True, ''
+
+    # Blokir hostname lokal & metadata cloud
+    forbidden_hosts = {'localhost', '0.0.0.0', 'metadata.google.internal', 'metadata', 'ip6-localhost'}
+    if (
+        hostname in forbidden_hosts
+        or hostname.endswith('.localhost')
+        or hostname.endswith('.local')
+        or hostname.endswith('.internal')
+        or hostname.endswith('.arpa')
+    ):
+        return False, (
+            'Local, private, or cloud metadata hostnames are blocked by Anti-SSRF policy.'
+            if lang == 'en'
+            else 'Hostname lokal, jaringan privat, atau metadata cloud diblokir oleh kebijakan Anti-SSRF.'
+        )
+
+    # 1. Cek jika hostname adalah literal IP (IPv4 / IPv6)
+    try:
+        ip_literal = ipaddress.ip_address(hostname)
+        if _is_forbidden_ip(ip_literal):
+            return False, (
+                'Private, loopback, or reserved IP addresses are blocked by Anti-SSRF policy.'
+                if lang == 'en'
+                else 'Alamat IP lokal, privat, loopback, atau metadata cloud diblokir oleh kebijakan Anti-SSRF.'
+            )
+        return True, ''
+    except ValueError:
+        pass
+
+    # 2. Resolusi DNS dan validasi SELURUH IP hasil resolusi (cegah DNS rebinding / hex / decimal IP)
+    port = parsed.port or (443 if parsed.scheme == 'https' else 80)
+    try:
+        addr_infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        return False, (
+            f'Domain "{hostname}" could not be resolved publicly. Please enter an active public website URL.'
+            if lang == 'en'
+            else f'Domain "{hostname}" tidak dapat diresolusi secara publik. Pastikan memasukkan URL website publik yang aktif.'
+        )
+    except Exception:
+        return False, (
+            'Failed to verify target domain DNS.'
+            if lang == 'en'
+            else 'Gagal memverifikasi DNS domain target.'
+        )
+
+    if not addr_infos:
+        return False, (
+            'Target domain did not resolve to any valid public IP.'
+            if lang == 'en'
+            else 'Domain target tidak mengarah ke alamat IP publik yang valid.'
+        )
+
+    for info in addr_infos:
+        sockaddr = info[4]
+        if not sockaddr:
+            continue
+        ip_str = sockaddr[0].split('%')[0]
+        try:
+            resolved_ip = ipaddress.ip_address(ip_str)
+        except ValueError:
+            return False, ('Resolved address is invalid.' if lang == 'en' else 'Alamat hasil resolusi DNS tidak valid.')
+        if _is_forbidden_ip(resolved_ip):
+            return False, (
+                'Target domain resolves to a private/internal IP address and is blocked by Anti-SSRF policy.'
+                if lang == 'en'
+                else 'Domain target mengarah ke alamat IP privat/internal sehingga diblokir oleh kebijakan Anti-SSRF.'
+            )
+
+    return True, ''
+
+
 @app.route('/websites/add', methods=['GET', 'POST'])
 @login_required
 def add_website():
@@ -317,7 +744,12 @@ def add_website():
             if not parsed.netloc:
                 raise ValueError
         except Exception:
-            flash('Format URL tidak valid. Contoh: https://website.com atau http://localhost:8000', 'danger')
+            flash('Format URL tidak valid. Contoh: https://website-anda.com', 'danger')
+            return redirect(url_for('add_website'))
+
+        ok_ssrf, ssrf_err = validate_public_target_url(url, lang=session.get('lang', 'id'))
+        if not ok_ssrf:
+            flash(ssrf_err, 'danger')
             return redirect(url_for('add_website'))
 
         # Auto-generate nama dari hostname jika kosong
@@ -368,7 +800,12 @@ def edit_website(website_id):
             if not parsed.netloc:
                 raise ValueError
         except Exception:
-            flash('Format URL tidak valid. Contoh: https://website.com atau http://localhost:8000', 'danger')
+            flash('Format URL tidak valid. Contoh: https://website-anda.com', 'danger')
+            return redirect(url_for('edit_website', website_id=site.id))
+
+        ok_ssrf, ssrf_err = validate_public_target_url(url, lang=session.get('lang', 'id'))
+        if not ok_ssrf:
+            flash(ssrf_err, 'danger')
             return redirect(url_for('edit_website', website_id=site.id))
 
         if not name:
@@ -1049,6 +1486,18 @@ def proxy_gateway(website_id, subpath):
             payload=None
         ), 403
     origin_base = (site.target_url or 'http://127.0.0.1:8000').rstrip('/')
+
+    # Runtime Anti-SSRF Check (cegah DNS rebinding & akses target internal/metadata via Gateway)
+    ok_gw_ssrf, gw_ssrf_err = validate_public_target_url(origin_base, lang=session.get('lang', 'id'))
+    if not ok_gw_ssrf:
+        return render_template(
+            'gateway_blocked.html',
+            status_code=403,
+            reason=gw_ssrf_err,
+            ip=request.headers.get('X-Forwarded-For', request.remote_addr or '127.0.0.1').split(',')[0].strip(),
+            uri=f'/{subpath}',
+            payload=None,
+        ), 403
     
     # Normalisasi host localhost -> 127.0.0.1 untuk mencegah IPv6 ::1 lookup delay/timeout di Windows
     backend_origin = re.sub(r'://localhost(?=[:/]|$)', '://127.0.0.1', origin_base, flags=re.IGNORECASE)
@@ -2055,6 +2504,11 @@ def cli_create_superadmin():
             print(f'[OK] Akun Superadmin {email} berhasil dibuat.')
 
 
+# Jalankan Telegram 1-Click Bot listener saat produksi di Gunicorn (1 worker, multi-thread)
+if os.environ.get('VERIX_START_TELEGRAM') == '1':
+    telegram_listener.start(app)
+
+
 # ── Bootstrap DB & Run ────────────────────────────────────────────────────────
 if __name__ == '__main__':
     ensure_database_exists()
@@ -2063,6 +2517,7 @@ if __name__ == '__main__':
         ensure_schema_updates()
         print("[OK] Database siap.")
     # Jalankan background listener hanya di proses utama serving (hindari double-polling saat debug reloader aktif)
-    if os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+    debug_mode = os.environ.get('FLASK_DEBUG', '0').lower() in ('1', 'true', 'yes')
+    if (not debug_mode) or (os.environ.get('WERKZEUG_RUN_MAIN') == 'true'):
         telegram_listener.start(app)
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=debug_mode, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))

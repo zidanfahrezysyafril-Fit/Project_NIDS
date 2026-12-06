@@ -585,6 +585,73 @@
       display: inline-block;
     }
 
+    /* ── FAQ ACCORDION ── */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 36px;
+      align-items: start;
+    }
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    details.faq-item {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      overflow: hidden;
+    }
+    details.faq-item[open] {
+      border-color: var(--brand);
+      box-shadow: 0 10px 26px rgba(4, 120, 87, 0.08);
+    }
+    details.faq-item summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+      user-select: none;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary .faq-plus {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      color: var(--brand);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 600;
+      flex-shrink: 0;
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+    details.faq-item[open] summary .faq-plus {
+      transform: rotate(45deg);
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #FFFFFF;
+    }
+    .faq-answer {
+      padding: 0 20px 18px;
+      font-size: 14px;
+      line-height: 1.68;
+      color: var(--text-muted);
+      border-top: 1px solid #EDF3F0;
+      padding-top: 14px;
+    }
+
     /* ── CTA BANNER ── */
     .cta-banner {
       background: linear-gradient(135deg, #064E3B 0%, #047857 55%, #065F46 100%);
@@ -642,7 +709,7 @@
     }
 
     @media (max-width: 960px) {
-      .hero-main, .hero-bento, .about-head, .about-grid, .atk-stage, .footer-grid {
+      .hero-main, .hero-bento, .about-head, .about-grid, .atk-stage, .faq-grid, .footer-grid {
         grid-template-columns: 1fr;
       }
       .arch-strip { grid-template-columns: repeat(2, 1fr); }
@@ -672,10 +739,11 @@
         </a>
 
         <div class="nav-links">
-          <a href="#beranda">{{ tr('Beranda', 'Home') }}</a>
-          <a href="#tentang">{{ tr('Arsitektur', 'Architecture') }}</a>
+          <a href="{{ url_for('landing') }}">{{ tr('Beranda', 'Home') }}</a>
+          <a href="{{ url_for('about_page') }}">{{ tr('Tentang', 'About') }}</a>
           <a href="#serangan">{{ tr('Jenis Serangan', 'Attack Types') }}</a>
-          <a href="#mulai">{{ tr('Mulai', 'Get Started') }}</a>
+          <a href="#faq">FAQ</a>
+          <a href="{{ url_for('contact_page') }}">{{ tr('Kontak', 'Contact') }}</a>
         </div>
 
         <div class="nav-actions">
@@ -957,6 +1025,109 @@
     </div>
   </section>
 
+  <!-- ════════════ FAQ SECTION ════════════ -->
+  <section class="light-sec" id="faq" style="padding-bottom:28px;">
+    <div class="container">
+      <div class="faq-grid">
+        <div>
+          <span class="sec-eyebrow">FAQ</span>
+          <h2 class="sec-title" style="margin-bottom:14px;">
+            {{ tr('Pertanyaan yang', 'Frequently Asked') }} <span>{{ tr('Sering Diajukan', 'Questions') }}</span>
+          </h2>
+          <p class="sec-desc" style="margin-bottom:22px;">
+            {{ tr(
+              'Temukan jawaban cepat mengenai cara kerja WAF Gateway, metode integrasi, deteksi Machine Learning, hingga keamanan akun di Verix.',
+              'Find quick answers about how the WAF Gateway works, integration methods, Machine Learning detection, and account security in Verix.'
+            ) }}
+          </p>
+          <a href="{{ url_for('contact_page') }}" class="btn btn-outline-light">
+            {{ tr('Masih ada pertanyaan? Hubungi Kami', 'Still have questions? Contact Us') }} →
+          </a>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>
+              <span>{{ tr('Apa itu Verix dan bagaimana cara kerjanya melindungi website?', 'What is Verix and how does it protect my website?') }}</span>
+              <span class="faq-plus">+</span>
+            </summary>
+            <div class="faq-answer">
+              {{ tr(
+                'Verix adalah platform Network Intrusion Detection System (NIDS) dan Web Application Firewall (WAF) berbasis Multi-Tier Pure XGBoost. Setiap permintaan HTTP masuk disaring terlebih dahulu oleh Rate Limiter (L1) dan klasifikasi payload TF-IDF XGBoost (L2) sebelum diteruskan ke server target Anda.',
+                'Verix is a Multi-Tier Pure XGBoost Network Intrusion Detection System (NIDS) and Web Application Firewall (WAF). Every incoming HTTP request is screened by the L1 Rate Limiter and L2 TF-IDF XGBoost payload classifier before reaching your origin server.'
+              ) }}
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>{{ tr('Apa perbedaan mode Reverse Proxy WAF dan PHP Security Agent?', 'What is the difference between Reverse Proxy WAF and PHP Security Agent?') }}</span>
+              <span class="faq-plus">+</span>
+            </summary>
+            <div class="faq-answer">
+              {{ tr(
+                'Mode Reverse Proxy WAF melindungi aplikasi web apa pun tanpa perlu mengubah kode sumber karena trafik dilewatkan melalui Verix Gateway. Sementara PHP Security Agent cukup ditambahkan 1 baris require di aplikasi PHP Anda untuk inspeksi langsung dengan overhead sangat rendah.',
+                'Reverse Proxy WAF mode protects any web app with zero source-code changes by routing traffic through the Verix Gateway. The PHP Security Agent requires just a single include line in your PHP app for direct low-overhead inspection.'
+              ) }}
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>{{ tr('Jenis serangan siber apa saja yang dapat dideteksi dan diblokir?', 'Which cyber attacks can Verix detect and block?') }}</span>
+              <span class="faq-plus">+</span>
+            </summary>
+            <div class="faq-answer">
+              {{ tr(
+                'Verix memetakan 7 kelas ancaman utama dengan kode warna konsisten: DDoS (Merah), DoS Slowloris / Hulk (Oranye), SQL Injection (Ungu), Cross-Site Scripting / XSS (Amber), LDAP & XPath Injection (Magenta), PortScan (Biru Toska), serta Brute Force (Indigo).',
+                'Verix maps 7 core threat classes with standardized colors: DDoS (Red), DoS Slowloris / Hulk (Orange), SQL Injection (Purple), Cross-Site Scripting / XSS (Amber), LDAP & XPath Injection (Magenta), PortScan (Cyan Blue), and Brute Force (Indigo).'
+              ) }}
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>{{ tr('Bagaimana cara kerja AI Security Copilot dan notifikasi Telegram?', 'How do AI Security Copilot and Telegram alerts work?') }}</span>
+              <span class="faq-plus">+</span>
+            </summary>
+            <div class="faq-answer">
+              {{ tr(
+                'Saat serangan terdeteksi, Verix mengirim notifikasi instan ke akun Telegram Anda lengkap dengan tombol aksi 1-klik (tandai ditangani / false positive). Di dashboard, Anda juga bisa mengklik "Tanya AI" pada setiap insiden agar AI Copilot membedah payload dan memberikan langkah mitigasi.',
+                'When an attack occurs, Verix dispatches instant alerts to your Telegram account with 1-click action buttons (resolve / false positive). Inside the dashboard, clicking "Ask AI" on any incident lets AI Copilot inspect the payload and recommend remediation steps.'
+              ) }}
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>{{ tr('Apakah saya bisa mendaftar dan login menggunakan akun Google?', 'Can I sign up and log in using my Google account?') }}</span>
+              <span class="faq-plus">+</span>
+            </summary>
+            <div class="faq-answer">
+              {{ tr(
+                'Ya. Halaman masuk dan registrasi mendukung Login dengan Google (OAuth 2.0) serta dilengkapi proteksi Google reCAPTCHA v2 dan kebijakan kata sandi kuat (minimal 8 karakter kombinasi huruf besar, huruf kecil, angka, dan simbol).',
+                'Yes. Both sign-in and registration support Continue with Google (OAuth 2.0), protected by Google reCAPTCHA v2 and a strong password policy (at least 8 characters combining uppercase, lowercase, numbers, and symbols).'
+              ) }}
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>{{ tr('Apakah data monitoring website saya aman dari pengguna lain?', 'Is my website monitoring data isolated from other users?') }}</span>
+              <span class="faq-plus">+</span>
+            </summary>
+            <div class="faq-answer">
+              {{ tr(
+                'Aman. Verix menerapkan isolasi multi-tenant yang ketat di setiap endpoint dashboard dan API sehingga setiap analis hanya dapat melihat alert, konfigurasi, serta riwayat milik website yang terdaftar pada akunnya sendiri.',
+                'Yes. Verix enforces strict multi-tenant ownership checks across every dashboard view and API endpoint so each analyst can only view alerts, settings, and logs belonging to their own registered websites.'
+              ) }}
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ════════════ CTA BANNER ════════════ -->
   <section class="light-sec" id="mulai">
     <div class="container">
@@ -1008,16 +1179,17 @@
 
         <div class="footer-col">
           <h4>{{ tr('Navigasi', 'Navigation') }}</h4>
-          <a href="#beranda">{{ tr('Beranda', 'Home') }}</a>
-          <a href="#tentang">{{ tr('Arsitektur', 'Architecture') }}</a>
+          <a href="{{ url_for('landing') }}">{{ tr('Beranda', 'Home') }}</a>
+          <a href="{{ url_for('about_page') }}">{{ tr('Tentang Kami', 'About Us') }}</a>
           <a href="#serangan">{{ tr('Jenis Serangan', 'Attack Types') }}</a>
+          <a href="#faq">FAQ</a>
+          <a href="{{ url_for('contact_page') }}">{{ tr('Kontak', 'Contact') }}</a>
         </div>
 
         <div class="footer-col">
           <h4>{{ tr('Portal Akses', 'Access Portals') }}</h4>
           <a href="{{ url_for('login') }}">{{ tr('Login Analis', 'Analyst Login') }}</a>
           <a href="{{ url_for('register') }}">{{ tr('Registrasi Akun', 'Create Account') }}</a>
-          <a href="{{ url_for('superadmin.login') }}">{{ tr('Portal Superadmin', 'Superadmin Portal') }}</a>
         </div>
 
         <div class="footer-col">

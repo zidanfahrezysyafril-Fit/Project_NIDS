@@ -3,12 +3,14 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Environments
+# Environments & Local Sensitive Deploy Scripts
 .env
 .venv
 env/
 venv/
 ENV/
+update-deploy.sh
+data/contact_messages.json
 
 # IDE & Editor files
 .vscode/

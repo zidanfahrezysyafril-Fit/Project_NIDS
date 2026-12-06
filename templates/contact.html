@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="{{ lang or 'id' }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ tr('Kontak Kami', 'Contact Us') }} — Verix</title>
+  <meta name="description" content="{{ tr('Hubungi tim Verix untuk pertanyaan integrasi WAF Gateway, PHP Security Agent, maupun kolaborasi keamanan siber.', 'Contact the Verix team for WAF Gateway integration, PHP Security Agent setup, or cybersecurity collaboration.') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='10' fill='%23ffffff' stroke='%23C2D6CE' stroke-width='1.5'/><path d='M9.5 11.5h6.5l5.4 16.5h-5.8L9.5 11.5z' fill='%23064E3B'/><path d='M30.5 11.5h-6.1l-4.2 12.2 2.9 4.3 7.4-16.5z' fill='%23047857'/><path d='M24.4 11.5h6.1l-2.3 5.2h-5.6l1.8-5.2z' fill='%2334D399'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  {% if recaptcha_enabled %}
+  <script src="https://www.google.com/recaptcha/api.js?hl={{ lang or 'id' }}" async defer></script>
+  {% endif %}
+  <style>
+    :root {
+      --bg-light: #F3F7F5;
+      --surface: #FFFFFF;
+      --border: #DCE7E2;
+      --text: #0C1A16;
+      --text-muted: #425B53;
+      --text-dim: #6C857D;
+      --brand: #047857;
+      --brand-hover: #065F46;
+      --brand-mint: #34D399;
+      --brand-soft: #ECFDF5;
+      --brand-border: #A7F3D0;
+      --hero-dark: #06110E;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-light);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .font-display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    a { text-decoration: none; color: inherit; }
+
+    .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 2; }
+
+    /* Hero Banner */
+    .hero-banner {
+      position: relative; background: var(--hero-dark); color: #F4FAF7; overflow: hidden;
+      border-bottom: 1px solid rgba(52,211,153,0.16);
+    }
+    .hero-banner img.bg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: center right; opacity: 0.65; pointer-events: none;
+    }
+    .hero-banner .scrim {
+      position: absolute; inset: 0;
+      background: linear-gradient(95deg, rgba(6,17,14,0.95) 0%, rgba(6,17,14,0.78) 58%, rgba(6,78,59,0.45) 100%);
+      pointer-events: none;
+    }
+    .navbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; gap: 16px; }
+    .brand-lockup { display: inline-flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.03em; }
+    .nav-links { display: flex; align-items: center; gap: 28px; font-size: 13.5px; font-weight: 500; color: #C7DDD4; }
+    .nav-links a:hover, .nav-links a.active { color: #34D399; font-weight: 600; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .lang-pill {
+      display: inline-flex; align-items: center; background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(167,243,208,0.22); border-radius: 999px; padding: 3px;
+    }
+    .lang-pill a { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #B4CFC4; }
+    .lang-pill a.active { background: var(--brand); color: #FFFFFF; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 13.5px; font-weight: 600; border-radius: 999px; padding: 10px 20px;
+      transition: all 0.16s ease; border: 1px solid transparent; cursor: pointer;
+    }
+    .btn-emerald { background: var(--brand); color: #FFFFFF; box-shadow: 0 8px 24px rgba(4,120,87,0.32); }
+    .btn-emerald:hover { background: var(--brand-hover); }
+    .btn-ghost-dark { background: rgba(255,255,255,0.08); border-color: rgba(167,243,208,0.25); color: #ECFDF5; }
+    .btn-ghost-dark:hover { background: rgba(255,255,255,0.16); }
+
+    .banner-body { padding: 48px 0 58px; max-width: 700px; }
+    .eyebrow-dark {
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+      background: rgba(6,78,59,0.55); border: 1px solid rgba(52,211,153,0.32);
+      color: #A7F3D0; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px;
+    }
+    .banner-body h1 { font-size: clamp(32px, 4.2vw, 46px); line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 14px; color: #FFFFFF; }
+    .banner-body h1 span { color: var(--brand-mint); }
+    .banner-body p { font-size: 15.5px; line-height: 1.68; color: #C7DDD4; }
+
+    /* Main Contact Grid */
+    .contact-sec { padding: 64px 0 80px; }
+    .contact-grid { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 28px; align-items: start; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px;
+      box-shadow: 0 12px 32px rgba(12,26,22,0.05);
+    }
+    .info-item {
+      display: flex; align-items: flex-start; gap: 14px; padding: 16px;
+      background: #F8FBFA; border: 1px solid var(--border); border-radius: 14px; margin-bottom: 12px;
+    }
+    .info-ico {
+      width: 40px; height: 40px; border-radius: 11px; background: var(--brand-soft);
+      border: 1px solid var(--brand-border); color: var(--brand);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .info-item h4 { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .info-item p { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+    .faq-box { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .faq-item { margin-bottom: 14px; }
+    .faq-item strong { display: block; font-size: 13.5px; color: var(--text); margin-bottom: 4px; }
+    .faq-item span { font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
+
+    /* Form */
+    .flash-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+    .flash-box { padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; border: 1px solid; }
+    .flash-success { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+    .flash-warning { background: #FFFBEB; border-color: #FDE68A; color: #B45309; }
+    .flash-danger  { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }
+
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .input-ctrl {
+      width: 100%; padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: #F9FCFA; color: var(--text); font-size: 14px; font-family: inherit; outline: none;
+      transition: border-color 0.16s, box-shadow 0.16s, background 0.16s;
+    }
+    .input-ctrl:focus { border-color: var(--brand); background: #FFFFFF; box-shadow: 0 0 0 3px rgba(4,120,87,0.12); }
+    textarea.input-ctrl { min-height: 130px; resize: vertical; line-height: 1.6; }
+
+    .btn-submit {
+      width: 100%; padding: 13px 20px; border-radius: 12px; border: none;
+      background: var(--brand); color: #FFFFFF; font-size: 14.5px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(4,120,87,0.24); transition: background 0.16s, transform 0.16s;
+    }
+    .btn-submit:hover { background: var(--brand-hover); transform: translateY(-1px); }
+
+    footer.site-footer {
+      background: var(--hero-dark); color: #B4CFC4; padding: 52px 0 32px;
+      border-top: 1px solid rgba(52,211,153,0.16);
+    }
+    .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 28px; padding-bottom: 32px; border-bottom: 1px solid rgba(167,243,208,0.12); }
+    .footer-col h4 { color: #FFFFFF; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+    .footer-col a { display: block; font-size: 13.5px; color: #9BB8AC; margin-bottom: 8px; }
+    .footer-col a:hover { color: var(--brand-mint); }
+    .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 22px; font-size: 12.5px; color: #79998C; }
+
+    @media (max-width: 900px) {
+      .contact-grid, .footer-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero-banner">
+    <img class="bg" src="{{ url_for('static', filename='img/verix-hero-bg.jpg') }}" alt="Verix Contact" />
+    <div class="scrim"></div>
+    <div class="container">
+      <nav class="navbar">
+        <a href="{{ url_for('landing') }}" class="brand-lockup" aria-label="Verix">
+          <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="10" fill="#FFFFFF" stroke="rgba(167,243,208,0.45)" stroke-width="1.5"/>
+            <path d="M9.5 11.5H16L21.4 28H15.6L9.5 11.5Z" fill="#064E3B"/>
+            <path d="M30.5 11.5H24.4L20.2 23.7L23.1 28L30.5 11.5Z" fill="#047857"/>
+            <path d="M24.4 11.5H30.5L28.2 16.7H22.6L24.4 11.5Z" fill="#34D399"/>
+          </svg>
+          <span><span style="color:#FFFFFF;">Veri</span><span style="color:#34D399;">x</span></span>
+        </a>
+
+        <div class="nav-links">
+          <a href="{{ url_for('landing') }}">{{ tr('Beranda', 'Home') }}</a>
+          <a href="{{ url_for('about_page') }}">{{ tr('Tentang', 'About') }}</a>
+          <a href="{{ url_for('landing') }}#serangan">{{ tr('Jenis Serangan', 'Attack Types') }}</a>
+          <a href="{{ url_for('contact_page') }}" class="active">{{ tr('Kontak', 'Contact') }}</a>
+        </div>
+
+        <div class="nav-actions">
+          <div class="lang-pill">
+            <a href="{{ url_for('set_lang', lang_code='id') }}" class="{{ 'active' if lang != 'en' else '' }}">ID</a>
+            <a href="{{ url_for('set_lang', lang_code='en') }}" class="{{ 'active' if lang == 'en' else '' }}">EN</a>
+          </div>
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('index') }}" class="btn btn-emerald">{{ tr('Dashboard', 'Dashboard') }} →</a>
+          {% else %}
+            <a href="{{ url_for('login') }}" class="btn btn-ghost-dark">{{ tr('Masuk', 'Sign In') }}</a>
+            <a href="{{ url_for('register') }}" class="btn btn-emerald">{{ tr('Daftar Gratis', 'Get Started') }} ↗</a>
+          {% endif %}
+        </div>
+      </nav>
+
+      <div class="banner-body">
+        <span class="eyebrow-dark">{{ tr('Hubungi Tim Verix', 'Contact Verix Team') }}</span>
+        <h1>{{ tr('Ada Pertanyaan Soal', 'Questions About') }} <span>{{ tr('Proteksi Website Anda?', 'Protecting Your Website?') }}</span></h1>
+        <p>
+          {{ tr(
+            'Kirimkan pesan kepada tim kami untuk bantuan konfigurasi Reverse Proxy WAF, pemasangan PHP Agent, pelaporan bug, atau kolaborasi riset keamanan.',
+            'Send a message to our team for Reverse Proxy WAF setup, PHP Agent integration, bug reports, or security research collaboration.'
+          ) }}
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <main class="contact-sec">
+    <div class="container">
+      <div class="contact-grid">
+        <!-- Info Column -->
+        <div class="card">
+          <h2 style="font-size:21px;margin-bottom:6px;">{{ tr('Saluran Dukungan', 'Support Channels') }}</h2>
+          <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:20px;">
+            {{ tr('Kami siap membantu integrasi keamanan aplikasi web Anda.', 'We are ready to assist with your web application security integration.') }}
+          </p>
+
+          <div class="info-item">
+            <div class="info-ico">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </div>
+            <div>
+              <h4>{{ tr('Email Tim Keamanan', 'Security Team Email') }}</h4>
+              <p class="mono" style="color:var(--brand);font-weight:600;">security@verix.local</p>
+              <p style="margin-top:2px;">{{ tr('Untuk dukungan teknis & laporan insiden.', 'For technical support & incident inquiries.') }}</p>
+            </div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-ico">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </div>
+            <div>
+              <h4>{{ tr('Notifikasi Bot Telegram', 'Telegram Bot Alerts') }}</h4>
+              <p>{{ tr('Hubungkan akun analis Anda langsung dari menu Notifikasi Telegram di dalam Dashboard Verix.', 'Link your analyst account directly from the Telegram Alerts menu inside the Verix Dashboard.') }}</p>
+            </div>
+          </div>
+
+          <div class="info-item">
+            <div class="info-ico">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div>
+              <h4>{{ tr('Jam Operasional', 'Response Hours') }}</h4>
+              <p>{{ tr('Senin – Jumat, 08:00 – 17:00 WIB (Pemantauan WAF otomatis aktif 24/7).', 'Monday – Friday, 08:00 – 17:00 WIB (Automated WAF monitoring runs 24/7).') }}</p>
+            </div>
+          </div>
+
+          <div class="faq-box">
+            <h3 style="font-size:15px;margin-bottom:12px;color:var(--brand);">{{ tr('Pertanyaan Singkat', 'Quick FAQ') }}</h3>
+            <div class="faq-item">
+              <strong>{{ tr('Apakah integrasi WAF mengubah kode website saya?', 'Does WAF integration require changing my app code?') }}</strong>
+              <span>{{ tr('Tidak. Mode Reverse Proxy WAF bekerja tanpa ubah kode, sementara PHP Agent cukup 1 baris require.', 'No. Reverse Proxy WAF mode needs zero code changes, while the PHP Agent only requires a single include line.') }}</span>
+            </div>
+            <div class="faq-item" style="margin-bottom:0;">
+              <strong>{{ tr('Apakah akun Google bisa langsung digunakan untuk masuk?', 'Can I sign in directly with a Google account?') }}</strong>
+              <span>{{ tr('Ya, Anda dapat masuk atau mendaftar langsung melalui tombol Masuk dengan Google di halaman Login.', 'Yes, you can sign in or register directly via the Continue with Google button on the Login page.') }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact Form Column -->
+        <div class="card">
+          <h2 style="font-size:22px;margin-bottom:6px;">{{ tr('Kirim Pesan', 'Send a Message') }}</h2>
+          <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:22px;">
+            {{ tr('Lengkapi formulir di bawah ini dan tim kami akan segera menindaklanjuti.', 'Complete the form below and our team will follow up shortly.') }}
+          </p>
+
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-list">
+              {% for category, message in messages %}
+                <div class="flash-box flash-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          {% endwith %}
+
+          <form method="POST" action="{{ url_for('contact_page') }}">
+            <div class="field">
+              <label for="name">{{ tr('Nama Lengkap', 'Full Name') }}</label>
+              <input type="text" id="name" name="name" class="input-ctrl" placeholder="{{ tr('Nama Anda', 'Your name') }}" required />
+            </div>
+
+            <div class="field">
+              <label for="email">{{ tr('Alamat Email', 'Email Address') }}</label>
+              <input type="email" id="email" name="email" class="input-ctrl" placeholder="nama@domain.com" required />
+            </div>
+
+            <div class="field">
+              <label for="topic">{{ tr('Topik Pertanyaan', 'Topic') }}</label>
+              <select id="topic" name="topic" class="input-ctrl">
+                <option value="Integrasi WAF & Agent">{{ tr('Integrasi WAF & PHP Agent', 'WAF & PHP Agent Integration') }}</option>
+                <option value="Dukungan Teknis">{{ tr('Dukungan Teknis & Dashboard', 'Technical & Dashboard Support') }}</option>
+                <option value="Pelaporan Bug">{{ tr('Pelaporan Bug / Keamanan', 'Bug / Security Report') }}</option>
+                <option value="Kolaborasi">{{ tr('Kolaborasi & Lainnya', 'Collaboration & Other') }}</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="message">{{ tr('Pesan Anda', 'Your Message') }}</label>
+              <textarea id="message" name="message" class="input-ctrl" placeholder="{{ tr('Tuliskan detail pertanyaan atau kebutuhan proteksi website Anda...', 'Describe your question or web protection needs...') }}" required></textarea>
+            </div>
+
+            {% if recaptcha_enabled %}
+            <div style="margin:14px 0 16px;display:flex;justify-content:center;">
+              <div class="g-recaptcha" data-sitekey="{{ recaptcha_site_key }}"></div>
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn-submit">{{ tr('Kirim Pesan Sekarang', 'Send Message') }} →</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="{{ url_for('landing') }}" class="brand-lockup" style="margin-bottom:12px;">
+            <svg width="32" height="32" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="40" height="40" rx="10" fill="#FFFFFF" stroke="rgba(167,243,208,0.4)" stroke-width="1.5"/>
+              <path d="M9.5 11.5H16L21.4 28H15.6L9.5 11.5Z" fill="#064E3B"/>
+              <path d="M30.5 11.5H24.4L20.2 23.7L23.1 28L30.5 11.5Z" fill="#047857"/>
+              <path d="M24.4 11.5H30.5L28.2 16.7H22.6L24.4 11.5Z" fill="#34D399"/>
+            </svg>
+            <span><span style="color:#FFFFFF;">Veri</span><span style="color:#34D399;">x</span></span>
+          </a>
+          <p style="font-size:13.5px;line-height:1.65;max-width:320px;color:#9BB8AC;">
+            {{ tr('Platform Network Intrusion Detection & Web Application Firewall berbasis Multi-Tier XGBoost.', 'Multi-Tier XGBoost Network Intrusion Detection & Web Application Firewall platform.') }}
+          </p>
+        </div>
+        <div class="footer-col">
+          <h4>{{ tr('Navigasi', 'Navigation') }}</h4>
+          <a href="{{ url_for('landing') }}">{{ tr('Beranda', 'Home') }}</a>
+          <a href="{{ url_for('about_page') }}">{{ tr('Tentang Kami', 'About Us') }}</a>
+          <a href="{{ url_for('landing') }}#serangan">{{ tr('Jenis Serangan', 'Attack Types') }}</a>
+          <a href="{{ url_for('contact_page') }}">{{ tr('Kontak', 'Contact') }}</a>
+        </div>
+        <div class="footer-col">
+          <h4>{{ tr('Portal Akses', 'Access Portals') }}</h4>
+          <a href="{{ url_for('login') }}">{{ tr('Login Analis', 'Analyst Login') }}</a>
+          <a href="{{ url_for('register') }}">{{ tr('Registrasi Akun', 'Create Account') }}</a>
+        </div>
+        <div class="footer-col">
+          <h4>{{ tr('Bahasa / Language', 'Language / Bahasa') }}</h4>
+          <div class="lang-pill" style="margin-top:4px;">
+            <a href="{{ url_for('set_lang', lang_code='id') }}" class="{{ 'active' if lang != 'en' else '' }}">Indonesia (ID)</a>
+            <a href="{{ url_for('set_lang', lang_code='en') }}" class="{{ 'active' if lang == 'en' else '' }}">English (EN)</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© Verix Security Platform · Multi-Tier Pure XGBoost NIDS &amp; WAF</span>
+        <span>{{ tr('Keamanan Sistem Web Real-Time', 'Real-Time Web Security Operations') }}</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
