@@ -52,10 +52,9 @@ Live Demo: [https://verix.my.id](https://verix.my.id)
 
 | Komponen | Teknologi |
 | :--- | :--- |
-| **Backend** | Python 3, Flask 3, Flask-Login, Gunicorn (`--workers 1 --threads 8`), Werkzeug `ProxyFix` |
-| **Database** | PostgreSQL (**Supabase Pooler** dengan SSL & SQLAlchemy `pool_pre_ping`) |
+| **Backend** | Python 3, Flask 3, Flask-Login, Gunicorn, Werkzeug `ProxyFix` |
+| **Database** | PostgreSQL (SQLAlchemy + `pool_pre_ping`) |
 | **Machine Learning** | XGBoost Classifier (CIC-IDS2017 Flow & Character TF-IDF L7 Payload), scikit-learn, pandas |
-| **Web Server & Tunnel** | Hardened Nginx + Cloudflare Tunnel (`cloudflared`) |
 | **Autentikasi & Bot** | Google OAuth 2.0, Google reCAPTCHA v2, Telegram Bot API |
 | **AI Copilot** | Gemini LLM / Rule-based Security Assistant |
 
@@ -68,9 +67,7 @@ Project NIDS/
 ├── app.py                        # Entry point utama Flask, WAF Gateway, Anti-SSRF, Auth & API
 ├── config.py                     # Konfigurasi environment, DB Pooler, OAuth & reCAPTCHA
 ├── models.py                     # Skema SQLAlchemy (User, Website, Alert, LogEntry, Audit, dll.)
-├── requirements.txt              # Dependensi Python + Gunicorn
-├── deploy.sh                     # Script setup server VPS Ubuntu 24.04 (Nginx + Gunicorn + Cloudflare Tunnel)
-├── update-deploy.sh.example      # Template script sinkronisasi rsync dari lokal ke VPS
+├── requirements.txt              # Dependensi Python
 ├── .env.example                  # Template variabel environment (tanpa kredensial asli)
 ├── routes/
 │   └── superadmin.py             # Blueprint portal Superadmin terisolasi
@@ -116,19 +113,3 @@ Project NIDS/
    python app.py
    ```
    Buka `http://localhost:5000`.
-
----
-
-## Deployment ke VPS Ubuntu 24.04 (Nginx + Gunicorn + Cloudflare Tunnel)
-
-1. Salin `update-deploy.sh.example` menjadi `update-deploy.sh` *(file ini diabaikan oleh `.gitignore` agar IP/port SSH Anda tidak bocor ke GitHub)* lalu isi `VPS_HOST`, `VPS_PORT`, dan `DOMAIN`.
-2. Jalankan deploy awal:
-   ```bash
-   ./update-deploy.sh
-   ```
-   Script akan menyinkronkan kode via `rsync`, menyiapkan Swap 2 GB, virtualenv, `systemd` Gunicorn (`--workers 1 --threads 8`), Hardened Nginx, dan **Cloudflare Tunnel** interaktif.
-3. Untuk update perubahan kode berikutnya:
-   ```bash
-   ./update-deploy.sh --quick
-   ```
-4. Pastikan domain produksi ditambahkan pada **Google Cloud Console (Authorized Redirect URI: `https://<domain>/auth/google/callback`)** dan **Google reCAPTCHA Admin (Domains)**.

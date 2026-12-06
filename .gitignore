@@ -9,7 +9,9 @@ __pycache__/
 env/
 venv/
 ENV/
+deploy.sh
 update-deploy.sh
+update-deploy.sh.example
 data/contact_messages.json
 
 # IDE & Editor files
