@@ -1,7 +1,6 @@
 # Verix — Multi-Tier XGBoost NIDS & Web Application Firewall
 
-**Kelompok 10 | AI for Security**  
-Live Demo: [https://verix.my.id](https://verix.my.id)
+ Website: [https://verix.my.id](https://verix.my.id)
 
 ---
 
