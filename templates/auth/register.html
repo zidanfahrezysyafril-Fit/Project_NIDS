@@ -524,22 +524,37 @@
         {% endif %}
         {% endwith %}
 
-        <a href="{{ url_for('google_login') }}" class="btn-google" id="btn-google-register">
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#4285F4"
-              d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z" />
-            <path fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.14-4.06 1.14-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z" />
-            <path fill="#FBBC05"
-              d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.1z" />
-            <path fill="#EA4335"
-              d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.1C6.23 6.88 8.88 4.77 12 4.77z" />
+        {% if google_oauth_enabled %}
+        <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;padding:14px 16px;margin-bottom:18px;">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#065F46;margin-bottom:6px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+            <span>{{ tr('Verifikasi Akun Google Wajib (Anti Email Bodong)', 'Google Account Verification Required (Anti-Fake Email)') }}</span>
+          </div>
+          <p style="font-size:12.5px;color:#064E3B;line-height:1.55;margin:0;">
+            {{ tr(
+              'Untuk mencegah akun palsu dan email bodong, pendaftaran akun baru di Verix hanya menerima email Gmail / Google yang benar-benar terdaftar dan terverifikasi langsung oleh Google.',
+              'To prevent fake accounts and bogus emails, new Verix registrations only accept genuine Gmail / Google accounts verified directly by Google.'
+            ) }}
+          </p>
+        </div>
+
+        <a href="{{ url_for('google_login') }}" class="btn-submit" id="btn-google-register"
+           style="display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;margin-bottom:16px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="background:#FFFFFF;border-radius:50%;padding:2px;">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.14-4.06 1.14-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z" />
+            <path fill="#FBBC05" d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.1z" />
+            <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.1C6.23 6.88 8.88 4.77 12 4.77z" />
           </svg>
-          <span>{{ tr('Daftar / Masuk dengan Google', 'Continue with Google') }}</span>
+          <span>{{ tr('Daftar dengan Akun Google', 'Sign up with Google Account') }} →</span>
         </a>
 
-        <div class="divider">{{ tr('atau daftar dengan email', 'or register with email') }}</div>
-
+        <ul style="list-style:none;padding:12px 14px;margin:0;background:#F8FBFA;border:1px solid #DCE7E2;border-radius:12px;display:flex;flex-direction:column;gap:7px;font-size:12px;color:#425B53;">
+          <li>✓ {{ tr('Hanya email/Gmail asli yang aktif di Google yang bisa mendaftar', 'Only active, Google-verified Gmail/Google emails can register') }}</li>
+          <li>✓ {{ tr('Otomatis memblokir email palsu, sementara (temp-mail), dan bot', 'Automatically blocks fake, disposable (temp-mail), and bot signups') }}</li>
+          <li>✓ {{ tr('Masuk lebih aman & cepat dengan 1 klik tanpa rawan lupa sandi', 'Faster & safer 1-click sign-in without password risk') }}</li>
+        </ul>
+        {% else %}
         <form method="POST" action="{{ url_for('register') }}" id="register-form" autocomplete="on">
           <div class="field">
             <label for="name">{{ tr('Nama Lengkap', 'Full Name') }}</label>
@@ -548,8 +563,8 @@
           </div>
 
           <div class="field">
-            <label for="email">{{ tr('Alamat Email', 'Email Address') }}</label>
-            <input type="email" id="email" name="email" class="input-ctrl" placeholder="nama@gmail.com" required />
+            <label for="email">{{ tr('Alamat Email Google / Gmail', 'Google / Gmail Address') }}</label>
+            <input type="email" id="email" name="email" class="input-ctrl" placeholder="{{ tr('nama@gmail.com', 'name@gmail.com') }}" required />
           </div>
 
           <div class="field">
@@ -565,15 +580,13 @@
               <div class="pw-bar" id="pb3"></div>
               <div class="pw-bar" id="pb4"></div>
             </div>
-            <div class="pw-hint" id="pw-hint">{{ tr('Penuhi semua syarat kata sandi di bawah ini:', 'Meet all password
-              requirements below:') }}</div>
+            <div class="pw-hint" id="pw-hint">{{ tr('Penuhi semua syarat kata sandi di bawah ini:', 'Meet all password requirements below:') }}</div>
             <ul class="pw-rules" id="pw-rules">
               <li id="r-len"><span class="rk">•</span>{{ tr('Min. 8 karakter', 'Min. 8 characters') }}</li>
               <li id="r-up"><span class="rk">•</span>{{ tr('Huruf besar (A-Z)', 'Uppercase (A-Z)') }}</li>
               <li id="r-low"><span class="rk">•</span>{{ tr('Huruf kecil (a-z)', 'Lowercase (a-z)') }}</li>
               <li id="r-num"><span class="rk">•</span>{{ tr('Angka (0-9)', 'Number (0-9)') }}</li>
-              <li id="r-sym" style="grid-column:span 2;"><span class="rk">•</span>{{ tr('Simbol spesial (!@#$%^&*
-                dll.)', 'Special symbol (!@#$%^&* etc.)') }}</li>
+              <li id="r-sym" style="grid-column:span 2;"><span class="rk">•</span>{{ tr('Simbol spesial (!@#$%^&* dll.)', 'Special symbol (!@#$%^&* etc.)') }}</li>
             </ul>
           </div>
 
@@ -588,15 +601,13 @@
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               <path d="M9 12l2 2 4-4" />
             </svg>
-            <span>{{ tr('Proteksi reCAPTCHA v2 siap aktif setelah RECAPTCHA_SITE_KEY &amp; SECRET_KEY diisi di .env.',
-              'reCAPTCHA v2 activates automatically once RECAPTCHA_SITE_KEY &amp; SECRET_KEY are set in .env.')
-              }}</span>
+            <span>{{ tr('Proteksi reCAPTCHA v2 siap aktif setelah RECAPTCHA_SITE_KEY &amp; SECRET_KEY diisi di .env.', 'reCAPTCHA v2 activates automatically once RECAPTCHA_SITE_KEY &amp; SECRET_KEY are set in .env.') }}</span>
           </div>
           {% endif %}
 
-          <button type="submit" class="btn-submit" id="btn-register-submit">{{ tr('Daftar Akun Analis', 'Create Analyst
-            Account') }} →</button>
+          <button type="submit" class="btn-submit" id="btn-register-submit">{{ tr('Daftar Akun Analis', 'Create Analyst Account') }} →</button>
         </form>
+        {% endif %}
 
         <div class="card-footer">
           {{ tr('Sudah memiliki akun?', 'Already have an account?') }}

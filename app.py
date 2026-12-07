@@ -33,6 +33,7 @@ from services.assistant_service import answer_security_question
 from services.mitigation_guide import get_mitigation
 from services.live_sniffer import live_sniffer
 from services.self_defense import inspect_platform_request, record_failed_login
+from services.i18n import translate_html_to_en, translate_text, JS_EN_MAP
 import services.telegram_listener as telegram_listener
 from utils.auth import superadmin_required, log_admin_action
 from routes.superadmin import superadmin_bp
@@ -66,6 +67,30 @@ def forbidden_error(e):
 # Inisialisasi Live Sniffer Service
 live_sniffer.app = app
 live_sniffer.start(mode='Hybrid Live Sniffing')
+
+
+@app.after_request
+def _translate_en_response(response):
+    """Terjemahkan otomatis seluruh halaman HTML Verix ke Bahasa Inggris saat mode EN aktif."""
+    try:
+        if session.get('lang') != 'en':
+            return response
+        if request.path.startswith(('/gateway/', '/static/')):
+            return response
+        if response.direct_passthrough:
+            return response
+        ctype = (response.content_type or '').lower()
+        if 'text/html' not in ctype:
+            return response
+        raw_html = response.get_data(as_text=True)
+        if not raw_html:
+            return response
+        translated = translate_html_to_en(raw_html)
+        if translated != raw_html:
+            response.set_data(translated)
+    except Exception:
+        pass
+    return response
 
 
 @app.before_request
@@ -110,6 +135,7 @@ def _inject_i18n_and_brand():
         'recaptcha_site_key': recaptcha_site_key,
         'recaptcha_enabled': bool(recaptcha_site_key and recaptcha_secret_key),
         'google_oauth_enabled': bool(google_client_id and google_client_secret),
+        'js_en_map': JS_EN_MAP,
     }
 
 
@@ -419,11 +445,85 @@ def _complete_user_login(user, via_google=False):
     return redirect(url_for('websites'))
 
 
+DISPOSABLE_EMAIL_DOMAINS = {
+    'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'guerrillamail.org',
+    'tempmail.com', 'temp-mail.org', 'temp-mail.io', '10minutemail.com', '10minutemail.net',
+    'yopmail.com', 'yopmail.fr', 'sharklasers.com', 'throwawaymail.com', 'maildrop.cc',
+    'fakeinbox.com', 'trashmail.com', 'getnada.com', 'nada.email', 'dispostable.com',
+    'moakt.com', 'emailondeck.com', 'mohmal.com', 'tempmailo.com', 'minutemail.com',
+    'mailnesia.com', 'mytemp.email', 'burnermail.io', 'dropmail.me', 'inboxkitten.com',
+    'example.com', 'example.org', 'example.net', 'test.com', 'localhost', 'invalid',
+}
+_google_mx_cache = {}
+
+
+def is_google_managed_domain(domain: str) -> bool:
+    """Cek apakah domain adalah Gmail atau Google Workspace (MX mengarah ke server mail Google)."""
+    dom = (domain or '').strip().lower().rstrip('.')
+    if not dom or dom in DISPOSABLE_EMAIL_DOMAINS:
+        return False
+    if dom in ('gmail.com', 'googlemail.com'):
+        return True
+    now = time.time()
+    cached = _google_mx_cache.get(dom)
+    if cached and (now - cached[1]) < 3600:
+        return cached[0]
+    is_google = False
+    try:
+        resp = google_api_session.get(
+            f'https://dns.google/resolve?name={urllib.parse.quote(dom)}&type=MX',
+            timeout=4,
+        )
+        if resp.ok:
+            data = resp.json() or {}
+            for ans in (data.get('Answer') or []):
+                mx_val = str(ans.get('data') or '').lower()
+                if any(g in mx_val for g in ('google.com', 'googlemail.com', 'smtp.google.com')):
+                    is_google = True
+                    break
+    except Exception:
+        is_google = False
+    _google_mx_cache[dom] = (is_google, now)
+    return is_google
+
+
+def validate_google_email(email: str, lang: str = 'id'):
+    """Validasi ketat agar hanya email/Gmail resmi yang terdaftar di ekosistem Google yang diterima."""
+    em = (email or '').strip().lower()
+    if not re.match(r'^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,253}\.[a-z]{2,24}$', em):
+        return False, (
+            'Invalid email address format.'
+            if lang == 'en'
+            else 'Format alamat email tidak valid.'
+        )
+    local_part, _, domain = em.partition('@')
+    if '..' in local_part or local_part.startswith('.') or local_part.endswith('.'):
+        return False, (
+            'Invalid email address format.'
+            if lang == 'en'
+            else 'Format alamat email tidak valid.'
+        )
+    if domain in DISPOSABLE_EMAIL_DOMAINS:
+        return False, (
+            'Disposable or fake email domains are not allowed. Please use a real Google/Gmail account.'
+            if lang == 'en'
+            else 'Email sementara / bodong tidak diperbolehkan. Gunakan akun Google / Gmail asli Anda.'
+        )
+    if not is_google_managed_domain(domain):
+        return False, (
+            'Only verified Google / Gmail accounts are allowed to access Verix.'
+            if lang == 'en'
+            else 'Hanya email Gmail atau domain yang terdaftar di Google yang diperbolehkan di Verix.'
+        )
+    return True, ''
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('index'))
     if request.method == 'POST':
+        lang = session.get('lang', 'id')
         ok_captcha, captcha_err = verify_recaptcha(
             request.form.get('g-recaptcha-response', ''),
             request.remote_addr,
@@ -434,11 +534,21 @@ def login():
 
         email    = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
+        ok_em, em_err = validate_google_email(email, lang=lang)
+        if not ok_em:
+            flash(em_err, 'warning')
+            return redirect(url_for('login'))
+
         user = User.query.filter(User.email.ilike(email)).first() if email else None
         if user and user.check_password(password):
             return _complete_user_login(user, via_google=False)
         record_failed_login(app, 'User', email=email)
-        flash('Email atau password salah.', 'danger')
+        flash(
+            'Invalid email or password. If you registered with Google, click "Continue with Google".'
+            if lang == 'en'
+            else 'Email atau password salah. Jika akun Anda terdaftar lewat Google, silakan klik "Masuk dengan Google".',
+            'danger',
+        )
     return render_template('auth/login.html')
 
 
@@ -575,6 +685,20 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for('index'))
     if request.method == 'POST':
+        lang = session.get('lang', 'id')
+        google_oauth_active = bool(
+            (app.config.get('GOOGLE_CLIENT_ID') or '').strip()
+            and (app.config.get('GOOGLE_CLIENT_SECRET') or '').strip()
+        )
+        if google_oauth_active:
+            flash(
+                'To prevent fake emails, new account registration requires Google verification. Click "Sign up with Google" below.'
+                if lang == 'en'
+                else 'Untuk mencegah email bodong, pendaftaran akun baru wajib menggunakan verifikasi Google. Silakan klik "Daftar dengan Akun Google" di bawah.',
+                'warning',
+            )
+            return redirect(url_for('register'))
+
         ok_captcha, captcha_err = verify_recaptcha(
             request.form.get('g-recaptcha-response', ''),
             request.remote_addr,
@@ -586,19 +710,19 @@ def register():
         name     = request.form.get('name', '').strip()
         email    = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
-        lang     = session.get('lang', 'id')
         if not name or not email or not password:
-            flash('Semua field wajib diisi.', 'warning')
+            flash('All fields are required.' if lang == 'en' else 'Semua field wajib diisi.', 'warning')
             return redirect(url_for('register'))
-        if '@' not in email or '.' not in email.split('@')[-1]:
-            flash('Format alamat email tidak valid.', 'warning')
+        ok_em, em_err = validate_google_email(email, lang=lang)
+        if not ok_em:
+            flash(em_err, 'warning')
             return redirect(url_for('register'))
         ok_pw, pw_err = validate_strong_password(password, lang=lang)
         if not ok_pw:
             flash(pw_err, 'warning')
             return redirect(url_for('register'))
         if User.query.filter(User.email.ilike(email)).first():
-            flash('Email sudah terdaftar. Silakan login.', 'warning')
+            flash('Email is already registered. Please sign in.' if lang == 'en' else 'Email sudah terdaftar. Silakan login.', 'warning')
             return redirect(url_for('login'))
         # Generate username unik dari prefix email
         base = (email.split('@')[0] or 'user')[:40]
@@ -611,8 +735,7 @@ def register():
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
-        # Jangan auto-login — arahkan ke login
-        flash('Akun berhasil dibuat! Silakan login untuk melanjutkan.', 'success')
+        flash('Account created! Please sign in to continue.' if lang == 'en' else 'Akun berhasil dibuat! Silakan login untuk melanjutkan.', 'success')
         return redirect(url_for('login'))
     return render_template('auth/register.html')
 

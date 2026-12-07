@@ -753,6 +753,36 @@
         observer.observe(_origBadge, { childList: true, subtree: true, characterData: true });
       }
     }
+    {% if lang == 'en' %}
+    (function () {
+      const enMap = {{ js_en_map | tojson }};
+      const keys = Object.keys(enMap).sort((a, b) => b.length - a.length);
+      const skipTags = new Set(['SCRIPT', 'STYLE', 'PRE', 'CODE', 'TEXTAREA']);
+      function translateNode(node) {
+        if (!node) return;
+        if (node.nodeType === 3) {
+          let txt = node.nodeValue || '';
+          let changed = false;
+          for (const k of keys) {
+            if (txt.includes(k)) {
+              txt = txt.split(k).join(enMap[k]);
+              changed = true;
+            }
+          }
+          if (changed) node.nodeValue = txt;
+        } else if (node.nodeType === 1 && !skipTags.has(node.tagName)) {
+          for (const ch of node.childNodes) translateNode(ch);
+        }
+      }
+      const mo = new MutationObserver((muts) => {
+        for (const m of muts) {
+          for (const n of m.addedNodes) translateNode(n);
+          if (m.type === 'characterData') translateNode(m.target);
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    })();
+    {% endif %}
   </script>
 </body>
 

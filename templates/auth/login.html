@@ -411,12 +411,12 @@
           <span>{{ tr('Masuk dengan Google', 'Continue with Google') }}</span>
         </a>
 
-        <div class="divider">{{ tr('atau masuk dengan email', 'or sign in with email') }}</div>
+        <div class="divider">{{ tr('atau masuk dengan akun Google/Gmail terdaftar', 'or sign in with a registered Google/Gmail account') }}</div>
 
         <form method="POST" action="{{ url_for('login') }}" autocomplete="on">
           <div class="field">
-            <label for="email">{{ tr('Alamat Email', 'Email Address') }}</label>
-            <input type="email" id="email" name="email" class="input-ctrl" placeholder="nama@domain.com" required autofocus />
+            <label for="email">{{ tr('Alamat Email Google / Gmail', 'Google / Gmail Address') }}</label>
+            <input type="email" id="email" name="email" class="input-ctrl" placeholder="{{ tr('nama@gmail.com', 'name@gmail.com') }}" required autofocus />
           </div>
 
           <div class="field">
