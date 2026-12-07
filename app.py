@@ -309,6 +309,7 @@ def verify_recaptcha(token: str, remote_ip: str = ''):
         # Mode pengembangan sebelum kunci reCAPTCHA diisi di .env
         return True, ''
     lang = session.get('lang', 'id')
+    token = (token or '').strip()
     if not token:
         msg = (
             'Please complete the reCAPTCHA verification first.'
@@ -345,7 +346,8 @@ def verify_recaptcha(token: str, remote_ip: str = ''):
 
     error_codes = payload.get('error-codes') or []
     app.logger.warning(
-        f"[reCAPTCHA] Verifikasi ditolak: errors={error_codes} hostname={payload.get('hostname')} exc={last_exc}"
+        f"[reCAPTCHA] Verifikasi ditolak: errors={error_codes} hostname={payload.get('hostname')} "
+        f"token_len={len(token)} site_tail={site_key[-6:]} sec_tail={secret_key[-6:]} exc={last_exc}"
     )
 
     if last_exc is not None and not error_codes:
