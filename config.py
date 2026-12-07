@@ -93,6 +93,13 @@ class Config:
     RECAPTCHA_SITE_KEY = os.environ.get('RECAPTCHA_SITE_KEY', '').strip()
     RECAPTCHA_SECRET_KEY = os.environ.get('RECAPTCHA_SECRET_KEY', '').strip()
 
+    # Gmail SMTP untuk Verifikasi Email OTP Pendaftaran
+    SMTP_HOST = os.environ.get('SMTP_HOST', 'smtp.gmail.com').strip()
+    SMTP_PORT = int(os.environ.get('SMTP_PORT', 587))
+    SMTP_USER = os.environ.get('SMTP_USER', 'zidanfahrezysyafril@gmail.com').strip()
+    SMTP_PASSWORD = os.environ.get('SMTP_PASSWORD', '').strip()
+    SMTP_SENDER_NAME = os.environ.get('SMTP_SENDER_NAME', 'Verix Developer').strip()
+
     # Keamanan Anti-SSRF untuk pendaftaran website publik (default: blokir IP lokal/privat/metadata)
     ALLOW_PRIVATE_TARGETS = os.environ.get('ALLOW_PRIVATE_TARGETS', '0').strip().lower() in ('1', 'true', 'yes')
     

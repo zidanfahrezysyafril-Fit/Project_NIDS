@@ -413,16 +413,30 @@
 
         <div class="divider">{{ tr('atau masuk dengan akun Google/Gmail terdaftar', 'or sign in with a registered Google/Gmail account') }}</div>
 
+        {% if lockout_remaining and lockout_remaining > 0 %}
+        <div id="login-lockout-box" style="background:#FEF2F2;border:1.5px solid #FCA5A5;border-radius:12px;padding:13px 15px;margin-bottom:16px;color:#991B1B;font-size:13px;line-height:1.55;">
+          <div style="font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+            <span>{{ tr('Akses Login Dibatasi Sementara', 'Login Temporarily Locked') }}</span>
+            <span id="login-lockout-timer" style="font-family:'JetBrains Mono',monospace;background:#DC2626;color:#FFFFFF;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;">
+              {{ '%02d:%02d'|format(lockout_remaining // 60, lockout_remaining % 60) }}
+            </span>
+          </div>
+          <div id="login-lockout-desc" style="font-size:12px;color:#B91C1C;">
+            {{ tr('Anda telah 5 kali salah memasukkan password. Tunggu hitung mundur selesai untuk mencoba login lagi.', 'You reached 5 failed password attempts. Wait for the countdown to finish before trying again.') }}
+          </div>
+        </div>
+        {% endif %}
+
         <form method="POST" action="{{ url_for('login') }}" autocomplete="on">
           <div class="field">
             <label for="email">{{ tr('Alamat Email Google / Gmail', 'Google / Gmail Address') }}</label>
-            <input type="email" id="email" name="email" class="input-ctrl" placeholder="{{ tr('nama@gmail.com', 'name@gmail.com') }}" required autofocus />
+            <input type="email" id="email" name="email" class="input-ctrl" placeholder="{{ tr('nama@gmail.com', 'name@gmail.com') }}" required autofocus {% if lockout_remaining and lockout_remaining > 0 %}disabled{% endif %} />
           </div>
 
           <div class="field">
             <label for="password">{{ tr('Kata Sandi', 'Password') }}</label>
             <div class="input-wrap">
-              <input type="password" id="password" name="password" class="input-ctrl" placeholder="••••••••" required style="padding-right:70px;" />
+              <input type="password" id="password" name="password" class="input-ctrl" placeholder="••••••••" required style="padding-right:70px;" {% if lockout_remaining and lockout_remaining > 0 %}disabled{% endif %} />
               <button type="button" class="pw-btn" id="pw-toggle">{{ tr('Lihat', 'Show') }}</button>
             </div>
           </div>
@@ -438,7 +452,7 @@
           </div>
           {% endif %}
 
-          <button type="submit" class="btn-submit">{{ tr('Masuk ke Dashboard', 'Sign In to Dashboard') }} →</button>
+          <button type="submit" class="btn-submit" id="btn-login-submit" {% if lockout_remaining and lockout_remaining > 0 %}disabled style="opacity:0.55;cursor:not-allowed;"{% endif %}>{{ tr('Masuk ke Dashboard', 'Sign In to Dashboard') }} →</button>
         </form>
 
         <div class="card-footer">
@@ -463,6 +477,36 @@
         inp.type = hidden ? "text" : "password";
         btn.textContent = hidden ? "{{ tr('Sembunyikan', 'Hide') }}" : "{{ tr('Lihat', 'Show') }}";
       });
+    }
+
+    var lockSec = {{ lockout_remaining | default(0) | int }};
+    if (lockSec > 0) {
+      var lockBox = document.getElementById("login-lockout-box");
+      var lockTimer = document.getElementById("login-lockout-timer");
+      var submitBtn = document.getElementById("btn-login-submit");
+      var emailInp = document.getElementById("email");
+      var pwInp = document.getElementById("password");
+      function fmtLock(s) {
+        var m = Math.floor(s / 60);
+        var r = s % 60;
+        return (m < 10 ? "0" + m : "" + m) + ":" + (r < 10 ? "0" + r : "" + r);
+      }
+      var iv = setInterval(function() {
+        lockSec -= 1;
+        if (lockSec <= 0) {
+          clearInterval(iv);
+          if (lockBox) lockBox.style.display = "none";
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = "";
+            submitBtn.style.cursor = "";
+          }
+          if (emailInp) emailInp.disabled = false;
+          if (pwInp) pwInp.disabled = false;
+        } else if (lockTimer) {
+          lockTimer.textContent = fmtLock(lockSec);
+        }
+      }, 1000);
     }
   })();
   </script>

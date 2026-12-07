@@ -13,6 +13,9 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 import time
+import math
+import hashlib
+import threading
 import secrets
 import re
 import ipaddress
@@ -23,6 +26,7 @@ from datetime import datetime, timedelta
 from flask import Flask, render_template, redirect, url_for, request, flash, jsonify, session, Response, stream_with_context
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.security import generate_password_hash
 
 from config import Config
 from models import db, User, Website, Alert, LogEntry, TrafficMetric, ChatMessage, AdminAuditLog
@@ -34,6 +38,7 @@ from services.mitigation_guide import get_mitigation
 from services.live_sniffer import live_sniffer
 from services.self_defense import inspect_platform_request, record_failed_login
 from services.i18n import translate_html_to_en, translate_text, JS_EN_MAP
+from services.email_service import send_otp_email
 import services.telegram_listener as telegram_listener
 from utils.auth import superadmin_required, log_admin_action
 from routes.superadmin import superadmin_bp
@@ -518,12 +523,117 @@ def validate_google_email(email: str, lang: str = 'id'):
     return True, ''
 
 
+# ── Login Rate-Limit (Maks 5x Salah Password -> Lockout 60 Detik) ────────────
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCKOUT_SECONDS = 60
+_login_attempt_lock = threading.Lock()
+_login_attempt_state = {}  # key -> {'attempts': int, 'locked_until': float}
+
+
+def _get_client_ip_clean() -> str:
+    fwd = (request.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+    return (fwd or request.remote_addr or '127.0.0.1')[:64]
+
+
+def _get_login_lockout_remaining(client_ip: str, email: str = '') -> int:
+    """Ambil sisa detik lockout login (0 jika tidak terkunci). Otomatis reset jika masa 1 menit habis."""
+    now = time.time()
+    max_rem = 0
+    with _login_attempt_lock:
+        keys_to_check = [f'ip:{client_ip}']
+        if email:
+            keys_to_check.append(f'em:{client_ip}:{email.lower()}')
+        for k in keys_to_check:
+            st = _login_attempt_state.get(k)
+            if not st:
+                continue
+            lu = st.get('locked_until', 0.0)
+            if lu > now:
+                max_rem = max(max_rem, int(math.ceil(lu - now)))
+            elif lu > 0.0 and now >= lu:
+                # Masa lockout sudah habis -> reset hitungan gagal
+                _login_attempt_state.pop(k, None)
+    sess_lu = float(session.get('login_lockout_until') or 0.0)
+    if sess_lu > now:
+        max_rem = max(max_rem, int(math.ceil(sess_lu - now)))
+    elif sess_lu > 0.0:
+        session.pop('login_lockout_until', None)
+    return max_rem
+
+
+def _record_login_password_failure(client_ip: str, email: str):
+    """Catat salah password (maks 5x). Mengembalikan (remaining_attempts, locked_seconds)."""
+    now = time.time()
+    key = f'em:{client_ip}:{email.lower()}' if email else f'ip:{client_ip}'
+    ip_key = f'ip:{client_ip}'
+    with _login_attempt_lock:
+        st = _login_attempt_state.get(key)
+        if not st or (st.get('locked_until', 0.0) > 0.0 and now >= st.get('locked_until', 0.0)):
+            st = {'attempts': 0, 'locked_until': 0.0}
+        st['attempts'] += 1
+        if st['attempts'] >= LOGIN_MAX_ATTEMPTS:
+            locked_until = now + LOGIN_LOCKOUT_SECONDS
+            st['locked_until'] = locked_until
+            _login_attempt_state[key] = st
+            _login_attempt_state[ip_key] = {'attempts': LOGIN_MAX_ATTEMPTS, 'locked_until': locked_until}
+            session['login_lockout_until'] = locked_until
+            return 0, LOGIN_LOCKOUT_SECONDS
+        _login_attempt_state[key] = st
+        remaining = max(0, LOGIN_MAX_ATTEMPTS - st['attempts'])
+        return remaining, 0
+
+
+def _clear_login_failures(client_ip: str, email: str = ''):
+    with _login_attempt_lock:
+        _login_attempt_state.pop(f'ip:{client_ip}', None)
+        if email:
+            _login_attempt_state.pop(f'em:{client_ip}:{email.lower()}', None)
+    session.pop('login_lockout_until', None)
+
+
+# ── Pending Email OTP Registration Store (Berlaku 10 Menit, Resend Cooldown 60 Detik) ──
+OTP_EXPIRY_SECONDS = 600
+OTP_RESEND_COOLDOWN_SECONDS = 60
+OTP_MAX_VERIFY_ATTEMPTS = 5
+_pending_otp_lock = threading.Lock()
+_pending_otp_registrations = {}  # email -> dict
+
+
+def _hash_otp(email: str, otp_code: str) -> str:
+    return hashlib.sha256(f"{email.strip().lower()}:{otp_code.strip()}".encode('utf-8')).hexdigest()
+
+
+def _cleanup_expired_otps():
+    now = time.time()
+    with _pending_otp_lock:
+        expired = [em for em, rec in _pending_otp_registrations.items() if now > rec.get('expires_at', 0)]
+        for em in expired:
+            _pending_otp_registrations.pop(em, None)
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('index'))
+    lang = session.get('lang', 'id')
+    client_ip = _get_client_ip_clean()
+
     if request.method == 'POST':
-        lang = session.get('lang', 'id')
+        email    = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
+
+        # 1. Cek apakah sedang dalam masa lockout 1 menit (5x salah password)
+        lock_rem = _get_login_lockout_remaining(client_ip, email)
+        if lock_rem > 0:
+            flash(
+                f'Login is temporarily locked due to 5 failed attempts. Please wait {lock_rem} seconds.'
+                if lang == 'en'
+                else f'Login sementara dibatasi karena 5x salah password. Tunggu {lock_rem} detik lagi.',
+                'danger',
+            )
+            return redirect(url_for('login'))
+
+        # 2. Verifikasi Google reCAPTCHA v2
         ok_captcha, captcha_err = verify_recaptcha(
             request.form.get('g-recaptcha-response', ''),
             request.remote_addr,
@@ -532,8 +642,7 @@ def login():
             flash(captcha_err, 'warning')
             return redirect(url_for('login'))
 
-        email    = request.form.get('email', '').strip().lower()
-        password = request.form.get('password', '')
+        # 3. Validasi format & domain Google / Gmail
         ok_em, em_err = validate_google_email(email, lang=lang)
         if not ok_em:
             flash(em_err, 'warning')
@@ -541,15 +650,29 @@ def login():
 
         user = User.query.filter(User.email.ilike(email)).first() if email else None
         if user and user.check_password(password):
+            _clear_login_failures(client_ip, email)
             return _complete_user_login(user, via_google=False)
+
         record_failed_login(app, 'User', email=email)
-        flash(
-            'Invalid email or password. If you registered with Google, click "Continue with Google".'
-            if lang == 'en'
-            else 'Email atau password salah. Jika akun Anda terdaftar lewat Google, silakan klik "Masuk dengan Google".',
-            'danger',
-        )
-    return render_template('auth/login.html')
+        remaining, locked_sec = _record_login_password_failure(client_ip, email)
+        if locked_sec > 0:
+            flash(
+                f'You have reached 5 failed login attempts. Login is locked for 1 minute ({locked_sec}s).'
+                if lang == 'en'
+                else f'Batas salah password (5/5) telah habis. Login dibatasi selama 1 menit ({locked_sec} detik).',
+                'danger',
+            )
+        else:
+            flash(
+                f'Invalid email or password. Remaining login attempts: {remaining} of {LOGIN_MAX_ATTEMPTS} left.'
+                if lang == 'en'
+                else f'Email atau password salah. Sisa batas percobaan login: {remaining} dari {LOGIN_MAX_ATTEMPTS} kali lagi.',
+                'danger',
+            )
+        return redirect(url_for('login'))
+
+    lockout_remaining = _get_login_lockout_remaining(client_ip)
+    return render_template('auth/login.html', lockout_remaining=lockout_remaining)
 
 
 @app.route('/auth/google')
@@ -686,19 +809,6 @@ def register():
         return redirect(url_for('index'))
     if request.method == 'POST':
         lang = session.get('lang', 'id')
-        google_oauth_active = bool(
-            (app.config.get('GOOGLE_CLIENT_ID') or '').strip()
-            and (app.config.get('GOOGLE_CLIENT_SECRET') or '').strip()
-        )
-        if google_oauth_active:
-            flash(
-                'To prevent fake emails, new account registration requires Google verification. Click "Sign up with Google" below.'
-                if lang == 'en'
-                else 'Untuk mencegah email bodong, pendaftaran akun baru wajib menggunakan verifikasi Google. Silakan klik "Daftar dengan Akun Google" di bawah.',
-                'warning',
-            )
-            return redirect(url_for('register'))
-
         ok_captcha, captcha_err = verify_recaptcha(
             request.form.get('g-recaptcha-response', ''),
             request.remote_addr,
@@ -724,20 +834,223 @@ def register():
         if User.query.filter(User.email.ilike(email)).first():
             flash('Email is already registered. Please sign in.' if lang == 'en' else 'Email sudah terdaftar. Silakan login.', 'warning')
             return redirect(url_for('login'))
-        # Generate username unik dari prefix email
-        base = (email.split('@')[0] or 'user')[:40]
+
+        _cleanup_expired_otps()
+        now = time.time()
+        with _pending_otp_lock:
+            existing = _pending_otp_registrations.get(email)
+            if existing and existing.get('resend_available_at', 0) > now:
+                wait_sec = int(math.ceil(existing['resend_available_at'] - now))
+                session['pending_otp_email'] = email
+                flash(
+                    f'An OTP was already sent to {email}. Please check your Gmail or wait {wait_sec}s to resend.'
+                    if lang == 'en'
+                    else f'Kode OTP sudah dikirim ke {email}. Cek kotak masuk Gmail Anda atau tunggu {wait_sec} detik untuk kirim ulang.',
+                    'info',
+                )
+                return redirect(url_for('verify_register_otp'))
+
+        otp_code = f"{secrets.randbelow(900000) + 100000}"
+        ok_mail, mail_err = send_otp_email(app.config, email, name, otp_code, lang=lang)
+        if not ok_mail:
+            flash(mail_err, 'danger')
+            return redirect(url_for('register'))
+
+        with _pending_otp_lock:
+            _pending_otp_registrations[email] = {
+                'full_name': name[:120],
+                'email': email,
+                'password_hash': generate_password_hash(password),
+                'otp_hash': _hash_otp(email, otp_code),
+                'created_at': now,
+                'expires_at': now + OTP_EXPIRY_SECONDS,
+                'resend_available_at': now + OTP_RESEND_COOLDOWN_SECONDS,
+                'verify_attempts': 0,
+            }
+        session['pending_otp_email'] = email
+        flash(
+            f'A 6-digit verification OTP has been sent to {email} from Verix Developer. Please check your inbox or Spam folder.'
+            if lang == 'en'
+            else f'Kode OTP 6 digit telah dikirim ke {email} oleh Verix Developer. Silakan cek kotak masuk atau folder Spam Gmail Anda.',
+            'success',
+        )
+        return redirect(url_for('verify_register_otp'))
+    return render_template('auth/register.html')
+
+
+@app.route('/register/verify-otp', methods=['GET', 'POST'])
+def verify_register_otp():
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    lang = session.get('lang', 'id')
+    email = (session.get('pending_otp_email') or '').strip().lower()
+    if not email:
+        flash(
+            'OTP verification session not found. Please fill out the registration form first.'
+            if lang == 'en'
+            else 'Sesi verifikasi OTP tidak ditemukan. Silakan isi formulir pendaftaran terlebih dahulu.',
+            'warning',
+        )
+        return redirect(url_for('register'))
+
+    _cleanup_expired_otps()
+    with _pending_otp_lock:
+        rec = _pending_otp_registrations.get(email)
+        rec_copy = dict(rec) if rec else None
+
+    if not rec_copy:
+        session.pop('pending_otp_email', None)
+        flash(
+            'Your OTP code has expired. Please register again to request a new code.'
+            if lang == 'en'
+            else 'Kode OTP Anda sudah kedaluwarsa. Silakan daftar ulang untuk mendapatkan kode baru.',
+            'warning',
+        )
+        return redirect(url_for('register'))
+
+    now = time.time()
+    if request.method == 'POST':
+        otp_input = re.sub(r'\D', '', (request.form.get('otp_code') or '').strip())
+        if len(otp_input) != 6:
+            flash(
+                'Please enter the 6-digit OTP code sent to your Gmail.'
+                if lang == 'en'
+                else 'Masukkan kode OTP 6 digit yang dikirim ke Gmail Anda.',
+                'warning',
+            )
+            return redirect(url_for('verify_register_otp'))
+
+        with _pending_otp_lock:
+            live_rec = _pending_otp_registrations.get(email)
+            if not live_rec or now > live_rec.get('expires_at', 0):
+                _pending_otp_registrations.pop(email, None)
+                session.pop('pending_otp_email', None)
+                flash(
+                    'OTP has expired. Please register again.'
+                    if lang == 'en'
+                    else 'Kode OTP telah kedaluwarsa. Silakan daftar ulang.',
+                    'warning',
+                )
+                return redirect(url_for('register'))
+
+            if not secrets.compare_digest(_hash_otp(email, otp_input), live_rec['otp_hash']):
+                live_rec['verify_attempts'] += 1
+                rem_otp = OTP_MAX_VERIFY_ATTEMPTS - live_rec['verify_attempts']
+                if rem_otp <= 0:
+                    _pending_otp_registrations.pop(email, None)
+                    session.pop('pending_otp_email', None)
+                    flash(
+                        'Too many invalid OTP attempts. Please register again.'
+                        if lang == 'en'
+                        else 'Terlalu banyak percobaan OTP salah. Silakan daftar ulang.',
+                        'danger',
+                    )
+                    return redirect(url_for('register'))
+                flash(
+                    f'Invalid OTP code. Remaining verification attempts: {rem_otp} left.'
+                    if lang == 'en'
+                    else f'Kode OTP salah. Sisa percobaan verifikasi: {rem_otp} kali lagi.',
+                    'danger',
+                )
+                return redirect(url_for('verify_register_otp'))
+
+            # OTP valid -> konsumsi record agar tidak bisa dipakai ulang
+            verified_rec = _pending_otp_registrations.pop(email, None)
+
+        session.pop('pending_otp_email', None)
+
+        if User.query.filter(User.email.ilike(email)).first():
+            flash('Email is already registered. Please sign in.' if lang == 'en' else 'Email sudah terdaftar. Silakan login.', 'info')
+            return redirect(url_for('login'))
+
+        base = re.sub(r'[^a-zA-Z0-9_.-]', '', (email.split('@')[0] or 'user'))[:40] or 'user'
         username = base
         counter = 1
         while User.query.filter_by(username=username).first():
             username = f"{base[:36]}{counter}"
             counter += 1
-        user = User(username=username, full_name=name, email=email)
-        user.set_password(password)
+
+        user = User(
+            username=username,
+            full_name=verified_rec['full_name'],
+            email=email,
+            password_hash=verified_rec['password_hash'],
+        )
         db.session.add(user)
         db.session.commit()
-        flash('Account created! Please sign in to continue.' if lang == 'en' else 'Akun berhasil dibuat! Silakan login untuk melanjutkan.', 'success')
+        flash(
+            'Email verified via OTP! Your Verix account is now active, please sign in.'
+            if lang == 'en'
+            else 'Verifikasi OTP berhasil! Akun Verix Anda sudah aktif, silakan login.',
+            'success',
+        )
         return redirect(url_for('login'))
-    return render_template('auth/register.html')
+
+    resend_wait = max(0, int(math.ceil(rec_copy['resend_available_at'] - now)))
+    otp_remaining = max(0, OTP_MAX_VERIFY_ATTEMPTS - rec_copy['verify_attempts'])
+    return render_template(
+        'auth/verify_otp.html',
+        pending_email=email,
+        resend_wait=resend_wait,
+        otp_remaining=otp_remaining,
+    )
+
+
+@app.route('/register/resend-otp', methods=['POST'])
+def resend_register_otp():
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    lang = session.get('lang', 'id')
+    email = (session.get('pending_otp_email') or '').strip().lower()
+    if not email:
+        return redirect(url_for('register'))
+
+    now = time.time()
+    with _pending_otp_lock:
+        rec = _pending_otp_registrations.get(email)
+        if not rec:
+            session.pop('pending_otp_email', None)
+            flash(
+                'OTP session expired. Please register again.'
+                if lang == 'en'
+                else 'Sesi OTP berakhir. Silakan daftar kembali.',
+                'warning',
+            )
+            return redirect(url_for('register'))
+
+        if now < rec.get('resend_available_at', 0):
+            wait_sec = int(math.ceil(rec['resend_available_at'] - now))
+            flash(
+                f'Please wait {wait_sec} seconds before requesting a new OTP.'
+                if lang == 'en'
+                else f'Tunggu {wait_sec} detik lagi sebelum mengirim ulang kode OTP.',
+                'warning',
+            )
+            return redirect(url_for('verify_register_otp'))
+
+        full_name = rec['full_name']
+
+    new_otp = f"{secrets.randbelow(900000) + 100000}"
+    ok_mail, mail_err = send_otp_email(app.config, email, full_name, new_otp, lang=lang)
+    if not ok_mail:
+        flash(mail_err, 'danger')
+        return redirect(url_for('verify_register_otp'))
+
+    with _pending_otp_lock:
+        rec = _pending_otp_registrations.get(email)
+        if rec:
+            rec['otp_hash'] = _hash_otp(email, new_otp)
+            rec['expires_at'] = now + OTP_EXPIRY_SECONDS
+            rec['resend_available_at'] = now + OTP_RESEND_COOLDOWN_SECONDS
+            rec['verify_attempts'] = 0
+
+    flash(
+        f'A new 6-digit OTP code has been sent to {email} from Verix Developer.'
+        if lang == 'en'
+        else f'Kode OTP baru (6 digit) telah dikirim ulang ke {email} oleh Verix Developer.',
+        'success',
+    )
+    return redirect(url_for('verify_register_otp'))
 
 
 @app.route('/logout')
