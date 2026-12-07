@@ -709,4 +709,6 @@ JS_EN_MAP = {
     "Kritis": "Critical",
     "Peringatan": "Warning",
     "Tinggi": "High",
+    "Mitigasi": "Mitigation",
+    "Tanya AI": "Ask AI",
 }
