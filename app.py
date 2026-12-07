@@ -290,6 +290,17 @@ def validate_strong_password(password: str, lang: str = 'id'):
     return True, ''
 
 
+class _IPv4HTTPAdapter(requests.adapters.HTTPAdapter):
+    """Paksa soket IPv4 agar koneksi ke Google API (reCAPTCHA & OAuth) tidak hang di VPS NAT."""
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs['source_address'] = ('0.0.0.0', 0)
+        return super().init_poolmanager(*args, **kwargs)
+
+
+google_api_session = requests.Session()
+google_api_session.mount('https://', _IPv4HTTPAdapter(pool_connections=10, pool_maxsize=10, max_retries=1))
+
+
 def verify_recaptcha(token: str, remote_ip: str = ''):
     """Verifikasi token Google reCAPTCHA v2 jika RECAPTCHA_SITE_KEY & SECRET_KEY sudah diisi di .env."""
     site_key = (app.config.get('RECAPTCHA_SITE_KEY') or '').strip()
@@ -305,25 +316,67 @@ def verify_recaptcha(token: str, remote_ip: str = ''):
             else 'Silakan centang verifikasi reCAPTCHA terlebih dahulu.'
         )
         return False, msg
-    try:
-        resp = requests.post(
-            'https://www.google.com/recaptcha/api/siteverify',
-            data={
-                'secret': secret_key,
-                'response': token,
-                'remoteip': remote_ip or '',
-            },
-            timeout=6,
+
+    # Catatan: parameter remoteip sengaja tidak dikirim karena bersifat opsional pada Google reCAPTCHA API
+    # dan sering menyebabkan false-reject di belakang Cloudflare/proxy (mismatch IPv4 vs IPv6).
+    form_data = {
+        'secret': secret_key,
+        'response': token,
+    }
+    payload = {}
+    last_exc = None
+    attempts = [
+        (google_api_session, 'https://www.google.com/recaptcha/api/siteverify'),
+        (requests, 'https://www.recaptcha.net/recaptcha/api/siteverify'),
+    ]
+    for client_obj, verify_url in attempts:
+        try:
+            resp = client_obj.post(verify_url, data=form_data, timeout=8)
+            if resp.ok:
+                payload = resp.json()
+                last_exc = None
+                break
+        except Exception as exc:
+            last_exc = exc
+            app.logger.warning(f"[reCAPTCHA] Request ke {verify_url} gagal: {exc}")
+
+    if payload.get('success'):
+        return True, ''
+
+    error_codes = payload.get('error-codes') or []
+    app.logger.warning(
+        f"[reCAPTCHA] Verifikasi ditolak: errors={error_codes} hostname={payload.get('hostname')} exc={last_exc}"
+    )
+
+    if last_exc is not None and not error_codes:
+        msg = (
+            'Could not reach Google reCAPTCHA server. Please try again in a moment.'
+            if lang == 'en'
+            else 'Server gagal menghubungi Google reCAPTCHA (timeout jaringan). Silakan coba lagi.'
         )
-        payload = resp.json() if resp.ok else {}
-        if payload.get('success'):
-            return True, ''
-    except Exception:
-        pass
+        return False, msg
+
+    if 'timeout-or-duplicate' in error_codes:
+        msg = (
+            'reCAPTCHA token expired or already used. Please check the box again.'
+            if lang == 'en'
+            else 'Token reCAPTCHA sudah kedaluwarsa (lebih dari 2 menit). Silakan centang ulang.'
+        )
+        return False, msg
+
+    if 'invalid-input-secret' in error_codes or 'missing-input-secret' in error_codes:
+        msg = (
+            'reCAPTCHA server secret key is invalid. Please contact the administrator.'
+            if lang == 'en'
+            else 'Konfigurasi RECAPTCHA_SECRET_KEY di server tidak valid. Periksa file .env VPS.'
+        )
+        return False, msg
+
+    code_hint = f" ({', '.join(error_codes)})" if error_codes else ''
     msg = (
-        'reCAPTCHA verification failed. Please try again.'
+        f'reCAPTCHA verification failed{code_hint}. Please try again.'
         if lang == 'en'
-        else 'Verifikasi reCAPTCHA gagal atau kedaluwarsa. Silakan coba lagi.'
+        else f'Verifikasi reCAPTCHA gagal{code_hint}. Silakan coba lagi.'
     )
     return False, msg
 
@@ -454,7 +507,7 @@ def google_callback():
     redirect_uri = (app.config.get('GOOGLE_REDIRECT_URI') or '').strip() or url_for('google_callback', _external=True)
 
     try:
-        token_resp = requests.post(
+        token_resp = google_api_session.post(
             'https://oauth2.googleapis.com/token',
             data={
                 'code': code,
@@ -470,7 +523,7 @@ def google_callback():
         if not access_token:
             raise ValueError('Missing access_token from Google')
 
-        userinfo_resp = requests.get(
+        userinfo_resp = google_api_session.get(
             'https://openidconnect.googleapis.com/v1/userinfo',
             headers={'Authorization': f'Bearer {access_token}'},
             timeout=10,
