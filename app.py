@@ -383,33 +383,24 @@ def verify_recaptcha(token: str, remote_ip: str = ''):
 
     if last_exc is not None and not error_codes:
         msg = (
-            'Could not reach Google reCAPTCHA server. Please try again in a moment.'
+            'Verification service is temporarily unavailable. Please try again in a moment.'
             if lang == 'en'
-            else 'Server gagal menghubungi Google reCAPTCHA (timeout jaringan). Silakan coba lagi.'
+            else 'Layanan verifikasi sedang sibuk. Silakan coba beberapa saat lagi.'
         )
         return False, msg
 
     if 'timeout-or-duplicate' in error_codes:
         msg = (
-            'reCAPTCHA token expired or already used. Please check the box again.'
+            'reCAPTCHA verification expired. Please check the box again.'
             if lang == 'en'
-            else 'Token reCAPTCHA sudah kedaluwarsa (lebih dari 2 menit). Silakan centang ulang.'
+            else 'Verifikasi reCAPTCHA sudah kedaluwarsa. Silakan centang ulang.'
         )
         return False, msg
 
-    if 'invalid-input-secret' in error_codes or 'missing-input-secret' in error_codes:
-        msg = (
-            'reCAPTCHA server secret key is invalid. Please contact the administrator.'
-            if lang == 'en'
-            else 'Konfigurasi RECAPTCHA_SECRET_KEY di server tidak valid. Periksa file .env VPS.'
-        )
-        return False, msg
-
-    code_hint = f" ({', '.join(error_codes)})" if error_codes else ''
     msg = (
-        f'reCAPTCHA verification failed{code_hint}. Please try again.'
+        'reCAPTCHA verification failed. Please try again.'
         if lang == 'en'
-        else f'Verifikasi reCAPTCHA gagal{code_hint}. Silakan coba lagi.'
+        else 'Verifikasi reCAPTCHA gagal. Silakan coba lagi.'
     )
     return False, msg
 
@@ -684,11 +675,12 @@ def google_login():
     client_id = (app.config.get('GOOGLE_CLIENT_ID') or '').strip()
     client_secret = (app.config.get('GOOGLE_CLIENT_SECRET') or '').strip()
     if not client_id or not client_secret:
+        app.logger.error("[OAuth] GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET belum terisi di .env server.")
         lang = session.get('lang', 'id')
         flash(
-            'Google Login is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env.'
+            'Google sign-in is temporarily unavailable. Please try again later.'
             if lang == 'en'
-            else 'Login Google belum dikonfigurasi. Tambahkan GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di file .env.',
+            else 'Layanan masuk dengan Google sedang tidak tersedia sementara. Silakan coba lagi nanti.',
             'warning',
         )
         return redirect(url_for('login'))
@@ -764,11 +756,12 @@ def google_callback():
             timeout=10,
         )
         info = userinfo_resp.json() if userinfo_resp.ok else {}
-    except Exception:
+    except Exception as exc:
+        app.logger.error(f"[OAuth] Gagal verifikasi akun Google: {exc}")
         flash(
-            'Failed to verify Google account. Check your Client ID, Secret, and Redirect URI.'
+            'Unable to sign in with Google right now. Please try again.'
             if lang == 'en'
-            else 'Gagal memverifikasi akun Google. Periksa Client ID, Client Secret, dan Redirect URI di .env.',
+            else 'Gagal memverifikasi akun Google saat ini. Silakan coba lagi.',
             'danger',
         )
         return redirect(url_for('login'))

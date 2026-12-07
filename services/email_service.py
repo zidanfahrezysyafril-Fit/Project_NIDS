@@ -6,11 +6,14 @@ Mengirim kode verifikasi OTP 6 digit ke Gmail pengguna baru dengan nama pengirim
 IPv4-first agar stabil di VPS NAT.
 """
 
+import logging
 import smtplib
 import socket
 import ssl
 from email.message import EmailMessage
 from email.utils import formataddr
+
+logger = logging.getLogger(__name__)
 
 
 class _IPv4FirstSMTP(smtplib.SMTP):
@@ -53,10 +56,11 @@ def send_otp_email(app_config, to_email: str, full_name: str, otp_code: str, lan
     sender_name = (app_config.get('SMTP_SENDER_NAME') or 'Verix Developer').strip()
 
     if not smtp_user or not smtp_pass:
+        logger.error("[SMTP] Konfigurasi SMTP_USER atau SMTP_PASSWORD belum terisi di .env server.")
         msg = (
-            'SMTP Gmail App Password is not configured yet (SMTP_PASSWORD in .env).'
+            'Email verification service is temporarily unavailable. Please try again later or sign in with Google.'
             if lang == 'en'
-            else 'Konfigurasi Gmail SMTP belum lengkap: isi SMTP_PASSWORD (Google App Password 16 digit) di file .env.'
+            else 'Layanan verifikasi email sedang tidak tersedia sementara. Silakan coba lagi nanti atau masuk dengan Google.'
         )
         return False, msg
 
@@ -120,31 +124,40 @@ def send_otp_email(app_config, to_email: str, full_name: str, otp_code: str, lan
     msg.set_content(plain_body)
     msg.add_alternative(html_body, subtype='html')
 
-    try:
-        ctx = ssl.create_default_context()
-        if smtp_port == 465:
-            with _IPv4FirstSMTPSSL(smtp_host, smtp_port, timeout=15, context=ctx) as srv:
-                srv.login(smtp_user, smtp_pass)
-                srv.send_message(msg)
-        else:
-            with _IPv4FirstSMTP(smtp_host, smtp_port, timeout=15) as srv:
-                srv.ehlo()
-                srv.starttls(context=ctx)
-                srv.ehlo()
-                srv.login(smtp_user, smtp_pass)
-                srv.send_message(msg)
-        return True, ''
-    except smtplib.SMTPAuthenticationError:
-        err = (
-            'Gmail SMTP authentication failed. Check SMTP_USER and Google App Password (SMTP_PASSWORD).'
-            if lang == 'en'
-            else 'Autentikasi Gmail SMTP gagal. Pastikan SMTP_PASSWORD di .env menggunakan Google App Password 16 digit (bukan password Gmail biasa).'
-        )
-        return False, err
-    except Exception as exc:
-        err = (
-            f'Failed to send OTP email ({exc}). Please try again.'
-            if lang == 'en'
-            else f'Gagal mengirim email OTP ke Gmail Anda ({exc}). Silakan coba lagi.'
-        )
-        return False, err
+    ports_to_try = [smtp_port, 465 if smtp_port != 465 else 587]
+    last_exc = None
+    ctx = ssl.create_default_context()
+    for p in ports_to_try:
+        try:
+            if p == 465:
+                with _IPv4FirstSMTPSSL(smtp_host, p, timeout=10, context=ctx) as srv:
+                    srv.login(smtp_user, smtp_pass)
+                    srv.send_message(msg)
+            else:
+                with _IPv4FirstSMTP(smtp_host, p, timeout=10) as srv:
+                    srv.ehlo()
+                    srv.starttls(context=ctx)
+                    srv.ehlo()
+                    srv.login(smtp_user, smtp_pass)
+                    srv.send_message(msg)
+            return True, ''
+        except smtplib.SMTPAuthenticationError as exc:
+            logger.error(f"[SMTP] Autentikasi Gmail gagal untuk {smtp_user} (port {p}): {exc}")
+            err = (
+                'Unable to send the verification code right now. Please try again later.'
+                if lang == 'en'
+                else 'Kode verifikasi belum dapat dikirim saat ini. Silakan coba beberapa saat lagi.'
+            )
+            return False, err
+        except Exception as exc:
+            last_exc = exc
+            logger.warning(f"[SMTP] Port {p} gagal ({exc}), mencoba fallback...")
+            continue
+
+    logger.error(f"[SMTP] Semua port SMTP gagal mengirim OTP ke {to_email}: {last_exc}")
+    err = (
+        'Failed to send the verification code. Please try again in a moment.'
+        if lang == 'en'
+        else 'Gagal mengirim kode verifikasi email. Silakan coba beberapa saat lagi.'
+    )
+    return False, err

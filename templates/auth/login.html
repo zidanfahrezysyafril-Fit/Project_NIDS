@@ -445,11 +445,6 @@
           <div class="recaptcha-wrap">
             <div class="g-recaptcha" data-sitekey="{{ recaptcha_site_key }}"></div>
           </div>
-          {% else %}
-          <div class="recaptcha-notice">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2" style="flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-            <span>{{ tr('Proteksi reCAPTCHA v2 siap aktif setelah RECAPTCHA_SITE_KEY &amp; SECRET_KEY diisi di .env.', 'reCAPTCHA v2 activates automatically once RECAPTCHA_SITE_KEY &amp; SECRET_KEY are set in .env.') }}</span>
-          </div>
           {% endif %}
 
           <button type="submit" class="btn-submit" id="btn-login-submit" {% if lockout_remaining and lockout_remaining > 0 %}disabled style="opacity:0.55;cursor:not-allowed;"{% endif %}>{{ tr('Masuk ke Dashboard', 'Sign In to Dashboard') }} →</button>
