@@ -796,37 +796,53 @@ def google_callback():
     return _complete_user_login(user, via_google=True)
 
 
+def _is_ajax_request() -> bool:
+    return (request.headers.get('X-Requested-With') == 'XMLHttpRequest') or (
+        'application/json' in (request.headers.get('Accept') or '')
+    )
+
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if current_user.is_authenticated:
         return redirect(url_for('index'))
+    lang = session.get('lang', 'id')
+    is_ajax = _is_ajax_request()
+
     if request.method == 'POST':
-        lang = session.get('lang', 'id')
+        def _fail(msg, cat='warning', redirect_endpoint='register', status=400):
+            if is_ajax:
+                payload = {'ok': False, 'error': msg, 'category': cat}
+                if redirect_endpoint != 'register':
+                    payload['redirect_url'] = url_for(redirect_endpoint)
+                return jsonify(payload), status
+            flash(msg, cat)
+            return redirect(url_for(redirect_endpoint))
+
         ok_captcha, captcha_err = verify_recaptcha(
             request.form.get('g-recaptcha-response', ''),
             request.remote_addr,
         )
         if not ok_captcha:
-            flash(captcha_err, 'warning')
-            return redirect(url_for('register'))
+            return _fail(captcha_err, 'warning')
 
         name     = request.form.get('name', '').strip()
         email    = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         if not name or not email or not password:
-            flash('All fields are required.' if lang == 'en' else 'Semua field wajib diisi.', 'warning')
-            return redirect(url_for('register'))
+            return _fail('All fields are required.' if lang == 'en' else 'Semua field wajib diisi.', 'warning')
         ok_em, em_err = validate_google_email(email, lang=lang)
         if not ok_em:
-            flash(em_err, 'warning')
-            return redirect(url_for('register'))
+            return _fail(em_err, 'warning')
         ok_pw, pw_err = validate_strong_password(password, lang=lang)
         if not ok_pw:
-            flash(pw_err, 'warning')
-            return redirect(url_for('register'))
+            return _fail(pw_err, 'warning')
         if User.query.filter(User.email.ilike(email)).first():
-            flash('Email is already registered. Please sign in.' if lang == 'en' else 'Email sudah terdaftar. Silakan login.', 'warning')
-            return redirect(url_for('login'))
+            return _fail(
+                'Email is already registered. Please sign in.' if lang == 'en' else 'Email sudah terdaftar. Silakan login.',
+                'warning',
+                redirect_endpoint='login',
+            )
 
         _cleanup_expired_otps()
         now = time.time()
@@ -835,19 +851,20 @@ def register():
             if existing and existing.get('resend_available_at', 0) > now:
                 wait_sec = int(math.ceil(existing['resend_available_at'] - now))
                 session['pending_otp_email'] = email
-                flash(
-                    f'An OTP was already sent to {email}. Please check your Gmail or wait {wait_sec}s to resend.'
+                info_msg = (
+                    f'An OTP was already sent to {email}. Check your Gmail or wait {wait_sec}s to resend.'
                     if lang == 'en'
-                    else f'Kode OTP sudah dikirim ke {email}. Cek kotak masuk Gmail Anda atau tunggu {wait_sec} detik untuk kirim ulang.',
-                    'info',
+                    else f'Kode OTP sudah dikirim ke {email}. Cek Gmail Anda atau tunggu {wait_sec} detik untuk kirim ulang.'
                 )
-                return redirect(url_for('verify_register_otp'))
+                if is_ajax:
+                    return jsonify({'ok': True, 'email': email, 'resend_wait': wait_sec, 'message': info_msg})
+                flash(info_msg, 'info')
+                return redirect(url_for('register', otp='1'))
 
         otp_code = f"{secrets.randbelow(900000) + 100000}"
         ok_mail, mail_err = send_otp_email(app.config, email, name, otp_code, lang=lang)
         if not ok_mail:
-            flash(mail_err, 'danger')
-            return redirect(url_for('register'))
+            return _fail(mail_err, 'danger')
 
         with _pending_otp_lock:
             _pending_otp_registrations[email] = {
@@ -861,14 +878,42 @@ def register():
                 'verify_attempts': 0,
             }
         session['pending_otp_email'] = email
-        flash(
-            f'A 6-digit verification OTP has been sent to {email} from Verix Developer. Please check your inbox or Spam folder.'
+        ok_msg = (
+            f'A 6-digit OTP code has been sent to {email} by Verix Developer. Please check your inbox or Spam folder.'
             if lang == 'en'
-            else f'Kode OTP 6 digit telah dikirim ke {email} oleh Verix Developer. Silakan cek kotak masuk atau folder Spam Gmail Anda.',
-            'success',
+            else f'Kode OTP 6 digit telah dikirim ke {email} oleh Verix Developer. Cek kotak masuk atau folder Spam Gmail Anda.'
         )
-        return redirect(url_for('verify_register_otp'))
-    return render_template('auth/register.html')
+        if is_ajax:
+            return jsonify({
+                'ok': True,
+                'email': email,
+                'resend_wait': OTP_RESEND_COOLDOWN_SECONDS,
+                'message': ok_msg,
+            })
+        flash(ok_msg, 'success')
+        return redirect(url_for('register', otp='1'))
+
+    # GET /register: cek apakah ada sesi OTP pending untuk membuka popup otomatis
+    _cleanup_expired_otps()
+    pending_email = (session.get('pending_otp_email') or '').strip().lower()
+    resend_wait = 0
+    otp_modal_open = False
+    if pending_email and request.args.get('otp') == '1':
+        with _pending_otp_lock:
+            rec = _pending_otp_registrations.get(pending_email)
+        if rec:
+            otp_modal_open = True
+            resend_wait = max(0, int(math.ceil(rec['resend_available_at'] - time.time())))
+        else:
+            session.pop('pending_otp_email', None)
+            pending_email = ''
+
+    return render_template(
+        'auth/register.html',
+        otp_modal_open=otp_modal_open,
+        pending_email=pending_email,
+        resend_wait=resend_wait,
+    )
 
 
 @app.route('/register/verify-otp', methods=['GET', 'POST'])
@@ -876,117 +921,112 @@ def verify_register_otp():
     if current_user.is_authenticated:
         return redirect(url_for('index'))
     lang = session.get('lang', 'id')
+    is_ajax = _is_ajax_request()
+
+    if request.method == 'GET':
+        return redirect(url_for('register', otp='1'))
+
     email = (session.get('pending_otp_email') or '').strip().lower()
     if not email:
-        flash(
+        msg = (
             'OTP verification session not found. Please fill out the registration form first.'
             if lang == 'en'
-            else 'Sesi verifikasi OTP tidak ditemukan. Silakan isi formulir pendaftaran terlebih dahulu.',
-            'warning',
+            else 'Sesi verifikasi OTP tidak ditemukan. Silakan isi formulir pendaftaran terlebih dahulu.'
         )
+        if is_ajax:
+            return jsonify({'ok': False, 'error': msg, 'expired': True}), 400
+        flash(msg, 'warning')
         return redirect(url_for('register'))
 
     _cleanup_expired_otps()
-    with _pending_otp_lock:
-        rec = _pending_otp_registrations.get(email)
-        rec_copy = dict(rec) if rec else None
-
-    if not rec_copy:
-        session.pop('pending_otp_email', None)
-        flash(
-            'Your OTP code has expired. Please register again to request a new code.'
-            if lang == 'en'
-            else 'Kode OTP Anda sudah kedaluwarsa. Silakan daftar ulang untuk mendapatkan kode baru.',
-            'warning',
-        )
-        return redirect(url_for('register'))
-
     now = time.time()
-    if request.method == 'POST':
-        otp_input = re.sub(r'\D', '', (request.form.get('otp_code') or '').strip())
-        if len(otp_input) != 6:
-            flash(
-                'Please enter the 6-digit OTP code sent to your Gmail.'
-                if lang == 'en'
-                else 'Masukkan kode OTP 6 digit yang dikirim ke Gmail Anda.',
-                'warning',
-            )
-            return redirect(url_for('verify_register_otp'))
+    otp_input = re.sub(r'\D', '', (request.form.get('otp_code') or '').strip())
+    if len(otp_input) != 6:
+        msg = (
+            'Please enter the 6-digit OTP code sent to your Gmail.'
+            if lang == 'en'
+            else 'Masukkan kode OTP 6 digit yang dikirim ke Gmail Anda.'
+        )
+        if is_ajax:
+            return jsonify({'ok': False, 'error': msg}), 400
+        flash(msg, 'warning')
+        return redirect(url_for('register', otp='1'))
 
-        with _pending_otp_lock:
-            live_rec = _pending_otp_registrations.get(email)
-            if not live_rec or now > live_rec.get('expires_at', 0):
+    with _pending_otp_lock:
+        live_rec = _pending_otp_registrations.get(email)
+        if not live_rec or now > live_rec.get('expires_at', 0):
+            _pending_otp_registrations.pop(email, None)
+            session.pop('pending_otp_email', None)
+            msg = (
+                'OTP has expired. Please register again.'
+                if lang == 'en'
+                else 'Kode OTP telah kedaluwarsa. Silakan daftar ulang.'
+            )
+            if is_ajax:
+                return jsonify({'ok': False, 'error': msg, 'expired': True}), 400
+            flash(msg, 'warning')
+            return redirect(url_for('register'))
+
+        if not secrets.compare_digest(_hash_otp(email, otp_input), live_rec['otp_hash']):
+            live_rec['verify_attempts'] += 1
+            rem_otp = OTP_MAX_VERIFY_ATTEMPTS - live_rec['verify_attempts']
+            if rem_otp <= 0:
                 _pending_otp_registrations.pop(email, None)
                 session.pop('pending_otp_email', None)
-                flash(
-                    'OTP has expired. Please register again.'
+                msg = (
+                    'Too many invalid OTP attempts. Please register again.'
                     if lang == 'en'
-                    else 'Kode OTP telah kedaluwarsa. Silakan daftar ulang.',
-                    'warning',
+                    else 'Terlalu banyak percobaan OTP salah. Silakan daftar ulang.'
                 )
+                if is_ajax:
+                    return jsonify({'ok': False, 'error': msg, 'expired': True}), 400
+                flash(msg, 'danger')
                 return redirect(url_for('register'))
+            msg = (
+                f'Invalid OTP code. Remaining verification attempts: {rem_otp} left.'
+                if lang == 'en'
+                else f'Kode OTP salah. Sisa percobaan verifikasi: {rem_otp} kali lagi.'
+            )
+            if is_ajax:
+                return jsonify({'ok': False, 'error': msg, 'remaining': rem_otp}), 400
+            flash(msg, 'danger')
+            return redirect(url_for('register', otp='1'))
 
-            if not secrets.compare_digest(_hash_otp(email, otp_input), live_rec['otp_hash']):
-                live_rec['verify_attempts'] += 1
-                rem_otp = OTP_MAX_VERIFY_ATTEMPTS - live_rec['verify_attempts']
-                if rem_otp <= 0:
-                    _pending_otp_registrations.pop(email, None)
-                    session.pop('pending_otp_email', None)
-                    flash(
-                        'Too many invalid OTP attempts. Please register again.'
-                        if lang == 'en'
-                        else 'Terlalu banyak percobaan OTP salah. Silakan daftar ulang.',
-                        'danger',
-                    )
-                    return redirect(url_for('register'))
-                flash(
-                    f'Invalid OTP code. Remaining verification attempts: {rem_otp} left.'
-                    if lang == 'en'
-                    else f'Kode OTP salah. Sisa percobaan verifikasi: {rem_otp} kali lagi.',
-                    'danger',
-                )
-                return redirect(url_for('verify_register_otp'))
+        verified_rec = _pending_otp_registrations.pop(email, None)
 
-            # OTP valid -> konsumsi record agar tidak bisa dipakai ulang
-            verified_rec = _pending_otp_registrations.pop(email, None)
+    session.pop('pending_otp_email', None)
 
-        session.pop('pending_otp_email', None)
-
-        if User.query.filter(User.email.ilike(email)).first():
-            flash('Email is already registered. Please sign in.' if lang == 'en' else 'Email sudah terdaftar. Silakan login.', 'info')
-            return redirect(url_for('login'))
-
-        base = re.sub(r'[^a-zA-Z0-9_.-]', '', (email.split('@')[0] or 'user'))[:40] or 'user'
-        username = base
-        counter = 1
-        while User.query.filter_by(username=username).first():
-            username = f"{base[:36]}{counter}"
-            counter += 1
-
-        user = User(
-            username=username,
-            full_name=verified_rec['full_name'],
-            email=email,
-            password_hash=verified_rec['password_hash'],
-        )
-        db.session.add(user)
-        db.session.commit()
-        flash(
-            'Email verified via OTP! Your Verix account is now active, please sign in.'
-            if lang == 'en'
-            else 'Verifikasi OTP berhasil! Akun Verix Anda sudah aktif, silakan login.',
-            'success',
-        )
+    if User.query.filter(User.email.ilike(email)).first():
+        msg = 'Email is already registered. Please sign in.' if lang == 'en' else 'Email sudah terdaftar. Silakan login.'
+        flash(msg, 'info')
+        if is_ajax:
+            return jsonify({'ok': True, 'message': msg, 'redirect_url': url_for('login')})
         return redirect(url_for('login'))
 
-    resend_wait = max(0, int(math.ceil(rec_copy['resend_available_at'] - now)))
-    otp_remaining = max(0, OTP_MAX_VERIFY_ATTEMPTS - rec_copy['verify_attempts'])
-    return render_template(
-        'auth/verify_otp.html',
-        pending_email=email,
-        resend_wait=resend_wait,
-        otp_remaining=otp_remaining,
+    base = re.sub(r'[^a-zA-Z0-9_.-]', '', (email.split('@')[0] or 'user'))[:40] or 'user'
+    username = base
+    counter = 1
+    while User.query.filter_by(username=username).first():
+        username = f"{base[:36]}{counter}"
+        counter += 1
+
+    user = User(
+        username=username,
+        full_name=verified_rec['full_name'],
+        email=email,
+        password_hash=verified_rec['password_hash'],
     )
+    db.session.add(user)
+    db.session.commit()
+    ok_msg = (
+        'Email verified via OTP! Your Verix account is now active, please sign in.'
+        if lang == 'en'
+        else 'Verifikasi OTP berhasil! Akun Verix Anda sudah aktif, silakan login.'
+    )
+    flash(ok_msg, 'success')
+    if is_ajax:
+        return jsonify({'ok': True, 'message': ok_msg, 'redirect_url': url_for('login')})
+    return redirect(url_for('login'))
 
 
 @app.route('/register/resend-otp', methods=['POST'])
@@ -994,8 +1034,12 @@ def resend_register_otp():
     if current_user.is_authenticated:
         return redirect(url_for('index'))
     lang = session.get('lang', 'id')
+    is_ajax = _is_ajax_request()
     email = (session.get('pending_otp_email') or '').strip().lower()
     if not email:
+        msg = 'OTP session expired. Please register again.' if lang == 'en' else 'Sesi OTP berakhir. Silakan daftar kembali.'
+        if is_ajax:
+            return jsonify({'ok': False, 'error': msg, 'expired': True}), 400
         return redirect(url_for('register'))
 
     now = time.time()
@@ -1003,31 +1047,33 @@ def resend_register_otp():
         rec = _pending_otp_registrations.get(email)
         if not rec:
             session.pop('pending_otp_email', None)
-            flash(
-                'OTP session expired. Please register again.'
-                if lang == 'en'
-                else 'Sesi OTP berakhir. Silakan daftar kembali.',
-                'warning',
-            )
+            msg = 'OTP session expired. Please register again.' if lang == 'en' else 'Sesi OTP berakhir. Silakan daftar kembali.'
+            if is_ajax:
+                return jsonify({'ok': False, 'error': msg, 'expired': True}), 400
+            flash(msg, 'warning')
             return redirect(url_for('register'))
 
         if now < rec.get('resend_available_at', 0):
             wait_sec = int(math.ceil(rec['resend_available_at'] - now))
-            flash(
+            msg = (
                 f'Please wait {wait_sec} seconds before requesting a new OTP.'
                 if lang == 'en'
-                else f'Tunggu {wait_sec} detik lagi sebelum mengirim ulang kode OTP.',
-                'warning',
+                else f'Tunggu {wait_sec} detik lagi sebelum mengirim ulang kode OTP.'
             )
-            return redirect(url_for('verify_register_otp'))
+            if is_ajax:
+                return jsonify({'ok': False, 'error': msg, 'resend_wait': wait_sec}), 400
+            flash(msg, 'warning')
+            return redirect(url_for('register', otp='1'))
 
         full_name = rec['full_name']
 
     new_otp = f"{secrets.randbelow(900000) + 100000}"
     ok_mail, mail_err = send_otp_email(app.config, email, full_name, new_otp, lang=lang)
     if not ok_mail:
+        if is_ajax:
+            return jsonify({'ok': False, 'error': mail_err}), 400
         flash(mail_err, 'danger')
-        return redirect(url_for('verify_register_otp'))
+        return redirect(url_for('register', otp='1'))
 
     with _pending_otp_lock:
         rec = _pending_otp_registrations.get(email)
@@ -1037,13 +1083,15 @@ def resend_register_otp():
             rec['resend_available_at'] = now + OTP_RESEND_COOLDOWN_SECONDS
             rec['verify_attempts'] = 0
 
-    flash(
-        f'A new 6-digit OTP code has been sent to {email} from Verix Developer.'
+    ok_msg = (
+        f'A new 6-digit OTP code has been sent to {email} by Verix Developer.'
         if lang == 'en'
-        else f'Kode OTP baru (6 digit) telah dikirim ulang ke {email} oleh Verix Developer.',
-        'success',
+        else f'Kode OTP baru (6 digit) telah dikirim ulang ke {email} oleh Verix Developer.'
     )
-    return redirect(url_for('verify_register_otp'))
+    if is_ajax:
+        return jsonify({'ok': True, 'message': ok_msg, 'resend_wait': OTP_RESEND_COOLDOWN_SECONDS})
+    flash(ok_msg, 'success')
+    return redirect(url_for('register', otp='1'))
 
 
 @app.route('/logout')
