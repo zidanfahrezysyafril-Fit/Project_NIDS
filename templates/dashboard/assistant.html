@@ -739,6 +739,7 @@
 {% block extra_scripts %}
 <script>
   const WEBSITE_ID = {{ site.id }};
+  const SITE_TOKEN = "{{ site.public_id }}";
   const TARGET_ALERT_ID = {{ target_alert.id if target_alert else 'null' }};
   const chatBox = document.getElementById('chat-box');
   const chatInput = document.getElementById('chat-input');
@@ -801,7 +802,7 @@
   async function loadSessionIntoChat(sessionId, sessionTitle) {
     if (!sessionId) return;
     try {
-      const res = await fetch(`/api/ai/history/session/${WEBSITE_ID}/${sessionId}`);
+      const res = await fetch(`/api/ai/history/session/${SITE_TOKEN}/${sessionId}`);
       const d = await res.json();
       if (!d.success || !d.messages) {
         alert('Gagal memuat sesi: ' + (d.message || 'data tidak ditemukan'));
@@ -848,7 +849,7 @@
     if (!list) return;
     list.innerHTML = '<div style="text-align:center;padding:30px;color:#6C857D;font-size:12px;">Memuat riwayat sesi...</div>';
     try {
-      const res = await fetch(`/api/ai/history/sessions/${WEBSITE_ID}`);
+      const res = await fetch(`/api/ai/history/sessions/${SITE_TOKEN}`);
       const d = await res.json();
       if (!d.success || !d.sessions || d.sessions.length === 0) {
         list.innerHTML = `
@@ -930,7 +931,7 @@
 
   async function deleteSession(sessionId, el) {
     try {
-      const res = await fetch(`/api/ai/history/session/${WEBSITE_ID}/${sessionId}`, { method: 'DELETE' });
+      const res = await fetch(`/api/ai/history/session/${SITE_TOKEN}/${sessionId}`, { method: 'DELETE' });
       const d = await res.json();
       if (d.success) {
         if (el) el.remove();
@@ -942,7 +943,7 @@
   async function clearHistoryAll() {
     if (!confirm('Hapus seluruh riwayat obrolan untuk website ini?')) return;
     try {
-      const res = await fetch(`/api/ai/history/clear/${WEBSITE_ID}`, { method: 'POST' });
+      const res = await fetch(`/api/ai/history/clear/${SITE_TOKEN}`, { method: 'POST' });
       const d = await res.json();
       if (d.success) {
         await loadHistorySessions();

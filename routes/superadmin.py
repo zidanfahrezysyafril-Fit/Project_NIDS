@@ -378,7 +378,7 @@ def websites():
     return render_template('superadmin/websites.html', sites=all_sites, search_q=q)
 
 
-@superadmin_bp.route('/websites/<int:website_id>/toggle-suspend', methods=['POST'])
+@superadmin_bp.route('/websites/<site_id:website_id>/toggle-suspend', methods=['POST'])
 @superadmin_required
 def toggle_website_suspend(website_id):
     """Suspend or resume telemetry ingestion & WAF gateway for a website."""
@@ -398,7 +398,7 @@ def toggle_website_suspend(website_id):
     return redirect(url_for('superadmin.websites'))
 
 
-@superadmin_bp.route('/websites/<int:website_id>/rotate-key', methods=['POST'])
+@superadmin_bp.route('/websites/<site_id:website_id>/rotate-key', methods=['POST'])
 @superadmin_required
 def rotate_website_key(website_id):
     """Force-rotate a website's sensor API key when compromised or abused."""
@@ -417,7 +417,7 @@ def rotate_website_key(website_id):
     return redirect(url_for('superadmin.websites'))
 
 
-@superadmin_bp.route('/websites/<int:website_id>/alerts')
+@superadmin_bp.route('/websites/<site_id:website_id>/alerts')
 @superadmin_required
 def website_alerts(website_id):
     """Read-only cross-tenant forensic alert inspection for Superadmin."""

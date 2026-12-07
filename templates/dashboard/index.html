@@ -22,6 +22,7 @@
 <!-- Hidden data container for clean JavaScript reading -->
 <div id="dashboard-meta"
      data-website-id="{{ site.id }}"
+     data-site-token="{{ site.public_id }}"
      data-last-id="{{ last_alert_id }}"
      data-last-ts="{{ last_ts }}"
      data-ddos="{{ stat_ddos }}"
@@ -40,15 +41,15 @@
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
       <span style="font-size:12px;color:var(--text-dim);">Akses Terproteksi:</span>
-      <code class="mono" style="color:#0C1A16;background:#F8FBFA;border:1px solid var(--border);padding:3px 9px;border-radius:6px;" id="gw-url-display">{{ request.host_url }}gateway/{{ site.id }}/</code>
+      <code class="mono" style="color:#0C1A16;background:#F8FBFA;border:1px solid var(--border);padding:3px 9px;border-radius:6px;" id="gw-url-display">{{ request.host_url }}gateway/{{ site.public_id }}/</code>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:8px;">
-    <button onclick="navigator.clipboard.writeText('{{ request.host_url }}gateway/{{ site.id }}/');const b=this.querySelector('span');b.textContent='Tersalin!';setTimeout(()=>b.textContent='Salin URL',2500);" class="btn btn-secondary btn-sm" style="font-size:12px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;">
+    <button onclick="navigator.clipboard.writeText('{{ request.host_url }}gateway/{{ site.public_id }}/');const b=this.querySelector('span');b.textContent='Tersalin!';setTimeout(()=>b.textContent='Salin URL',2500);" class="btn btn-secondary btn-sm" style="font-size:12px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;">
       <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
       <span>Salin URL</span>
     </button>
-    <a href="{{ request.host_url }}gateway/{{ site.id }}/" target="_blank" class="btn btn-primary btn-sm" style="font-size:12px;padding:6px 14px;display:inline-flex;align-items:center;gap:6px;">
+    <a href="{{ request.host_url }}gateway/{{ site.public_id }}/" target="_blank" class="btn btn-primary btn-sm" style="font-size:12px;padding:6px 14px;display:inline-flex;align-items:center;gap:6px;">
       <span>Buka Web Target</span>
       <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
     </a>
@@ -397,6 +398,7 @@
 <script>
 const _meta = document.getElementById('dashboard-meta').dataset;
 const WEBSITE_ID = parseInt(_meta.websiteId, 10);
+const SITE_TOKEN = _meta.siteToken;
 let lastAlertId = parseInt(_meta.lastId || '0', 10);
 
 // ── Chart.js Setup ──────────────────────────────────────────────────
@@ -526,7 +528,7 @@ function updateTrafficChart(newCount, alertCount) {
 
 async function fetchAlerts() {
   try {
-    const res = await fetch(`/api/alerts/${WEBSITE_ID}?since_id=${lastAlertId}`);
+    const res = await fetch(`/api/alerts/${SITE_TOKEN}?since_id=${lastAlertId}`);
     const data = await res.json();
     if (data.length > 0) {
       lastAlertId = Math.max(lastAlertId, ...data.map(a => a.id));
@@ -632,7 +634,7 @@ function appendAlerts(alerts) {
             <svg style="width:12px;height:12px;color:#047857;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             <span>Mitigasi</span>
           </a>
-          <a href="/assistant/${WEBSITE_ID}?alert_id=${safeId}" class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:4px;color:#7C3AED;border-color:rgba(124,58,237,0.35);" title="Analisis insiden ini dengan AI Security Copilot">
+          <a href="/assistant/${SITE_TOKEN}?alert_id=${safeId}" class="btn btn-secondary btn-sm" style="font-size:11px;padding:4px 8px;display:inline-flex;align-items:center;gap:4px;color:#7C3AED;border-color:rgba(124,58,237,0.35);" title="Analisis insiden ini dengan AI Security Copilot">
             <svg style="width:12px;height:12px;color:#7C3AED;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
             <span>Tanya AI</span>
           </a>
@@ -695,7 +697,7 @@ function applyFilter(resetPage = false) {
 // ── Trigger Simulation ────────────────────────────────────────────────
 async function triggerSim(type) {
   try {
-    const res = await fetch(`/api/simulate/${WEBSITE_ID}`, {
+    const res = await fetch(`/api/simulate/${SITE_TOKEN}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: type })

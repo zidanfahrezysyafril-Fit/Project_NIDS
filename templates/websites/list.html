@@ -100,8 +100,8 @@
           {% if site.is_gateway_unlocked %}
           <div style="font-size:11.5px;color:#425B53;margin-bottom:20px;padding:10px 12px;background:rgba(4,120,87,0.06);border:1px dashed rgba(4,120,87,0.25);border-radius:8px;">
             <span style="color:#6C857D;">Gateway WAF: </span>
-            <a href="{{ request.host_url.rstrip('/') }}/gateway/{{ site.id }}/" target="_blank" style="color:#047857;font-family:'JetBrains Mono',monospace;text-decoration:underline;font-weight:600;">
-              /gateway/{{ site.id }}/
+            <a href="{{ request.host_url.rstrip('/') }}/gateway/{{ site.public_id }}/" target="_blank" style="color:#047857;font-family:'JetBrains Mono',monospace;text-decoration:underline;font-weight:600;">
+              /gateway/{{ site.public_id }}/
             </a>
           </div>
           {% elif site.protection_mode == 'worker' %}

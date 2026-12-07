@@ -103,6 +103,11 @@ class Website(db.Model):
         return self.target_url
 
     @property
+    def public_id(self):
+        from utils.id_cipher import encode_site_id
+        return encode_site_id(self.id)
+
+    @property
     def is_active(self):
         return self.status == 'Terhubung'
 

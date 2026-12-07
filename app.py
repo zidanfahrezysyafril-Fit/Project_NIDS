@@ -41,11 +41,13 @@ from services.i18n import translate_html_to_en, translate_text, JS_EN_MAP
 from services.email_service import send_otp_email
 import services.telegram_listener as telegram_listener
 from utils.auth import superadmin_required, log_admin_action
+from utils.id_cipher import SiteIdConverter, encode_site_id
 from routes.superadmin import superadmin_bp
 
 # ── Init App ─────────────────────────────────────────────────────────────────
 app = Flask(__name__)
 app.config.from_object(Config)
+app.url_map.converters['site_id'] = SiteIdConverter
 # Percayai header reverse proxy (Nginx + Cloudflare Tunnel) agar https:// & IP asli akurat
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 
@@ -1329,7 +1331,7 @@ def add_website():
     return render_template('websites/add.html')
 
 
-@app.route('/websites/<int:website_id>/edit', methods=['GET', 'POST'])
+@app.route('/websites/<site_id:website_id>/edit', methods=['GET', 'POST'])
 @login_required
 def edit_website(website_id):
     """Ubah konfigurasi target website (Nama, URL, Platform, DDoS Threshold)."""
@@ -1399,7 +1401,7 @@ def _render_cloudflare_worker_script(site, host_url, mode='block'):
     return content
 
 
-@app.route('/websites/<int:website_id>/setup')
+@app.route('/websites/<site_id:website_id>/setup')
 @login_required
 def website_setup(website_id):
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
@@ -1417,7 +1419,7 @@ def website_setup(website_id):
     )
 
 
-@app.route('/websites/<int:website_id>/download-worker')
+@app.route('/websites/<site_id:website_id>/download-worker')
 @login_required
 def download_cloudflare_worker(website_id):
     """Unduh file verix-cloudflare-worker.js yang sudah siap paste/deploy ke Cloudflare Workers."""
@@ -1429,7 +1431,7 @@ def download_cloudflare_worker(website_id):
     return resp
 
 
-@app.route('/websites/<int:website_id>/setup/confirm', methods=['POST'])
+@app.route('/websites/<site_id:website_id>/setup/confirm', methods=['POST'])
 @login_required
 def confirm_protection_mode(website_id):
     """Konfirmasi dan aktifkan (atau kunci kembali) metode proteksi website."""
@@ -1480,7 +1482,7 @@ def confirm_protection_mode(website_id):
     return redirect(url_for('website_setup', website_id=site.id))
 
 
-@app.route('/websites/<int:website_id>/download-agent')
+@app.route('/websites/<site_id:website_id>/download-agent')
 @login_required
 def download_php_agent(website_id):
     """Men-generate file nids_agent.php yang sudah langsung terisi API Key dan Server URL website ini."""
@@ -1503,7 +1505,7 @@ def download_php_agent(website_id):
     return resp
 
 
-@app.route('/websites/<int:website_id>/delete', methods=['POST'])
+@app.route('/websites/<site_id:website_id>/delete', methods=['POST'])
 @login_required
 def delete_website(website_id):
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
@@ -1517,7 +1519,7 @@ def delete_website(website_id):
 
 
 # ── Routes: Dashboard ─────────────────────────────────────────────────────────
-@app.route('/dashboard/<int:website_id>')
+@app.route('/dashboard/<site_id:website_id>')
 @login_required
 def dashboard(website_id):
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
@@ -1558,7 +1560,7 @@ def dashboard(website_id):
 
 
 # ── Routes: Dedicated Detection Pages (DDoS & Serangan Web) ────────────────────
-@app.route('/detection/ddos/<int:website_id>', methods=['GET', 'POST'])
+@app.route('/detection/ddos/<site_id:website_id>', methods=['GET', 'POST'])
 @login_required
 def ddos_detection(website_id):
     """Halaman khusus Analisis & Mitigasi Serangan Volumetrik / DDoS & Flow Jaringan."""
@@ -1604,7 +1606,7 @@ def ddos_detection(website_id):
                            count_slowloris=count_slowloris)
 
 
-@app.route('/api/ddos/reset-rate/<int:website_id>', methods=['POST'])
+@app.route('/api/ddos/reset-rate/<site_id:website_id>', methods=['POST'])
 @login_required
 def api_ddos_reset_rate(website_id):
     """Mereset cache memori sliding-window IP rate limiter untuk website ini."""
@@ -1616,7 +1618,7 @@ def api_ddos_reset_rate(website_id):
     })
 
 
-@app.route('/detection/web-attack/<int:website_id>')
+@app.route('/detection/web-attack/<site_id:website_id>')
 @login_required
 def web_attack_detection(website_id):
     """Halaman khusus Deteksi & Inspeksi Muatan Serangan Web (Layer 7: SQLi & XSS)."""
@@ -1675,7 +1677,7 @@ def api_test_payload():
 
 
 # ── Routes: Alert API ─────────────────────────────────────────────────────────
-@app.route('/api/alerts/<int:website_id>')
+@app.route('/api/alerts/<site_id:website_id>')
 @login_required
 def api_alerts(website_id):
     """Endpoint polling alert terbaru (live update via JS)"""
@@ -2035,7 +2037,7 @@ def api_ingest():
 
 
 # ── Routes: Simulation / Attack Demo ──────────────────────────────────────────
-@app.route('/api/simulate/<int:website_id>', methods=['POST'])
+@app.route('/api/simulate/<site_id:website_id>', methods=['POST'])
 @login_required
 def simulate_attack(website_id):
     """
@@ -2124,9 +2126,9 @@ adapter = requests.adapters.HTTPAdapter(pool_connections=25, pool_maxsize=25, ma
 gateway_session.mount('http://', adapter)
 gateway_session.mount('https://', adapter)
 
-@app.route('/gateway/<int:website_id>', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
-@app.route('/gateway/<int:website_id>/', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
-@app.route('/gateway/<int:website_id>/<path:subpath>', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
+@app.route('/gateway/<site_id:website_id>', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
+@app.route('/gateway/<site_id:website_id>/', defaults={'subpath': ''}, methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
+@app.route('/gateway/<site_id:website_id>/<path:subpath>', methods=['GET', 'POST', 'PUT', 'DELETE', 'PATCH'])
 def proxy_gateway(website_id, subpath):
     site = Website.query.get_or_404(website_id)
     if getattr(site, 'is_suspended', False):
@@ -2378,12 +2380,13 @@ def proxy_gateway(website_id, subpath):
                     elif v.startswith(backend_origin):
                         v = v.replace(backend_origin, public_origin, 1)
                 else:
+                    gw_prefix = f"/gateway/{site.public_id}"
                     if v.startswith(origin_base):
-                        v = v.replace(origin_base, f"/gateway/{website_id}", 1)
+                        v = v.replace(origin_base, gw_prefix, 1)
                     elif v.startswith(backend_origin):
-                        v = v.replace(backend_origin, f"/gateway/{website_id}", 1)
-                    elif v.startswith('/') and not v.startswith(f"/gateway/{website_id}"):
-                        v = f"/gateway/{website_id}{v}"
+                        v = v.replace(backend_origin, gw_prefix, 1)
+                    elif v.startswith('/') and not v.startswith(gw_prefix):
+                        v = f"{gw_prefix}{v}"
             new_resp_headers.append((k, v))
 
         for sc in raw_set_cookies:
@@ -2402,13 +2405,14 @@ def proxy_gateway(website_id, subpath):
                 if backend_origin != origin_base:
                     rewritten_html = rewritten_html.replace(backend_origin, public_origin)
             else:
-                # Mode URL Gateway: pastikan link internal, asset, dan form action tetap di route /gateway/<id>/
-                rewritten_html = raw_html.replace(origin_base, f"/gateway/{website_id}")
+                # Mode URL Gateway: pastikan link internal, asset, dan form action tetap di route /gateway/<token>/
+                gw_prefix = f"/gateway/{site.public_id}"
+                rewritten_html = raw_html.replace(origin_base, gw_prefix)
                 if backend_origin != origin_base:
-                    rewritten_html = rewritten_html.replace(backend_origin, f"/gateway/{website_id}")
+                    rewritten_html = rewritten_html.replace(backend_origin, gw_prefix)
                 rewritten_html = re.sub(
                     r'(href|action|src)=(["\'])/(?!gateway/|https?://|//)',
-                    rf'\1=\2/gateway/{website_id}/',
+                    rf'\1=\2{gw_prefix}/',
                     rewritten_html
                 )
             return Response(rewritten_html, status=backend_resp.status_code, headers=new_resp_headers)
@@ -2429,7 +2433,7 @@ def proxy_gateway(website_id, subpath):
 
 
 # ── Routes: AI Assistant ──────────────────────────────────────────────────────
-@app.route('/assistant/<int:website_id>', methods=['GET', 'POST'])
+@app.route('/assistant/<site_id:website_id>', methods=['GET', 'POST'])
 @login_required
 def assistant(website_id):
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
@@ -2460,7 +2464,7 @@ def assistant(website_id):
     )
 
 
-@app.route('/api/ai/history/clear/<int:website_id>', methods=['POST'])
+@app.route('/api/ai/history/clear/<site_id:website_id>', methods=['POST'])
 @login_required
 def api_clear_ai_history(website_id):
     Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
@@ -2469,7 +2473,7 @@ def api_clear_ai_history(website_id):
     return jsonify({'success': True, 'message': 'Riwayat percakapan berhasil dibersihkan.'})
 
 
-@app.route('/api/ai/history/sessions/<int:website_id>', methods=['GET'])
+@app.route('/api/ai/history/sessions/<site_id:website_id>', methods=['GET'])
 @login_required
 def api_ai_history_sessions(website_id):
     """Return grouped sessions (title + meta) for the history sidebar list."""
@@ -2498,7 +2502,7 @@ def api_ai_history_sessions(website_id):
     return jsonify({'success': True, 'sessions': sessions, 'total': len(sessions)})
 
 
-@app.route('/api/ai/history/session/<int:website_id>/<string:session_id>', methods=['GET', 'DELETE'])
+@app.route('/api/ai/history/session/<site_id:website_id>/<string:session_id>', methods=['GET', 'DELETE'])
 @login_required
 def api_ai_session_handler(website_id, session_id):
     """Retrieve all messages or delete an entire session."""
@@ -2669,7 +2673,7 @@ def api_model_status():
 
 
 
-@app.route('/analyze/<int:website_id>', methods=['GET', 'POST'])
+@app.route('/analyze/<site_id:website_id>', methods=['GET', 'POST'])
 @login_required
 def analyze_csv(website_id):
     """
@@ -2976,7 +2980,7 @@ def _safe_csv_cell(val):
     return text
 
 
-@app.route('/dashboard/<int:website_id>/export', methods=['GET'])
+@app.route('/dashboard/<site_id:website_id>/export', methods=['GET'])
 @login_required
 def export_alerts_csv(website_id):
     """Mengunduh laporan riwayat insiden / alert keamanan dalam format CSV rapi (UTF-8 BOM, anti-formula injection)."""
