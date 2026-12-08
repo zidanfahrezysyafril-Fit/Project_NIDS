@@ -57,9 +57,14 @@ class FlowSession:
 
     def to_14_features(self):
         """Computes the exact 14 optimal features for XGBoost."""
-        duration_sec = max(self.last_time - self.start_time, 0.0001)
-        duration_us = duration_sec * 1e6
         total_packets = self.fwd_packets + self.bwd_packets
+        raw_duration = self.last_time - self.start_time
+        # Hindari spike palsu 10.000 Pkts/s pada sesi 1 paket (normal page load)
+        if total_packets <= 1:
+            duration_sec = max(raw_duration, 1.0)
+        else:
+            duration_sec = max(raw_duration, 0.0001)
+        duration_us = duration_sec * 1e6
         total_bytes = self.fwd_bytes + self.bwd_bytes
         
         lengths = self.packet_lengths if self.packet_lengths else [0]
@@ -171,6 +176,13 @@ class LiveTrafficSniffer:
             # Evaluate extracted features with XGBoost
             for key, features, web_id in to_evaluate:
                 self.stats['flows_analyzed'] += 1
+                total_flow_pkts = features.get('Total Fwd Packets', 0) + features.get('Total Backward Packets', 0)
+                # Guard anti false-positive: kunjungan normal (1-14 request HTTP biasa)
+                # bukan serangan volumetrik L3/L4 (DDoS / PortScan / Slowhttptest).
+                # Serangan L7 (SQLi/XSS) tetap langsung ditangkap oleh Tier 2 WAF pada request pertama.
+                if total_flow_pkts < 15:
+                    continue
+
                 pred = flow_detector.predict_flow(features)
                 
                 if pred.get('is_attack'):
