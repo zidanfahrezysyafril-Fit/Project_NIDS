@@ -3144,17 +3144,19 @@ def _safe_csv_cell(val):
 @app.route('/dashboard/<site_id:website_id>/export', methods=['GET'])
 @login_required
 def export_alerts_csv(website_id):
-    """Mengunduh laporan riwayat insiden / alert keamanan dalam format CSV rapi (UTF-8 BOM, anti-formula injection)."""
+    """Mengunduh laporan riwayat insiden keamanan dalam format Excel (.xlsx) rapi & berwarna (atau ?format=csv)."""
     import csv
     from io import StringIO
+    from services.excel_export import build_alerts_xlsx
 
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
     q = Alert.query.filter_by(website_id=site.id)
 
-    # Dukung filter opsional (?type=... & ?severity=... & ?scope=ddos|web)
+    # Dukung filter opsional (?type=... & ?severity=... & ?scope=ddos|web & ?format=xlsx|csv)
     f_type = (request.args.get('type') or '').strip()
     f_sev = (request.args.get('severity') or '').strip()
     f_scope = (request.args.get('scope') or '').strip().lower()
+    f_format = (request.args.get('format') or 'xlsx').strip().lower()
     if f_type:
         q = q.filter(Alert.attack_type == f_type)
     if f_sev:
@@ -3167,17 +3169,60 @@ def export_alerts_csv(website_id):
         alerts = [a for a in alerts if any(k in (a.attack_type or '').lower() for k in ('sql', 'xss', 'ldap', 'xpath', 'command', 'traversal', 'ssti', 'web'))]
 
     lang = session.get('lang', 'id')
+    clean_name = "".join(c for c in (site.name or 'website') if c.isalnum() or c in (' ', '_', '-')).strip().replace(' ', '_') or 'website'
+    now_wib = (datetime.utcnow() + timedelta(hours=7)).strftime('%Y%m%d_%H%M%S')
+    scope_tag = f"_{f_scope}" if f_scope in ('ddos', 'web') else ''
+
+    rows_data = []
+    for idx, a in enumerate(alerts, 1):
+        if a.created_at:
+            dt_wib = a.created_at + timedelta(hours=7)
+            date_str = dt_wib.strftime('%d-%m-%Y')
+            time_str = dt_wib.strftime('%H:%M:%S')
+        else:
+            date_str, time_str = '-', '-'
+
+        conf_val = float(a.confidence_score or 0.0)
+        rows_data.append({
+            'no': idx,
+            'alert_id': a.id,
+            'website': site.name or '-',
+            'date_str': date_str,
+            'time_str': time_str,
+            'attack_type': a.attack_type or '-',
+            'severity': a.severity or '-',
+            'status': a.status or 'Terdeteksi',
+            'source_ip': a.source_ip or '-',
+            'endpoint': urllib.parse.unquote(a.target_endpoint or '') or '-',
+            'payload': urllib.parse.unquote(a.payload_sample or '') or '-',
+            'pattern': a.pattern_detected or '-',
+            'confidence_str': f"{conf_val:.1f}%",
+            'detector': a.detector_source or 'Verix Engine',
+            'notes': a.notes or '-',
+        })
+
+    # Default: Native Styled Excel (.xlsx) agar rapi di Microsoft Excel (tanpa #### & tanpa warning)
+    if f_format != 'csv':
+        xlsx_bytes = build_alerts_xlsx(site, rows_data, lang=lang, scope_label=f_scope)
+        filename = f"verix_alerts_{clean_name}{scope_tag}_{now_wib}_WIB.xlsx"
+        output = Response(
+            xlsx_bytes,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        output.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+        output.headers["X-Content-Type-Options"] = "nosniff"
+        return output
+
+    # Fallback: Raw CSV (?format=csv)
     sep_param = (request.args.get('sep') or '').lower()
     if sep_param in ('comma', ','):
         delim = ','
     elif sep_param in ('semi', 'semicolon', ';'):
         delim = ';'
     else:
-        # Locale Indonesia di Microsoft Excel memakai ';' sebagai pemisah kolom bawaan
         delim = ';' if lang != 'en' else ','
 
     si = StringIO()
-    # UTF-8 BOM agar Microsoft Excel langsung membaca karakter UTF-8 dengan bersih
     si.write('\ufeff')
     cw = csv.writer(si, delimiter=delim, quoting=csv.QUOTE_MINIMAL, lineterminator='\r\n')
 
@@ -3197,46 +3242,26 @@ def export_alerts_csv(website_id):
         ]
     cw.writerow(headers)
 
-    for idx, a in enumerate(alerts, 1):
-        if a.created_at:
-            dt_wib = a.created_at + timedelta(hours=7)
-            date_str = dt_wib.strftime('%Y-%m-%d')
-            time_str = dt_wib.strftime('%H:%M:%S')
-        else:
-            date_str, time_str = '-', '-'
-
-        conf_val = float(a.confidence_score or 0.0)
-        conf_str = f"{conf_val:.1f}%"
-
-        endpoint = urllib.parse.unquote(a.target_endpoint or '') or '-'
-        payload = urllib.parse.unquote(a.payload_sample or '') or '-'
-        pattern = a.pattern_detected or '-'
-        notes = a.notes or '-'
-        detector = a.detector_source or 'Verix Engine'
-
+    for r in rows_data:
         cw.writerow([
-            idx,
-            a.id,
-            _safe_csv_cell(site.name),
-            date_str,
-            time_str,
-            _safe_csv_cell(a.attack_type or '-'),
-            _safe_csv_cell(a.severity or '-'),
-            _safe_csv_cell(a.status or 'Terdeteksi'),
-            _safe_csv_cell(a.source_ip or '-'),
-            _safe_csv_cell(endpoint),
-            _safe_csv_cell(payload),
-            _safe_csv_cell(pattern),
-            conf_str,
-            _safe_csv_cell(detector),
-            _safe_csv_cell(notes),
+            r['no'],
+            r['alert_id'],
+            _safe_csv_cell(r['website']),
+            r['date_str'],
+            r['time_str'],
+            _safe_csv_cell(r['attack_type']),
+            _safe_csv_cell(r['severity']),
+            _safe_csv_cell(r['status']),
+            _safe_csv_cell(r['source_ip']),
+            _safe_csv_cell(r['endpoint']),
+            _safe_csv_cell(r['payload']),
+            _safe_csv_cell(r['pattern']),
+            r['confidence_str'],
+            _safe_csv_cell(r['detector']),
+            _safe_csv_cell(r['notes']),
         ])
 
-    clean_name = "".join(c for c in (site.name or 'website') if c.isalnum() or c in (' ', '_', '-')).strip().replace(' ', '_') or 'website'
-    now_wib = (datetime.utcnow() + timedelta(hours=7)).strftime('%Y%m%d_%H%M%S')
-    scope_tag = f"_{f_scope}" if f_scope in ('ddos', 'web') else ''
     filename = f"verix_alerts_{clean_name}{scope_tag}_{now_wib}_WIB.csv"
-
     output = Response(si.getvalue().encode('utf-8'), mimetype='text/csv; charset=utf-8')
     output.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     output.headers["X-Content-Type-Options"] = "nosniff"
