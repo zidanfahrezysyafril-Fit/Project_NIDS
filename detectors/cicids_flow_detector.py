@@ -96,6 +96,19 @@ class CICIDSFlowDetector:
                 'has_backup': bool(self.model_path and os.path.exists(self.model_path + '.bak')),
             }
 
+    @staticmethod
+    def _safe_float(val, default=0.0):
+        """Convert CSV/flow value safely to finite float (handles NaN, Infinity, None, empty)."""
+        if val is None or val == '':
+            return default
+        try:
+            f = float(val)
+            if not np.isfinite(f):
+                return default
+            return f
+        except (ValueError, TypeError):
+            return default
+
     def predict_flow(self, feature_dict, exclude_dest_port=True):
         """
         Predicts an incoming network flow dictionary using XGBoost.
@@ -103,21 +116,21 @@ class CICIDSFlowDetector:
         # Build ordered vector based on self.features
         vector = []
         for feat in self.features:
-            val = float(feature_dict.get(feat, 0.0))
+            val = self._safe_float(feature_dict.get(feat, 0.0))
             if feat == 'Destination Port' and exclude_dest_port:
                 val = 0.0 # Neutralize port shortcut if present
             vector.append(val)
             
-        vector_np = np.array([vector])
+        vector_np = np.array([vector], dtype=np.float64)
         
         # 1. Hybrid Flow Safety Net: Verifikasi anomali volumetrik deterministik
         # Mencegah false negative ketika model ML meleset pada lonjakan paket/flag nyata
-        flow_duration = float(feature_dict.get('Flow Duration', 0))
-        flow_pkts_s = float(feature_dict.get('Flow Packets/s', 0))
-        syn_flags = float(feature_dict.get('SYN Flag Count', 0))
-        pkt_len_mean = float(feature_dict.get('Packet Length Mean', 0))
-        total_fwd_pkts = float(feature_dict.get('Total Fwd Packets', 0))
-        total_bwd_pkts = float(feature_dict.get('Total Backward Packets', 0))
+        flow_duration = self._safe_float(feature_dict.get('Flow Duration', 0))
+        flow_pkts_s = self._safe_float(feature_dict.get('Flow Packets/s', 0))
+        syn_flags = self._safe_float(feature_dict.get('SYN Flag Count', 0))
+        pkt_len_mean = self._safe_float(feature_dict.get('Packet Length Mean', 0))
+        total_fwd_pkts = self._safe_float(feature_dict.get('Total Fwd Packets', 0))
+        total_bwd_pkts = self._safe_float(feature_dict.get('Total Backward Packets', 0))
         total_pkts = total_fwd_pkts + total_bwd_pkts
 
         # Pastikan laju paket tinggi hanya dianggap flood jika benar-benar ada burst (>= 15 paket),
@@ -182,6 +195,65 @@ class CICIDSFlowDetector:
                 pass
                 
         return {'is_attack': False, 'primary_label': 'BENIGN', 'validator_label': 'BENIGN', 'confidence': 99.6, 'algorithm': 'XGBoost', 'model_agreement': True}
+
+    def predict_batch(self, rows, exclude_dest_port=True):
+        """
+        Vectorized batch prediction for CSV forensic analysis (100x faster than row-by-row).
+        Uses pure XGBoost model (with StandardScaler if bundled) + safe NaN/Infinity handling.
+        """
+        if not rows:
+            return []
+
+        with self._lock:
+            xgb_m = self.xgb_model
+            scaler_m = self.scaler
+            classes_m = list(self.classes) if self.classes else []
+            le_m = self.label_encoder
+            feats = list(self.features)
+
+        n = len(rows)
+        X = np.zeros((n, len(feats)), dtype=np.float64)
+        for i, row in enumerate(rows):
+            for j, feat in enumerate(feats):
+                if feat == 'Destination Port' and exclude_dest_port:
+                    continue
+                X[i, j] = self._safe_float(row.get(feat, 0.0))
+
+        # Replace any lingering NaN/Inf safely
+        X = np.nan_to_num(X, nan=0.0, posinf=0.0, neginf=0.0)
+
+        results = []
+        if xgb_m is not None:
+            try:
+                X_scaled = scaler_m.transform(X) if scaler_m is not None else X
+                probs_all = xgb_m.predict_proba(X_scaled)
+                pred_indices = np.argmax(probs_all, axis=1)
+                max_probs = np.max(probs_all, axis=1) * 100.0
+
+                for i in range(n):
+                    p_idx = int(pred_indices[i])
+                    if le_m is not None:
+                        label = str(le_m.inverse_transform([p_idx])[0])
+                    elif p_idx < len(classes_m):
+                        label = str(classes_m[p_idx])
+                    else:
+                        label = str(p_idx)
+                    conf = round(float(max_probs[i]), 1)
+                    is_attack = label.upper() not in ('BENIGN', 'NORMAL', '0')
+                    results.append({
+                        'is_attack': is_attack,
+                        'primary_label': label,
+                        'validator_label': label,
+                        'confidence': conf,
+                        'algorithm': 'XGBoost (Batch)',
+                        'model_agreement': True
+                    })
+                return results
+            except Exception as e:
+                print(f"[CICIDSFlowDetector] Batch predict fallback: {e}")
+
+        # Fallback per-row if batch model unavailable
+        return [self.predict_flow(r, exclude_dest_port=exclude_dest_port) for r in rows]
 
 # Singleton instance — load model dari root project atau data/
 def _load_detector():

@@ -23,7 +23,7 @@ import socket
 import requests
 from datetime import datetime, timedelta
 
-from flask import Flask, render_template, redirect, url_for, request, flash, jsonify, session, Response, stream_with_context
+from flask import Flask, render_template, redirect, url_for, request, flash, jsonify, session, Response, stream_with_context, send_file
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash
@@ -2673,60 +2673,92 @@ def api_model_status():
 
 
 
+@app.route('/analyze/<site_id:website_id>/sample-csv')
+@login_required
+def download_sample_csv(website_id):
+    """Download lightweight CICIDS2017 sample CSV (300 mixed rows, no Label column) for instant testing."""
+    Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
+    sample_path = os.path.join(app.root_path, 'data', 'sample_cicids2017_test.csv')
+    if not os.path.exists(sample_path):
+        flash('File contoh CSV tidak ditemukan di server.', 'warning')
+        return redirect(url_for('analyze_csv', website_id=website_id))
+    return send_file(
+        sample_path,
+        mimetype='text/csv',
+        as_attachment=True,
+        download_name='Sample_CICIDS2017_Verix.csv'
+    )
+
+
 @app.route('/analyze/<site_id:website_id>', methods=['GET', 'POST'])
 @login_required
 def analyze_csv(website_id):
     """
     Upload file CSV CICIDS2017 (atau log CSV custom) dan jalankan analisis
-    menggunakan cicids_flow_detector (XGBoost/RF) + web_attack_detector.
+    batch menggunakan Model Tabel Kustom atau XGBoost CICIDS2017 Flow Detector.
+    Menampilkan laporan hasil forensik lengkap langsung di halaman Analisis CSV.
     """
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
+    analysis_result = None
 
     if request.method == 'POST':
         import csv
         import io
+        import time
 
+        t_start = time.perf_counter()
         file = request.files.get('csv_file')
         if not file or not file.filename:
             flash('Pilih file CSV terlebih dahulu.', 'warning')
             return redirect(url_for('analyze_csv', website_id=website_id))
 
         if not file.filename.lower().endswith('.csv'):
-            flash('Hanya file CSV yang didukung.', 'danger')
+            flash('Hanya file berformat .csv yang didukung.', 'danger')
             return redirect(url_for('analyze_csv', website_id=website_id))
+
+        save_to_dashboard = '1' in request.form.getlist('save_alerts')
 
         # Baca file CSV
         try:
             raw_bytes = file.read()
-            content = raw_bytes.decode('utf-8', errors='replace')
+            file_size_kb = round(len(raw_bytes) / 1024.0, 1)
+            if not raw_bytes:
+                flash('File CSV kosong.', 'danger')
+                return redirect(url_for('analyze_csv', website_id=website_id))
+            content = raw_bytes.decode('utf-8-sig', errors='replace')
         except Exception as e:
-            flash(f'Gagal membaca file: {e}', 'danger')
+            app.logger.warning(f'CSV read error: {e}')
+            flash('Gagal membaca file CSV. Pastikan file tidak rusak dan berformat UTF-8.', 'danger')
             return redirect(url_for('analyze_csv', website_id=website_id))
 
-        max_rows = 5000  # batasi agar tidak hang
+        max_rows = 5000  # batas maks baris yang diproses per upload
+        max_alerts = 100  # batasi alert tersimpan agar DB tetap ringan & cepat
 
-        # ── 1. Coba cocokkan dengan Model Tabel Kustom yang dilatih Superadmin ──
+        # -- 1. Coba cocokkan dengan Model Tabel Kustom yang dilatih Superadmin --
+        tab_match = None
+        df_up = None
         try:
-            import io as _io
             from detectors.custom_tabular_detector import custom_tabular_detector
             from services.dataset_trainer import _read_csv_flexible
-            tab_match = None
             if custom_tabular_detector.get_model_info().get('loaded'):
-                df_up = _read_csv_flexible(_io.BytesIO(raw_bytes), nrows=max_rows)
+                df_up = _read_csv_flexible(io.BytesIO(raw_bytes), nrows=max_rows)
                 tab_match = custom_tabular_detector.match_and_predict_df(df_up)
         except Exception as e:
             app.logger.warning(f'Custom tabular analysis skipped: {e}')
             tab_match = None
 
-        if tab_match:
+        if tab_match and df_up is not None:
             preds = tab_match['predictions']
             schema_name = tab_match['schema_name']
             total = len(preds)
             attack_count = 0
             alerts_created = 0
-            max_alerts = 200  # catat maks 200 alert detail per upload agar DB tetap ringan
             label_counts = {}
+            label_is_attack = {}
+            sample_attacks = []
+            sample_benign = []
             first_alert = None
+
             ip_col = None
             for cand in ('Source IP', 'Src IP', 'src_ip', 'source_ip', 'ip'):
                 if cand in df_up.columns:
@@ -2734,91 +2766,184 @@ def analyze_csv(website_id):
                     break
 
             for i, p in enumerate(preds, start=1):
-                lbl = p['label']
+                lbl = str(p['label'])
+                is_atk = bool(p['is_attack'])
+                conf = round(float(p['confidence']), 1)
                 label_counts[lbl] = label_counts.get(lbl, 0) + 1
-                if not p['is_attack']:
-                    continue
-                attack_count += 1
-                if alerts_created >= max_alerts:
-                    continue
-                conf = float(p['confidence'])
-                severity = 'Kritis' if conf >= 80 else ('Tinggi' if conf >= 60 else 'Peringatan')
+                label_is_attack[lbl] = is_atk
                 src_ip = str(df_up.iloc[i - 1][ip_col]) if ip_col else 'CSV Upload'
-                alert_obj = Alert(
-                    website_id=site.id,
-                    attack_type=lbl[:80],
-                    severity=severity,
-                    status='Terdeteksi',
-                    source_ip=src_ip[:50],
-                    target_endpoint=f'CSV Row #{i}'[:250],
-                    payload_sample=f'{file.filename} baris #{i}: Prediksi={lbl}'[:500],
-                    pattern_detected=f'Tabel Kustom ML ({tab_match["feature_count"]} fitur): {lbl} ({conf:.1f}%)'[:200],
-                    confidence_score=conf,
-                    detector_source=f'Custom Tabular XGBoost ({schema_name})'[:80],
-                    notes='Terdeteksi dari upload CSV menggunakan Model Tabel Kustom yang dilatih Superadmin.'
-                )
-                db.session.add(alert_obj)
-                alerts_created += 1
-                if first_alert is None or (severity == 'Kritis' and first_alert.severity != 'Kritis'):
-                    first_alert = alert_obj
+                severity = 'Kritis' if conf >= 80 else ('Tinggi' if conf >= 60 else 'Peringatan')
 
-            db.session.commit()
-            site.total_alerts_count = (site.total_alerts_count or 0) + alerts_created
-            if attack_count > 0:
-                site.status = 'Serangan Aktif'
-            db.session.commit()
+                if is_atk:
+                    attack_count += 1
+                    if len(sample_attacks) < 25:
+                        sample_attacks.append({
+                            'row_num': i,
+                            'source_ip': src_ip[:50],
+                            'target': f'CSV Row #{i}',
+                            'label': lbl,
+                            'confidence': conf,
+                            'is_attack': True,
+                            'severity': severity
+                        })
+                    if save_to_dashboard and alerts_created < max_alerts:
+                        alert_obj = Alert(
+                            website_id=site.id,
+                            attack_type=lbl[:80],
+                            severity=severity,
+                            status='Terdeteksi',
+                            source_ip=src_ip[:50],
+                            target_endpoint=f'CSV Row #{i}'[:250],
+                            payload_sample=f'{file.filename} baris #{i}: Prediksi={lbl}'[:500],
+                            pattern_detected=f'Tabel Kustom ML ({tab_match["feature_count"]} fitur): {lbl} ({conf:.1f}%)'[:200],
+                            confidence_score=conf,
+                            detector_source=f'Custom Tabular XGBoost ({schema_name})'[:80],
+                            notes='Terdeteksi dari upload CSV menggunakan Model Tabel Kustom yang dilatih Superadmin.'
+                        )
+                        db.session.add(alert_obj)
+                        alerts_created += 1
+                        if first_alert is None or (severity == 'Kritis' and first_alert.severity != 'Kritis'):
+                            first_alert = alert_obj
+                elif len(sample_benign) < 8:
+                    sample_benign.append({
+                        'row_num': i,
+                        'source_ip': src_ip[:50],
+                        'target': f'CSV Row #{i}',
+                        'label': lbl,
+                        'confidence': conf,
+                        'is_attack': False,
+                        'severity': 'Normal'
+                    })
 
-            if first_alert is not None:
-                try:
-                    TelegramService.send_alert_notification_async(site.owner, site, first_alert)
-                except Exception as e:
-                    app.logger.warning(f'Telegram CSV alert failed: {e}')
+            if save_to_dashboard and alerts_created > 0:
+                db.session.commit()
+                site.total_alerts_count = (site.total_alerts_count or 0) + alerts_created
+                if attack_count > 0:
+                    site.status = 'Serangan Aktif'
+                db.session.commit()
+                if first_alert is not None:
+                    try:
+                        TelegramService.send_alert_notification_async(site.owner, site, first_alert)
+                    except Exception as e:
+                        app.logger.warning(f'Telegram CSV alert failed: {e}')
 
-            top_labels = sorted(label_counts.items(), key=lambda x: x[1], reverse=True)[:5]
-            summary = ', '.join([f'{k}: {v}' for k, v in top_labels])
-            flash(
-                f'Analisis selesai dengan Model Tabel Kustom "{schema_name}"! {total} baris diproses. '
-                f'{attack_count} serangan terdeteksi ({alerts_created} alert dicatat). '
-                f'Distribusi: {summary}',
-                'success' if attack_count == 0 else 'warning'
-            )
-            return redirect(url_for('dashboard', website_id=website_id))
+            duration_ms = round((time.perf_counter() - t_start) * 1000, 1)
+            benign_count = total - attack_count
+            distribution = [
+                {
+                    'label': k,
+                    'count': v,
+                    'pct': round((v / total) * 100, 1) if total else 0.0,
+                    'is_attack': label_is_attack.get(k, True)
+                }
+                for k, v in sorted(label_counts.items(), key=lambda x: x[1], reverse=True)
+            ]
+            analysis_result = {
+                'filename': file.filename,
+                'file_size_kb': file_size_kb,
+                'model_name': f'Custom Tabular XGBoost ({schema_name})',
+                'model_type': 'custom',
+                'duration_ms': duration_ms,
+                'total_rows_in_file': total,
+                'rows_analyzed': total,
+                'was_sampled': False,
+                'benign_count': benign_count,
+                'attack_count': attack_count,
+                'attack_rate_pct': round((attack_count / total) * 100, 1) if total else 0.0,
+                'alerts_created': alerts_created,
+                'saved_to_dashboard': save_to_dashboard,
+                'distribution': distribution,
+                'sample_rows': (sample_attacks + sample_benign)[:30]
+            }
+            return render_template('dashboard/analyze.html', site=site, analysis_result=analysis_result)
 
-        # ── 2. Fallback: model Network Flow CICIDS2017 ──
-        reader = csv.DictReader(io.StringIO(content))
-        # Bersihkan nama kolom (strip whitespace)
-        if not reader.fieldnames:
-            flash('File CSV kosong atau tidak punya header.', 'danger')
+        # -- 2. Model Network Flow CICIDS2017 (Streaming + Even-Stride Sampling + Vectorized Batch) --
+        lines = content.splitlines()
+        if len(lines) < 2:
+            flash('File CSV kosong atau tidak memiliki baris data.', 'danger')
             return redirect(url_for('analyze_csv', website_id=website_id))
 
-        rows = list(reader)
-        rows = rows[:max_rows]
+        header_line = lines[0]
+        # Auto-detect delimiter (comma vs semicolon)
+        delim = ';' if header_line.count(';') > header_line.count(',') else ','
+        data_lines = [ln for ln in lines[1:] if ln.strip()]
+        total_rows_in_file = len(data_lines)
+        if total_rows_in_file == 0:
+            flash('File CSV hanya berisi header tanpa baris data.', 'danger')
+            return redirect(url_for('analyze_csv', website_id=website_id))
 
-        from detectors.cicids_flow_detector import flow_detector, CICIDS_55_FEATURES
+        # Jika file besar (> 5000 baris), ambil sampel merata sepanjang file
+        # (agar serangan di bagian tengah/akhir seperti Friday-DDos tetap tertangkap!)
+        was_sampled = False
+        if total_rows_in_file > max_rows:
+            was_sampled = True
+            step = total_rows_in_file / max_rows
+            selected_indices = [int(i * step) for i in range(max_rows)]
+            sampled_lines = [data_lines[idx] for idx in selected_indices]
+            sampled_row_nums = [idx + 1 for idx in selected_indices]
+        else:
+            sampled_lines = data_lines
+            sampled_row_nums = list(range(1, total_rows_in_file + 1))
 
-        total = 0
+        sampled_csv_text = header_line + '\n' + '\n'.join(sampled_lines)
+        reader = csv.DictReader(io.StringIO(sampled_csv_text), delimiter=delim)
+        if not reader.fieldnames:
+            flash('Header CSV tidak valid.', 'danger')
+            return redirect(url_for('analyze_csv', website_id=website_id))
+
+        clean_headers = [h.strip() for h in reader.fieldnames if h is not None]
+
+        from detectors.cicids_flow_detector import flow_detector
+        expected_feats = list(flow_detector.features or [])
+        matched_feats = [f for f in expected_feats if f in clean_headers]
+
+        if len(matched_feats) < 3:
+            flash(
+                f'Kolom CSV tidak cocok dengan format CICIDS2017 maupun Model Tabel Kustom. '
+                f'Hanya {len(matched_feats)}/{len(expected_feats)} fitur cocok. '
+                f'Gunakan dataset CICIDS2017 (mis. Flow Duration, Flow Packets/s, SYN Flag Count) '
+                f'atau klik "Unduh Contoh CSV Siap Uji".',
+                'warning'
+            )
+            return redirect(url_for('analyze_csv', website_id=website_id))
+
+        parsed_rows = []
+        for raw_row in reader:
+            clean_row = {
+                k.strip(): (v.strip() if isinstance(v, str) else '')
+                for k, v in raw_row.items() if k is not None
+            }
+            parsed_rows.append(clean_row)
+
+        if not parsed_rows:
+            flash('Tidak ada baris valid yang dapat dibaca dari file CSV.', 'warning')
+            return redirect(url_for('analyze_csv', website_id=website_id))
+
+        # Vectorized XGBoost batch inference (~100ms untuk ribuan baris!)
+        batch_results = flow_detector.predict_batch(parsed_rows, exclude_dest_port=True)
+
+        total = len(batch_results)
         attack_count = 0
         alerts_created = 0
         label_counts = {}
+        label_is_attack = {}
+        sample_attacks = []
+        sample_benign = []
 
-        now = datetime.utcnow()
-
-        for row in rows:
-            # Normalize kolom: strip whitespace di key
-            row = {k.strip(): v.strip() for k, v in row.items()}
-            total += 1
-
-            # Prediksi flow
-            result = flow_detector.predict_flow(row, exclude_dest_port=True)
-            label = result.get('primary_label', 'BENIGN')
-            conf = result.get('confidence', 0.0)
+        for idx, (row, result) in enumerate(zip(parsed_rows, batch_results)):
+            row_num = sampled_row_nums[idx] if idx < len(sampled_row_nums) else (idx + 1)
+            label = str(result.get('primary_label', 'BENIGN'))
+            conf = round(float(result.get('confidence', 0.0)), 1)
+            is_atk = bool(result.get('is_attack', False))
 
             label_counts[label] = label_counts.get(label, 0) + 1
+            label_is_attack[label] = is_atk
 
-            if result.get('is_attack'):
+            src_ip = row.get('Source IP') or row.get('Src IP') or row.get('source_ip') or f'CSV Flow #{row_num}'
+            dst_port = row.get('Destination Port') or row.get('Dst Port') or '0'
+
+            if is_atk:
                 attack_count += 1
-
-                # Map label CICIDS ke attack_type sistem
                 if 'DDoS' in label or 'DoS' in label or 'Bot' in label:
                     attack_type = 'DDoS'
                     severity = 'Kritis'
@@ -2835,52 +2960,85 @@ def analyze_csv(website_id):
                     attack_type = 'Brute Force'
                     severity = 'Tinggi'
                 else:
-                    attack_type = label
+                    attack_type = label[:80]
                     severity = 'Peringatan'
 
-                src_ip = row.get('Source IP', row.get('Src IP', f'192.168.{(total%254)+1}.{(total%100)+1}'))
-                dst_port = row.get('Destination Port', row.get('Dst Port', '0'))
+                if len(sample_attacks) < 25:
+                    sample_attacks.append({
+                        'row_num': row_num,
+                        'source_ip': src_ip[:50],
+                        'target': f'Port {dst_port}',
+                        'label': label,
+                        'confidence': conf,
+                        'is_attack': True,
+                        'severity': severity
+                    })
 
-                alert_obj = Alert(
-                    website_id=site.id,
-                    attack_type=attack_type,
-                    severity=severity,
-                    status='Terdeteksi',
-                    source_ip=src_ip[:50],
-                    target_endpoint=f'Port {dst_port}'[:250],
-                    payload_sample=f'CSV Row #{total}: Label={label}',
-                    pattern_detected=f'CICIDS2017 ML: {label} (confidence: {conf:.1f}%)',
-                    confidence_score=conf,
-                    detector_source='CICIDS Flow XGBoost',
-                    notes=f'Terdeteksi dari upload CSV CICIDS2017. Agreement: {result.get("model_agreement", False)}'
-                )
-                db.session.add(alert_obj)
-                alerts_created += 1
+                if save_to_dashboard and alerts_created < max_alerts:
+                    alert_obj = Alert(
+                        website_id=site.id,
+                        attack_type=attack_type,
+                        severity=severity,
+                        status='Terdeteksi',
+                        source_ip=src_ip[:50],
+                        target_endpoint=f'Port {dst_port}'[:250],
+                        payload_sample=f'{file.filename} baris #{row_num}: Label={label}'[:500],
+                        pattern_detected=f'CICIDS2017 ML: {label} (confidence: {conf:.1f}%)'[:200],
+                        confidence_score=conf,
+                        detector_source='CICIDS Flow XGBoost',
+                        notes='Terdeteksi dari analisis forensik upload CSV CICIDS2017.'
+                    )
+                    db.session.add(alert_obj)
+                    alerts_created += 1
+            elif len(sample_benign) < 8:
+                sample_benign.append({
+                    'row_num': row_num,
+                    'source_ip': src_ip[:50],
+                    'target': f'Port {dst_port}',
+                    'label': label,
+                    'confidence': conf,
+                    'is_attack': False,
+                    'severity': 'Normal'
+                })
 
-                # Batch commit setiap 100 alert
-                if alerts_created % 100 == 0:
-                    db.session.commit()
+        if save_to_dashboard and alerts_created > 0:
+            db.session.commit()
+            site.total_alerts_count = (site.total_alerts_count or 0) + alerts_created
+            if attack_count > 0:
+                site.status = 'Serangan Aktif'
+            db.session.commit()
 
-        db.session.commit()
+        duration_ms = round((time.perf_counter() - t_start) * 1000, 1)
+        benign_count = total - attack_count
+        distribution = [
+            {
+                'label': k,
+                'count': v,
+                'pct': round((v / total) * 100, 1) if total else 0.0,
+                'is_attack': label_is_attack.get(k, True)
+            }
+            for k, v in sorted(label_counts.items(), key=lambda x: x[1], reverse=True)
+        ]
 
-        # Update site stats
-        site.total_alerts_count = (site.total_alerts_count or 0) + alerts_created
-        if attack_count > 0:
-            site.status = 'Serangan Aktif'
-        db.session.commit()
+        analysis_result = {
+            'filename': file.filename,
+            'file_size_kb': file_size_kb,
+            'model_name': f'XGBoost CICIDS2017 ({len(matched_feats)}/{len(expected_feats)} fitur cocok)',
+            'model_type': 'cicids',
+            'duration_ms': duration_ms,
+            'total_rows_in_file': total_rows_in_file,
+            'rows_analyzed': total,
+            'was_sampled': was_sampled,
+            'benign_count': benign_count,
+            'attack_count': attack_count,
+            'attack_rate_pct': round((attack_count / total) * 100, 1) if total else 0.0,
+            'alerts_created': alerts_created,
+            'saved_to_dashboard': save_to_dashboard,
+            'distribution': distribution,
+            'sample_rows': (sample_attacks + sample_benign)[:30]
+        }
 
-        # Buat summary message
-        top_labels = sorted(label_counts.items(), key=lambda x: x[1], reverse=True)[:5]
-        summary = ', '.join([f'{k}: {v}' for k, v in top_labels])
-        flash(
-            f'Analisis selesai! {total} baris diproses. '
-            f'{attack_count} serangan terdeteksi ({alerts_created} alert dibuat). '
-            f'Distribusi: {summary}',
-            'success'
-        )
-        return redirect(url_for('dashboard', website_id=website_id))
-
-    return render_template('dashboard/analyze.html', site=site)
+    return render_template('dashboard/analyze.html', site=site, analysis_result=analysis_result)
 
 
 # ── Routes: Live Sniffer API ──────────────────────────────────────────────────

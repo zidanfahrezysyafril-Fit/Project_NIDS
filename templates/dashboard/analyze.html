@@ -1,9 +1,9 @@
 {% extends "base_app.html" %}
-{% block title %}Analisis CSV CICIDS2017 - {{ site.name }}{% endblock %}
+{% block title %}Analisis Dataset CSV - {{ site.name }}{% endblock %}
 {% block page_title %}
 <div style="display:flex;align-items:center;gap:10px;">
   <div
-    style="width:28px;height:28px;border-radius:8px;background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);display:flex;align-items:center;justify-content:center;color:#7C3AED;">
+    style="width:28px;height:28px;border-radius:8px;background:rgba(124,58,237,0.12);border:1px solid rgba(124,58,237,0.3);display:flex;align-items:center;justify-content:center;color:#7C3AED;">
     <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
       <path stroke-linecap="round" stroke-linejoin="round"
         d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -15,26 +15,171 @@
 
 {% block content %}
 
-<!-- Info Banner -->
-<div
-  style="background:#F8FBFA;border:1px solid #DCE7E2;border-radius:10px;padding:18px 20px;margin-bottom:24px;display:flex;align-items:flex-start;gap:16px;">
-  <div
-    style="width:42px;height:42px;border-radius:8px;background:#F4F8F6;border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:#0C1A16;flex-shrink:0;">
-    <svg style="width:26px;height:26px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-      <path stroke-linecap="round" stroke-linejoin="round"
-        d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-    </svg>
-  </div>
-  <div>
-    <div style="font-size:15px;font-weight:700;margin-bottom:4px;">Upload Dataset CSV (CICIDS2017 &amp; Model Tabel
-      Kustom)</div>
-    <div style="font-size:13px;color:var(--text-muted);line-height:1.6;">
-      Sistem otomatis memilih model yang cocok berdasarkan kolom CSV: jika kolomnya sesuai <strong>Model Tabel
-        Kustom</strong> yang dilatih Superadmin
-      (mis. DNS Data Exfiltration, IoT, UNSW-NB15), model tersebut dipakai; jika tidak, dipakai model XGBoost CICIDS2017
-      (DDoS, PortScan, SQLi, XSS, Brute Force). Kolom Label tidak diperlukan. Maks 5.000 baris per upload.
+{% if analysis_result %}
+<!-- == HASIL ANALISIS FORENSIK CSV == -->
+<div class="card mb-6" style="border:1.5px solid {{ '#FECACA' if analysis_result.attack_count > 0 else '#A7F3D0' }};background:#FFFFFF;">
+  <div class="card-header" style="flex-wrap:wrap;gap:12px;padding-bottom:14px;border-bottom:1px solid #E6EFEA;margin-bottom:18px;">
+    <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+      <div style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:{{ '#FEF2F2' if analysis_result.attack_count > 0 else '#ECFDF5' }};border:1px solid {{ '#FECACA' if analysis_result.attack_count > 0 else '#A7F3D0' }};color:{{ '#DC2626' if analysis_result.attack_count > 0 else '#047857' }};">
+        {% if analysis_result.attack_count > 0 %}
+        <svg style="width:20px;height:20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        {% else %}
+        <svg style="width:20px;height:20px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        </svg>
+        {% endif %}
+      </div>
+      <div style="min-width:0;">
+        <div style="font-size:15px;font-weight:700;color:#0C1A16;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>Hasil Analisis Forensik: {{ analysis_result.filename }}</span>
+          <span class="badge" style="background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;font-size:10.5px;">{{ analysis_result.duration_ms }} ms</span>
+        </div>
+        <div style="font-size:12px;color:#425B53;margin-top:3px;">
+          Model: <strong>{{ analysis_result.model_name }}</strong>
+          &bull; Ukuran: {{ analysis_result.file_size_kb }} KB
+          {% if analysis_result.was_sampled %}
+          &bull; <span style="color:#047857;font-weight:600;">Sampel merata {{ analysis_result.rows_analyzed }} dari {{ analysis_result.total_rows_in_file }} baris</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      {% if analysis_result.alerts_created > 0 %}
+      <a href="{{ url_for('dashboard', website_id=site.id) }}" class="btn btn-primary btn-sm" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;">
+        <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+        </svg>
+        Lihat {{ analysis_result.alerts_created }} Alert di Dashboard
+      </a>
+      {% endif %}
+      <a href="{{ url_for('analyze_csv', website_id=site.id) }}" class="btn btn-secondary btn-sm" style="text-decoration:none;">
+        Reset Hasil
+      </a>
     </div>
   </div>
+
+  <!-- 4 KPI Cards -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));gap:12px;margin-bottom:20px;">
+    <div style="background:#F8FBFA;border:1px solid #DCE7E2;border-radius:10px;padding:14px 16px;">
+      <div style="font-size:11px;font-weight:600;color:#6C857D;text-transform:uppercase;">Baris Dianalisis</div>
+      <div style="font-size:24px;font-weight:800;color:#0C1A16;font-family:'JetBrains Mono',monospace;margin-top:4px;">{{ analysis_result.rows_analyzed }}</div>
+      <div style="font-size:11px;color:#425B53;margin-top:2px;">Total di file: {{ analysis_result.total_rows_in_file }}</div>
+    </div>
+    <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:14px 16px;">
+      <div style="font-size:11px;font-weight:600;color:#047857;text-transform:uppercase;">Trafik Normal (Benign)</div>
+      <div style="font-size:24px;font-weight:800;color:#047857;font-family:'JetBrains Mono',monospace;margin-top:4px;">{{ analysis_result.benign_count }}</div>
+      <div style="font-size:11px;color:#065F46;margin-top:2px;">{{ (100 - analysis_result.attack_rate_pct)|round(1) }}% aman</div>
+    </div>
+    <div style="background:{{ '#FEF2F2' if analysis_result.attack_count > 0 else '#F8FBFA' }};border:1px solid {{ '#FECACA' if analysis_result.attack_count > 0 else '#DCE7E2' }};border-radius:10px;padding:14px 16px;">
+      <div style="font-size:11px;font-weight:600;color:{{ '#DC2626' if analysis_result.attack_count > 0 else '#6C857D' }};text-transform:uppercase;">Serangan Terdeteksi</div>
+      <div style="font-size:24px;font-weight:800;color:{{ '#DC2626' if analysis_result.attack_count > 0 else '#0C1A16' }};font-family:'JetBrains Mono',monospace;margin-top:4px;">{{ analysis_result.attack_count }}</div>
+      <div style="font-size:11px;color:{{ '#991B1B' if analysis_result.attack_count > 0 else '#425B53' }};margin-top:2px;">{{ analysis_result.attack_rate_pct }}% anomali</div>
+    </div>
+    <div style="background:#F8FBFA;border:1px solid #DCE7E2;border-radius:10px;padding:14px 16px;">
+      <div style="font-size:11px;font-weight:600;color:#6C857D;text-transform:uppercase;">Alert Tersimpan</div>
+      <div style="font-size:24px;font-weight:800;color:#7C3AED;font-family:'JetBrains Mono',monospace;margin-top:4px;">{{ analysis_result.alerts_created }}</div>
+      <div style="font-size:11px;color:#425B53;margin-top:2px;">
+        {% if analysis_result.saved_to_dashboard %}Dicatat ke Dashboard (maks 100){% else %}Mode pratinjau (tidak disimpan){% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Distribusi Klasifikasi -->
+  <div style="margin-bottom:22px;">
+    <div style="font-size:13px;font-weight:700;color:#0C1A16;margin-bottom:10px;">Distribusi Hasil Klasifikasi XGBoost</div>
+    <div style="display:flex;flex-direction:column;gap:9px;">
+      {% for item in analysis_result.distribution %}
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:190px;flex-shrink:0;font-size:12px;font-weight:600;color:{{ '#DC2626' if item.is_attack else '#047857' }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ item.label }}">
+          {{ item.label }}
+        </div>
+        <div style="flex:1;height:10px;background:#EDF4F1;border-radius:999px;overflow:hidden;">
+          <div style="height:100%;width:{{ item.pct }}%;background:{{ '#EF4444' if item.is_attack else '#10B981' }};border-radius:999px;"></div>
+        </div>
+        <div style="width:115px;flex-shrink:0;text-align:right;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#334E46;">
+          <strong>{{ item.count }}</strong> ({{ item.pct }}%)
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Tabel Pratinjau Prediksi -->
+  {% if analysis_result.sample_rows %}
+  <div>
+    <div style="font-size:13px;font-weight:700;color:#0C1A16;margin-bottom:10px;">
+      Pratinjau Deteksi Baris CSV (Menampilkan hingga 30 sampel temuan)
+    </div>
+    <div class="table-wrapper" style="max-height:360px;overflow-y:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Baris</th>
+            <th>Sumber</th>
+            <th>Target</th>
+            <th>Prediksi Model</th>
+            <th>Confidence</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in analysis_result.sample_rows %}
+          <tr>
+            <td class="mono" style="font-size:11.5px;color:#425B53;white-space:nowrap;">#{{ r.row_num }}</td>
+            <td class="mono" style="font-size:11.5px;color:#0C1A16;">{{ r.source_ip }}</td>
+            <td class="mono" style="font-size:11.5px;color:#047857;">{{ r.target }}</td>
+            <td>
+              <span class="badge" style="background:{{ 'rgba(239,68,68,0.12)' if r.is_attack else 'rgba(16,185,129,0.12)' }};color:{{ '#DC2626' if r.is_attack else '#047857' }};font-weight:700;">
+                {{ r.label }}
+              </span>
+            </td>
+            <td class="mono" style="font-size:11.5px;font-weight:600;color:#0C1A16;">{{ r.confidence }}%</td>
+            <td>
+              <span class="badge badge-{{ 'critical' if r.severity=='Kritis' else 'high' if r.severity=='Tinggi' else 'medium' if r.severity=='Peringatan' else 'low' }}">
+                {{ r.severity }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Info Banner -->
+<div
+  style="background:#FFFFFF;border:1px solid #DCE7E2;border-radius:12px;padding:18px 20px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+  <div style="display:flex;align-items:flex-start;gap:14px;flex:1;min-width:260px;">
+    <div
+      style="width:42px;height:42px;border-radius:10px;background:#ECFDF5;border:1px solid #A7F3D0;display:flex;align-items:center;justify-content:center;color:#047857;flex-shrink:0;">
+      <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+    </div>
+    <div>
+      <div style="font-size:15px;font-weight:700;color:#0C1A16;margin-bottom:4px;">Upload Dataset CSV (CICIDS2017 &amp; Model Tabel Kustom)</div>
+      <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">
+        Sistem otomatis memilih model yang cocok berdasarkan kolom CSV: jika kolomnya sesuai <strong>Model Tabel Kustom</strong> yang dilatih Superadmin
+        (mis. DNS Data Exfiltration, IoT, UNSW-NB15), model tersebut dipakai; jika tidak, dipakai model <strong>XGBoost CICIDS2017</strong>
+        (DDoS, PortScan, SQLi, XSS, Brute Force). Kolom Label tidak diperlukan. File besar otomatis disampel merata hingga 5.000 baris.
+      </div>
+    </div>
+  </div>
+  <a href="{{ url_for('download_sample_csv', website_id=site.id) }}" class="btn btn-secondary btn-sm"
+    style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;border-color:#A7F3D0;background:#ECFDF5;color:#047857;font-weight:600;padding:8px 14px;flex-shrink:0;">
+    <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+    </svg>
+    Unduh Contoh CSV Siap Uji (23 KB)
+  </a>
 </div>
 
 <div class="grid-2 mb-6" style="align-items:start;">
@@ -52,34 +197,40 @@
     </div>
     <form method="POST" enctype="multipart/form-data" id="upload-form">
       <div id="drop-zone"
-        style="border:1.5px dashed #DCE7E2;border-radius:10px;padding:40px 24px;text-align:center;cursor:pointer;transition:all 0.2s;background:#F8FBFA;margin-bottom:20px;"
+        style="border:1.5px dashed #C2D6CE;border-radius:12px;padding:38px 24px;text-align:center;cursor:pointer;transition:all 0.2s;background:#F8FBFA;margin-bottom:16px;"
         onclick="document.getElementById('csv_file').click()" ondragover="handleDragOver(event)"
         ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
         <div id="drop-icon" style="display:flex;justify-content:center;margin-bottom:12px;">
-          <svg style="width:48px;height:48px;color:#7C3AED;opacity:0.6;" fill="none" viewBox="0 0 24 24"
+          <svg style="width:44px;height:44px;color:#047857;opacity:0.75;" fill="none" viewBox="0 0 24 24"
             stroke="currentColor" stroke-width="1.5">
             <path stroke-linecap="round" stroke-linejoin="round"
               d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
         </div>
-        <div style="font-size:14px;font-weight:600;margin-bottom:6px;" id="drop-text">Drag and Drop file CSV di sini
-        </div>
+        <div style="font-size:14px;font-weight:600;color:#0C1A16;margin-bottom:6px;" id="drop-text">Drag and Drop file CSV di sini</div>
         <div style="font-size:12px;color:var(--text-muted);">atau klik untuk memilih file</div>
-        <div style="margin-top:12px;font-size:11px;color:var(--text-dim);">CSV CICIDS2017 / Tabel Kustom &bull; Maks 200
-          MB &bull; 5.000 baris diproses</div>
+        <div style="margin-top:10px;font-size:11px;color:var(--text-dim);">CSV CICIDS2017 / Tabel Kustom &bull; Maks 200 MB &bull; Hingga 5.000 baris diproses</div>
       </div>
       <input type="file" name="csv_file" id="csv_file" accept=".csv" style="display:none;"
         onchange="onFileSelected(this)">
       <div id="file-info"
-        style="display:none;background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.2);border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;">
-        <span id="file-name" style="font-weight:600;color:var(--success);"></span>
-        <span id="file-size" style="color:var(--text-muted);margin-left:8px;"></span>
+        style="display:none;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;padding:11px 14px;margin-bottom:14px;font-size:12.5px;">
+        <span id="file-name" style="font-weight:700;color:#047857;"></span>
+        <span id="file-size" style="color:#425B53;margin-left:8px;"></span>
       </div>
+
+      <!-- Option: Save Alerts to Dashboard or Preview Only -->
+      <label style="display:flex;align-items:center;gap:9px;font-size:12.5px;color:#334E46;margin-bottom:16px;padding:10px 12px;background:#F8FBFA;border:1px solid #DCE7E2;border-radius:8px;cursor:pointer;">
+        <input type="hidden" name="save_alerts" value="0">
+        <input type="checkbox" name="save_alerts" value="1" checked style="width:15px;height:15px;accent-color:#047857;cursor:pointer;">
+        <span>Simpan temuan serangan ke <strong>Daftar Alert Dashboard</strong> (maks 100 alert per upload)</span>
+      </label>
+
       <div id="progress-wrap" style="display:none;margin-bottom:16px;">
-        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">Menganalisis dataset...</div>
-        <div style="height:6px;background:#F4F8F6;border-radius:99px;overflow:hidden;">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">Menganalisis dataset dengan XGBoost...</div>
+        <div style="height:6px;background:#EDF4F1;border-radius:99px;overflow:hidden;">
           <div id="progress-bar"
-            style="height:100%;width:0%;background:#047857;border-radius:99px;transition:width 0.4s ease;"></div>
+            style="height:100%;width:0%;background:#047857;border-radius:99px;transition:width 0.35s ease;"></div>
         </div>
       </div>
       <button type="submit" class="btn btn-primary"
@@ -102,28 +253,26 @@
             <path stroke-linecap="round" stroke-linejoin="round"
               d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
           </svg>
-          Format CSV CICIDS2017
+          Format CSV yang Didukung
         </div>
       </div>
       <div style="font-size:12px;color:var(--text-muted);line-height:1.8;">
         <div style="margin-bottom:8px;font-weight:600;color:var(--text-primary);">File yang bisa diupload:</div>
         <ul style="padding-left:16px;display:flex;flex-direction:column;gap:3px;">
-          <li><code style="color:var(--secondary);">Monday-WorkingHours.pcap_ISCX.csv</code></li>
-          <li><code style="color:var(--secondary);">Tuesday-WorkingHours.pcap_ISCX.csv</code></li>
-          <li><code style="color:var(--secondary);">Wednesday-WorkingHours.pcap_ISCX.csv</code></li>
-          <li><code style="color:var(--secondary);">Thursday-WorkingHours.pcap_ISCX.csv</code></li>
-          <li><code style="color:var(--secondary);">Friday-WorkingHours.pcap_ISCX.csv</code></li>
-          <li><em>CSV export dari Google Colab</em></li>
-          <li><em>CSV sesuai skema Model Tabel Kustom</em> (mis. <code
-              style="color:var(--secondary);">Uji_DNS_Exfiltration_Sample.csv</code>)</li>
+          <li><code style="color:var(--secondary);">Sample_CICIDS2017_Verix.csv</code> (tersedia lewat tombol Unduh di atas)</li>
+          <li><code style="color:var(--secondary);">Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv</code></li>
+          <li><code style="color:var(--secondary);">Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv</code></li>
+          <li><code style="color:var(--secondary);">Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv</code></li>
+          <li><em>CSV export dari Google Colab / CICFlowMeter</em></li>
+          <li><em>CSV sesuai skema Model Tabel Kustom</em> (mis. <code style="color:var(--secondary);">Uji_DNS_Exfiltration_Sample.csv</code>)</li>
         </ul>
-        <div style="margin-top:10px;color:var(--info);display:flex;align-items:center;gap:6px;">
-          <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <div style="margin-top:10px;color:#047857;display:flex;align-items:flex-start;gap:6px;background:#F4F8F6;padding:9px 11px;border-radius:8px;border:1px solid #DCE7E2;">
+          <svg style="width:14px;height:14px;flex-shrink:0;margin-top:2px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="16" x2="12" y2="12" />
             <line x1="12" y1="8" x2="12.01" y2="8" />
           </svg>
-          Maks <strong>5.000 baris</strong> per upload. File besar bisa dibagi menjadi beberapa batch.
+          <span>Maks <strong>5.000 baris</strong> dianalisis per upload. Jika file melebihi 5.000 baris, sistem otomatis mengambil sampel merata dari awal hingga akhir file.</span>
         </div>
       </div>
     </div>
@@ -139,7 +288,7 @@
         </div>
       </div>
       <div style="font-size:12px;color:var(--text-muted);line-height:1.8;margin-bottom:12px;">
-        Jalankan kode ini di akhir notebook Colab kamu:
+        Jalankan kode ini di akhir notebook Colab jika ingin mengganti model XGBoost Flow:
       </div>
       <div
         style="background:#F3F7F5;border:1px solid var(--border);border-radius:10px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7;overflow-x:auto;">
@@ -157,14 +306,12 @@
         files.download(<span style="color:#047857;">'/content/cicids_flow_model.pkl'</span>)
       </div>
       <div
-        style="margin-top:12px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:12px;font-size:12px;display:flex;align-items:flex-start;gap:8px;">
-        <svg style="width:14px;height:14px;color:#10B981;flex-shrink:0;margin-top:1px;" fill="none" viewBox="0 0 24 24"
+        style="margin-top:12px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;padding:10px 12px;font-size:12px;display:flex;align-items:flex-start;gap:8px;">
+        <svg style="width:14px;height:14px;color:#047857;flex-shrink:0;margin-top:2px;" fill="none" viewBox="0 0 24 24"
           stroke="currentColor" stroke-width="2.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
         </svg>
-        <span>Letakkan <code style="color:var(--success);">cicids_flow_model.pkl</code> langsung di folder project:<br>
-          <code
-            style="color:var(--secondary);font-size:11px;">d:\Semester 5\AI KSI\Project NIDS\cicids_flow_model.pkl</code></span>
+        <span>Unggah file <code style="color:#047857;">cicids_flow_model.pkl</code> ke root direktori server atau latih langsung melalui <strong>Superadmin ML Studio</strong>.</span>
       </div>
     </div>
   </div>
@@ -175,8 +322,8 @@
 {% block extra_scripts %}
 <style>
   #drop-zone.drag-over {
-    border-color: rgba(255, 255, 255, 0.5);
-    background: #F4F8F6;
+    border-color: #047857;
+    background: #ECFDF5;
   }
 </style>
 <script>
@@ -187,10 +334,11 @@
   function showFileInfo(file) {
     document.getElementById('file-info').style.display = 'block';
     document.getElementById('file-name').textContent = file.name;
-    const sizeMB = (file.size / 1024 / 1024).toFixed(2);
-    document.getElementById('file-size').textContent = '(' + sizeMB + ' MB)';
-    // Ganti icon jadi centang SVG
-    document.getElementById('drop-icon').innerHTML = '<svg style="width:48px;height:48px;color:#10B981;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+    const sizeLabel = file.size >= 1024 * 1024
+      ? (file.size / 1024 / 1024).toFixed(2) + ' MB'
+      : (file.size / 1024).toFixed(1) + ' KB';
+    document.getElementById('file-size').textContent = '(' + sizeLabel + ')';
+    document.getElementById('drop-icon').innerHTML = '<svg style="width:44px;height:44px;color:#10B981;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
     document.getElementById('drop-text').textContent = file.name;
   }
   function handleDragOver(e) {
@@ -222,12 +370,13 @@
     document.getElementById('progress-wrap').style.display = 'block';
     document.getElementById('btn-analyze').disabled = true;
     document.getElementById('btn-analyze').textContent = 'Menganalisis...';
-    let pct = 0;
+    let pct = 10;
     const bar = document.getElementById('progress-bar');
-    const interval = setInterval(() => {
-      pct = Math.min(pct + Math.random() * 8, 90);
+    bar.style.width = '10%';
+    setInterval(() => {
+      pct = Math.min(pct + Math.random() * 10, 92);
       bar.style.width = pct + '%';
-    }, 400);
+    }, 300);
   });
 </script>
 {% endblock %}
