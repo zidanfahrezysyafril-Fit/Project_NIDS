@@ -1873,12 +1873,15 @@ def api_ingest():
         )
 
         if flow_result.get('is_attack'):
-            is_flow_attack = True
             flow_label = flow_result.get('primary_label', 'Anomaly')
             flow_conf = flow_result.get('confidence', 85.0)
-            # Hanya pakai flow result jika tidak sudah terdeteksi layer 1/2
-            # dan confidence cukup tinggi (>= 85%)
-            if flow_conf < 85.0:
+            # Guard anti false-positive: fitur flow sintetis dari 1 request HTTP normal
+            # (mis. POST /register atau POST /login dengan RPS 0.0) tidak boleh memicu
+            # blokir DDoS/Slowhttptest. Layer 3 hanya aktif saat ada lonjakan trafik nyata.
+            has_elevated_flow = (ddos_rate >= 10) or (current_rps >= 3.0) or (is_suspicious_ua and ddos_rate >= 5)
+            if has_elevated_flow and flow_conf >= 85.0:
+                is_flow_attack = True
+            else:
                 is_flow_attack = False
 
     except Exception:
