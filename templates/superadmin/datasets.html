@@ -135,6 +135,54 @@
     </div>
   </div>
 
+  <!-- CIC-IoT-2023 Parallel Model Card -->
+  <div class="card mb-6" style="border-color:rgba(4,120,87,0.3);">
+    <div class="card-header" style="margin-bottom:12px;">
+      <div>
+        <div class="card-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>Model Network Flow Modern 2023 (CIC-IoT-2023)</span>
+          <span class="badge" style="font-size:10px;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;">Parallel Dual-Dataset</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">
+          {{ ciciot_info.algorithm }} &bull; {{ ciciot_info.feature_count }} Fitur Statistik Aliran (Berjalan paralel tanpa menghapus CICIDS2017)
+        </div>
+      </div>
+      <span class="badge {{ 'badge-success' if ciciot_info.loaded else 'badge-secondary' }}">
+        {{ 'Aktif' if ciciot_info.loaded else 'Belum Dimuat' }}
+      </span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px;">
+      <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
+        <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji (Unseen)</div>
+        <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
+          {{ '%.2f%%'|format(ciciot_info.metrics.accuracy * 100) if ciciot_info.metrics.get('accuracy') is not none else '-' }}
+        </div>
+      </div>
+      <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
+        <div style="font-size:11px;color:var(--text-dim);">F1-Weighted</div>
+        <div class="mono" style="font-size:18px;font-weight:700;color:#0C1A16;margin-top:2px;">
+          {{ '%.2f%%'|format(ciciot_info.metrics.f1_weighted * 100) if ciciot_info.metrics.get('f1_weighted') is not none else '-' }}
+        </div>
+      </div>
+      <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
+        <div style="font-size:11px;color:var(--text-dim);">Data Latih / Uji</div>
+        <div class="mono" style="font-size:14px;font-weight:700;color:#047857;margin-top:5px;">
+          {{ '{:,}'.format(ciciot_info.metrics.train_rows) if ciciot_info.metrics.get('train_rows') else '-' }} / {{ '{:,}'.format(ciciot_info.metrics.test_rows) if ciciot_info.metrics.get('test_rows') else '-' }}
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">
+      Kategori Serangan CIC-IoT-2023 (<strong>{{ ciciot_info.classes|length }}</strong>):
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      {% for cls in ciciot_info.classes %}
+        <span class="badge" style="font-size:10.5px;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;">{{ cls }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
   <!-- Custom Tabular Model Card -->
   <div class="card mb-6">
     <div class="card-header" style="margin-bottom:12px;">

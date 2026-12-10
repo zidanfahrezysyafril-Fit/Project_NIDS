@@ -173,7 +173,8 @@ class LiveTrafficSniffer:
                 for k in expired_keys:
                     del self.active_flows[k]
                     
-            # Evaluate extracted features with XGBoost
+            # Evaluate extracted features with Dual-Dataset Flow AI (CICIDS2017 + CIC-IoT-2023)
+            from detectors.ciciot2023_detector import ciciot2023_detector
             for key, features, web_id in to_evaluate:
                 self.stats['flows_analyzed'] += 1
                 total_flow_pkts = features.get('Total Fwd Packets', 0) + features.get('Total Backward Packets', 0)
@@ -184,7 +185,18 @@ class LiveTrafficSniffer:
                     continue
 
                 pred = flow_detector.predict_flow(features)
-                
+
+                # Parallel cross-verification with CIC-IoT-2023 on elevated flows
+                ciciot_tag = ''
+                if ciciot2023_detector.get_model_info().get('loaded'):
+                    try:
+                        mapped_2023 = ciciot2023_detector.map_cicids_flow_to_ciciot(features, dst_port=key[3])
+                        pred_2023 = ciciot2023_detector.predict_flow(mapped_2023)
+                        if pred_2023.get('is_attack'):
+                            ciciot_tag = f" | CIC-IoT-2023: {pred_2023.get('primary_label')} ({pred_2023.get('confidence', 0):.0f}%)"
+                    except Exception:
+                        ciciot_tag = ''
+
                 if pred.get('is_attack'):
                     self.stats['attacks_detected'] += 1
                     label = pred.get('primary_label', 'DDoS')
@@ -196,13 +208,13 @@ class LiveTrafficSniffer:
                         'confidence': conf,
                         'timestamp': datetime.utcnow().strftime('%H:%M:%S')
                     }
-                    self._record_attack_alert(key[0], key[1], label, conf, features, website_id=web_id)
+                    self._record_attack_alert(key[0], key[1], label, conf, features, website_id=web_id, extra_tag=ciciot_tag)
                     
             self.stats['last_update'] = datetime.utcnow().strftime('%H:%M:%S')
 
-    def _record_attack_alert(self, src_ip, dst_ip, attack_type, confidence, features, website_id=None):
+    def _record_attack_alert(self, src_ip, dst_ip, attack_type, confidence, features, website_id=None, extra_tag=''):
         """Records the detected flow attack into DB via Flask app context."""
-        print(f"[ALERT LIVE SNIFFER] {attack_type} detected from {src_ip} -> {dst_ip} (Conf: {confidence}%, Site: {website_id})")
+        print(f"[ALERT LIVE SNIFFER] {attack_type} detected from {src_ip} -> {dst_ip} (Conf: {confidence}%, Site: {website_id}){extra_tag}")
         if not self.app:
             return
             
@@ -224,10 +236,10 @@ class LiveTrafficSniffer:
                         source_ip=src_ip,
                         target_endpoint='/',
                         payload_sample=f"{source_tag}Flow Metrics: Pkts/s={features.get('Flow Packets/s', 0):.0f}, Dur={features.get('Flow Duration', 0):.0f}us, SYN={features.get('SYN Flag Count', 0)}",
-                        pattern_detected=f"L3/L4 Flow Signature ({attack_type})",
+                        pattern_detected=f"L3/L4 Flow Signature ({attack_type}){extra_tag}"[:200],
                         status='Diblokir',
                         confidence_score=confidence,
-                        detector_source='CICIDS Flow XGBoost'
+                        detector_source='Dual-Dataset Flow XGBoost (CICIDS2017 + CIC-IoT-2023)' if extra_tag else 'CICIDS Flow XGBoost'
                     )
                     db.session.add(alert)
                     site.status = 'Serangan Aktif'

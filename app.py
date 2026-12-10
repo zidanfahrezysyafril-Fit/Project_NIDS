@@ -2683,13 +2683,30 @@ def download_sample_csv(website_id):
     Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
     sample_path = os.path.join(app.root_path, 'data', 'sample_cicids2017_test.csv')
     if not os.path.exists(sample_path):
-        flash('File contoh CSV tidak ditemukan di server.', 'warning')
+        flash('File contoh CSV CICIDS2017 tidak ditemukan di server.', 'warning')
         return redirect(url_for('analyze_csv', website_id=website_id))
     return send_file(
         sample_path,
         mimetype='text/csv',
         as_attachment=True,
         download_name='Sample_CICIDS2017_Verix.csv'
+    )
+
+
+@app.route('/analyze/<site_id:website_id>/sample-ciciot2023-csv')
+@login_required
+def download_sample_ciciot2023_csv(website_id):
+    """Download lightweight CIC-IoT-2023 sample CSV (300 mixed unseen rows, no Label column) for instant testing."""
+    Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
+    sample_path = os.path.join(app.root_path, 'data', 'sample_ciciot2023_test.csv')
+    if not os.path.exists(sample_path):
+        flash('File contoh CSV CIC-IoT-2023 tidak ditemukan di server.', 'warning')
+        return redirect(url_for('analyze_csv', website_id=website_id))
+    return send_file(
+        sample_path,
+        mimetype='text/csv',
+        as_attachment=True,
+        download_name='Sample_CIC_IoT_2023_Verix.csv'
     )
 
 
@@ -2896,16 +2913,160 @@ def analyze_csv(website_id):
 
         clean_headers = [h.strip() for h in reader.fieldnames if h is not None]
 
+        # -- 2A. Auto-Route: Cek apakah CSV sesuai skema CIC-IoT-2023 (Parallel Modern Model) --
+        from detectors.ciciot2023_detector import ciciot2023_detector
+        is_ciciot_match, ciciot_hits, ciciot_total = ciciot2023_detector.matches_headers(clean_headers)
+
+        if is_ciciot_match and ciciot2023_detector.get_model_info().get('loaded'):
+            parsed_rows = []
+            for raw_row in reader:
+                clean_row = {
+                    k.strip(): (v.strip() if isinstance(v, str) else '')
+                    for k, v in raw_row.items() if k is not None
+                }
+                parsed_rows.append(clean_row)
+
+            if not parsed_rows:
+                flash('Tidak ada baris valid yang dapat dibaca dari file CSV CIC-IoT-2023.', 'warning')
+                return redirect(url_for('analyze_csv', website_id=website_id))
+
+            batch_results = ciciot2023_detector.predict_batch(parsed_rows)
+
+            total = len(batch_results)
+            attack_count = 0
+            alerts_created = 0
+            label_counts = {}
+            label_is_attack = {}
+            sample_attacks = []
+            sample_benign = []
+
+            for idx, (row, result) in enumerate(zip(parsed_rows, batch_results)):
+                row_num = sampled_row_nums[idx] if idx < len(sampled_row_nums) else (idx + 1)
+                label = str(result.get('primary_label', 'Benign'))
+                conf = round(float(result.get('confidence', 0.0)), 1)
+                is_atk = bool(result.get('is_attack', False))
+
+                label_counts[label] = label_counts.get(label, 0) + 1
+                label_is_attack[label] = is_atk
+
+                src_ip = row.get('Source IP') or row.get('Src IP') or row.get('source_ip') or f'CIC-IoT23 #{row_num}'
+                proto_tag = 'HTTPS' if row.get('HTTPS') in ('1', '1.0', 'True') else (
+                    'HTTP' if row.get('HTTP') in ('1', '1.0', 'True') else (
+                        'DNS' if row.get('DNS') in ('1', '1.0', 'True') else (
+                            'TCP' if row.get('TCP') in ('1', '1.0', 'True') else (
+                                'UDP' if row.get('UDP') in ('1', '1.0', 'True') else 'Flow'
+                            )
+                        )
+                    )
+                )
+
+                if is_atk:
+                    attack_count += 1
+                    lbl_low = label.lower()
+                    if 'ddos' in lbl_low or 'dos' in lbl_low or 'mirai' in lbl_low:
+                        attack_type = 'DDoS' if 'ddos' in lbl_low else ('Mirai Botnet' if 'mirai' in lbl_low else 'DoS')
+                        severity = 'Kritis'
+                    elif 'web' in lbl_low or 'sql' in lbl_low or 'xss' in lbl_low:
+                        attack_type = 'Web Attack (CIC-IoT-2023)'
+                        severity = 'Kritis'
+                    elif 'recon' in lbl_low or 'scan' in lbl_low:
+                        attack_type = 'PortScan'
+                        severity = 'Tinggi'
+                    elif 'brute' in lbl_low:
+                        attack_type = 'Brute Force'
+                        severity = 'Tinggi'
+                    elif 'spoof' in lbl_low:
+                        attack_type = 'Spoofing'
+                        severity = 'Tinggi'
+                    else:
+                        attack_type = label[:80]
+                        severity = 'Peringatan'
+
+                    if len(sample_attacks) < 25:
+                        sample_attacks.append({
+                            'row_num': row_num,
+                            'source_ip': src_ip[:50],
+                            'target': f'{proto_tag} Flow',
+                            'label': label,
+                            'confidence': conf,
+                            'is_attack': True,
+                            'severity': severity
+                        })
+
+                    if save_to_dashboard and alerts_created < max_alerts:
+                        alert_obj = Alert(
+                            website_id=site.id,
+                            attack_type=attack_type,
+                            severity=severity,
+                            status='Terdeteksi',
+                            source_ip=src_ip[:50],
+                            target_endpoint=f'{proto_tag} Flow (Row #{row_num})'[:250],
+                            payload_sample=f'{file.filename} baris #{row_num}: Label={label}'[:500],
+                            pattern_detected=f'CIC-IoT-2023 ML: {label} (confidence: {conf:.1f}%)'[:200],
+                            confidence_score=conf,
+                            detector_source='CIC-IoT-2023 Flow XGBoost',
+                            notes='Terdeteksi dari analisis forensik upload CSV menggunakan model paralel CIC-IoT-2023.'
+                        )
+                        db.session.add(alert_obj)
+                        alerts_created += 1
+                elif len(sample_benign) < 8:
+                    sample_benign.append({
+                        'row_num': row_num,
+                        'source_ip': src_ip[:50],
+                        'target': f'{proto_tag} Flow',
+                        'label': label,
+                        'confidence': conf,
+                        'is_attack': False,
+                        'severity': 'Normal'
+                    })
+
+            if save_to_dashboard and alerts_created > 0:
+                db.session.commit()
+                site.total_alerts_count = (site.total_alerts_count or 0) + alerts_created
+                if attack_count > 0:
+                    site.status = 'Serangan Aktif'
+                db.session.commit()
+
+            duration_ms = round((time.perf_counter() - t_start) * 1000, 1)
+            benign_count = total - attack_count
+            distribution = [
+                {
+                    'label': k,
+                    'count': v,
+                    'pct': round((v / total) * 100, 1) if total else 0.0,
+                    'is_attack': label_is_attack.get(k, True)
+                }
+                for k, v in sorted(label_counts.items(), key=lambda x: x[1], reverse=True)
+            ]
+
+            analysis_result = {
+                'filename': file.filename,
+                'file_size_kb': file_size_kb,
+                'model_name': f'XGBoost CIC-IoT-2023 ({ciciot_hits}/{ciciot_total} fitur cocok)',
+                'model_type': 'ciciot2023',
+                'duration_ms': duration_ms,
+                'total_rows_in_file': total_rows_in_file,
+                'rows_analyzed': total,
+                'was_sampled': was_sampled,
+                'benign_count': benign_count,
+                'attack_count': attack_count,
+                'attack_rate_pct': round((attack_count / total) * 100, 1) if total else 0.0,
+                'alerts_created': alerts_created,
+                'saved_to_dashboard': save_to_dashboard,
+                'distribution': distribution,
+                'sample_rows': (sample_attacks + sample_benign)[:30]
+            }
+            return render_template('dashboard/analyze.html', site=site, analysis_result=analysis_result)
+
+        # -- 2B. Auto-Route: Skema CICIDS2017 (Model Flow Klasik tetap dipertahankan) --
         from detectors.cicids_flow_detector import flow_detector
         expected_feats = list(flow_detector.features or [])
         matched_feats = [f for f in expected_feats if f in clean_headers]
 
         if len(matched_feats) < 3:
             flash(
-                f'Kolom CSV tidak cocok dengan format CICIDS2017 maupun Model Tabel Kustom. '
-                f'Hanya {len(matched_feats)}/{len(expected_feats)} fitur cocok. '
-                f'Gunakan dataset CICIDS2017 (mis. Flow Duration, Flow Packets/s, SYN Flag Count) '
-                f'atau klik "Unduh Contoh CSV Siap Uji".',
+                f'Kolom CSV tidak cocok dengan format CIC-IoT-2023, CICIDS2017, maupun Model Tabel Kustom. '
+                f'Gunakan dataset CIC-IoT-2023 / CICIDS2017 atau klik tombol "Unduh Contoh CSV" di atas.',
                 'warning'
             )
             return redirect(url_for('analyze_csv', website_id=website_id))

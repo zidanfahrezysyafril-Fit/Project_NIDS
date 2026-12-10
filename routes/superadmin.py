@@ -561,6 +561,7 @@ def telegram_test():
 def datasets():
     """Halaman khusus Superadmin untuk menambah dataset bebas & melatih ulang AI NIDS."""
     from detectors.cicids_flow_detector import CICIDS_14_FEATURES, flow_detector
+    from detectors.ciciot2023_detector import ciciot2023_detector
     from detectors.custom_tabular_detector import custom_tabular_detector
     from detectors.web_attack_detector import web_attack_detector
     from services.dataset_trainer import get_retrain_state
@@ -601,6 +602,7 @@ def datasets():
 
     web_info = web_attack_detector.get_model_info()
     flow_info = flow_detector.get_model_info()
+    ciciot_info = ciciot2023_detector.get_model_info()
     tabular_info = custom_tabular_detector.get_model_info()
     base_web_exists = os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'web_attack_combined.csv'))
     base_flow_exists = os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'cicids_base.csv'))
@@ -611,6 +613,7 @@ def datasets():
         retrain_logs=retrain_logs,
         web_info=web_info,
         flow_info=flow_info,
+        ciciot_info=ciciot_info,
         tabular_info=tabular_info,
         retrain_state=get_retrain_state(),
         cicids_features=CICIDS_14_FEATURES,

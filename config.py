@@ -65,8 +65,9 @@ class Config:
     UPLOAD_FOLDER = os.path.join(BASE_DIR, 'data', 'uploads')
     MAX_CONTENT_LENGTH = 200 * 1024 * 1024  # 200 MB max (untuk CSV CICIDS2017)
 
-    # Model paths — dicari di root project dulu, lalu di data/
+    # Model paths - dicari di root project dulu, lalu di data/
     CICIDS_MODEL_PATH = _find_model('cicids_flow_model.pkl')
+    CICIOT2023_MODEL_PATH = _find_model('ciciot2023_model.pkl')
     WEB_ATTACK_MODEL_PATH = _find_model('web_attack_model.pkl')
     CUSTOM_TABULAR_MODEL_PATH = os.path.join(BASE_DIR, 'data', 'custom_tabular_models.pkl')
     
