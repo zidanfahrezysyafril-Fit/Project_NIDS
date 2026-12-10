@@ -227,6 +227,8 @@ class LiveTrafficSniffer:
                 if not site:
                     site = Website.query.order_by(Website.id.desc()).first()
                 if site:
+                    if getattr(site, 'monitoring_enabled', True) is False:
+                        return
                     is_sim = src_ip == '192.168.1.185'
                     source_tag = "[Simulasi Pipeline] " if is_sim else "[Live Gateway] "
                     alert = Alert(

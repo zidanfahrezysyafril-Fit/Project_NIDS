@@ -9,7 +9,7 @@
     content="{{ tr('Platform pemantauan keamanan website dan WAF real-time - Verix', 'Real-time website security monitoring and WAF platform - Verix') }}">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='10' fill='%23ffffff' stroke='%23C2D6CE' stroke-width='1.5'/><path d='M9.5 11.5h6.5l5.4 16.5h-5.8L9.5 11.5z' fill='%23064E3B'/><path d='M30.5 11.5h-6.1l-4.2 12.2 2.9 4.3 7.4-16.5z' fill='%23047857'/><path d='M24.4 11.5h6.1l-2.3 5.2h-5.6l1.8-5.2z' fill='%2334D399'/></svg>">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=20261207b" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}?v=20261210" />
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -412,9 +412,18 @@
           {% endif %}
 
           {% if site is defined %}
-          <div class="live-badge" id="live-indicator">
-            <div class="live-dot"></div> LIVE
-          </div>
+          {% set mon_on = site.monitoring_enabled if site.monitoring_enabled is not none else true %}
+          <button type="button"
+            class="live-badge {{ '' if mon_on else 'is-off' }}"
+            id="live-indicator"
+            data-site-token="{{ site.public_id }}"
+            data-enabled="{{ '1' if mon_on else '0' }}"
+            onclick="toggleSiteMonitoring(this)"
+            title="{{ tr('Pemantauan & alert aktif - klik untuk mematikan sementara (OFF)', 'Monitoring & alerts active - click to pause (OFF)') if mon_on else tr('Pemantauan nonaktif (Bypass) - klik untuk mengaktifkan kembali (LIVE)', 'Monitoring paused (Bypass) - click to enable (LIVE)') }}">
+            <span class="live-dot"></span>
+            <span id="live-indicator-text">{{ 'LIVE' if mon_on else 'OFF' }}</span>
+            <span class="live-switch-track" aria-hidden="true"><span class="live-switch-thumb"></span></span>
+          </button>
           <a href="{{ url_for('website_setup', website_id=site.id) }}" class="btn btn-secondary btn-sm"
             id="btn-topbar-setup"
             style="border-color:var(--primary-bd);color:var(--primary-deep);background:var(--primary-soft);">
@@ -753,6 +762,54 @@
         observer.observe(_origBadge, { childList: true, subtree: true, characterData: true });
       }
     }
+    {% if site is defined %}
+    window.VERIX_MONITORING_ENABLED = {{ 'true' if (site.monitoring_enabled if site.monitoring_enabled is not none else true) else 'false' }};
+    async function toggleSiteMonitoring(btn) {
+      if (!btn || btn.disabled) return;
+      const siteToken = btn.getAttribute('data-site-token');
+      const currentlyOn = btn.getAttribute('data-enabled') === '1';
+      const nextState = !currentlyOn;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`/api/websites/${siteToken}/toggle-monitoring`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: nextState })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || 'Gagal mengubah status monitoring.');
+        }
+        const isOn = !!data.monitoring_enabled;
+        window.VERIX_MONITORING_ENABLED = isOn;
+        btn.setAttribute('data-enabled', isOn ? '1' : '0');
+        btn.classList.toggle('is-off', !isOn);
+        const lbl = document.getElementById('live-indicator-text');
+        if (lbl) lbl.textContent = isOn ? 'LIVE' : 'OFF';
+        btn.title = isOn
+          ? 'Pemantauan & alert aktif - klik untuk mematikan sementara (OFF)'
+          : 'Pemantauan nonaktif (Bypass) - klik untuk mengaktifkan kembali (LIVE)';
+
+        // Show clean toast notification
+        const fc = document.getElementById('flash-container');
+        if (fc) {
+          const toast = document.createElement('div');
+          toast.className = 'flash ' + (isOn ? 'flash-success' : 'flash-warning');
+          toast.innerHTML = `<span>${data.message}</span>`;
+          fc.appendChild(toast);
+          setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s ease';
+            setTimeout(() => toast.remove(), 350);
+          }, 3600);
+        }
+      } catch (err) {
+        alert(err.message || 'Gagal mengubah status monitoring.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    {% endif %}
     {% if lang == 'en' %}
     (function () {
       const enMap = {{ js_en_map | tojson }};

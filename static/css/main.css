@@ -250,8 +250,8 @@ a:hover { color: var(--primary-hover); }
 }
 
 .live-badge {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px;
   background: #ECFDF5;
   border: 1px solid #A7F3D0;
   border-radius: 99px;
@@ -259,13 +259,71 @@ a:hover { color: var(--primary-hover); }
   color: #047857;
   font-weight: 700;
   font-family: 'JetBrains Mono', monospace;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.live-badge:hover {
+  background: #D1FAE5;
+  border-color: #34D399;
+  transform: translateY(-1px);
+}
+
+.live-badge:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.live-badge.is-off {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #B91C1C;
+}
+
+.live-badge.is-off:hover {
+  background: #FEE2E2;
+  border-color: #FCA5A5;
 }
 
 .live-dot {
-  width: 6px; height: 6px;
+  width: 7px; height: 7px;
   background: #059669;
   border-radius: 50%;
   animation: pulse-dot 2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.live-badge.is-off .live-dot {
+  background: #DC2626;
+  animation: none;
+}
+
+.live-switch-track {
+  width: 24px; height: 13px;
+  border-radius: 99px;
+  background: #10B981;
+  position: relative;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.live-switch-thumb {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  position: absolute;
+  top: 2px; left: 13px;
+  transition: left 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.live-badge.is-off .live-switch-track {
+  background: #EF4444;
+}
+
+.live-badge.is-off .live-switch-thumb {
+  left: 2px;
 }
 
 @keyframes pulse-dot {

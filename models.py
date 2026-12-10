@@ -77,9 +77,10 @@ class Website(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Status & Mode Proteksi ('unconfigured' = terkunci, 'worker' = Cloudflare Worker, 'gateway' = WAF Gateway, 'agent' = PHP Agent)
-    status = db.Column(db.String(30), default='Menunggu Konektor') # Menunggu Konektor, Terhubung, Peringatan, Serangan Aktif
+    status = db.Column(db.String(30), default='Menunggu Konektor') # Menunggu Konektor, Terhubung, Peringatan, Serangan Aktif, Nonaktif
     protection_mode = db.Column(db.String(30), default='unconfigured', nullable=False)
     is_suspended = db.Column(db.Boolean, default=False, nullable=False)
+    monitoring_enabled = db.Column(db.Boolean, default=True, nullable=False)
     last_ping_at = db.Column(db.DateTime, nullable=True)
     
     # Configurable detection thresholds

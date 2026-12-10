@@ -1733,6 +1733,16 @@ def api_ingest():
         return jsonify({'error': 'Invalid API key'}), 403
     if getattr(site, 'is_suspended', False):
         return jsonify({'error': 'Website telemetry suspended by Superadmin'}), 403
+    if getattr(site, 'monitoring_enabled', True) is False:
+        return jsonify({
+            'status': 'paused',
+            'blocked': False,
+            'block_status': 200,
+            'verdict': 'BYPASS',
+            'alert_created': False,
+            'monitoring_enabled': False,
+            'message': 'Monitoring paused by website owner'
+        }), 200
 
     # Update status koneksi
     now = datetime.utcnow()
@@ -2202,8 +2212,8 @@ def proxy_gateway(website_id, subpath):
     if not is_static and method in ['POST', 'PUT', 'PATCH']:
         post_body = request.get_data(as_text=True)[:2000]
         
-    # ── Pipeline Inspeksi Keamanan ───────────────────────────────────────────
-    if not is_static:
+    # -- Pipeline Inspeksi Keamanan (otomatis bypass jika monitoring_enabled == False) --
+    if not is_static and getattr(site, 'monitoring_enabled', True):
         now = datetime.utcnow()
         site.last_ping_at = now
         if site.status == 'Menunggu Konektor':
@@ -3261,6 +3271,52 @@ def api_sniffer_toggle():
     })
 
 
+@app.route('/api/websites/<site_id:website_id>/toggle-monitoring', methods=['POST'])
+@login_required
+def api_toggle_website_monitoring(website_id):
+    """Mengaktifkan (LIVE / ON) atau menonaktifkan (OFF / Bypass) pemantauan & alert per website."""
+    site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
+    if getattr(site, 'is_suspended', False):
+        return jsonify({
+            'success': False,
+            'message': 'Website ini sedang ditangguhkan oleh Superadmin.'
+        }), 403
+
+    data = request.get_json(silent=True) or {}
+    if 'enabled' in data:
+        new_state = bool(data.get('enabled'))
+    else:
+        new_state = not bool(getattr(site, 'monitoring_enabled', True))
+
+    site.monitoring_enabled = new_state
+    if not new_state:
+        site.status = 'Nonaktif'
+    elif site.status == 'Nonaktif':
+        site.status = 'Terhubung' if site.is_protection_configured else 'Menunggu Konektor'
+    db.session.commit()
+
+    lang = session.get('lang', 'id')
+    if new_state:
+        msg = (
+            f'Monitoring LIVE aktif untuk {site.name}. Deteksi & alert serangan berjalan.'
+            if lang != 'en'
+            else f'LIVE monitoring enabled for {site.name}. Attack detection & alerts are active.'
+        )
+    else:
+        msg = (
+            f'Monitoring dinonaktifkan (OFF) untuk {site.name}. Trafik lolos normal tanpa alert baru.'
+            if lang != 'en'
+            else f'Monitoring paused (OFF) for {site.name}. Traffic bypasses safely with no new alerts.'
+        )
+
+    return jsonify({
+        'success': True,
+        'monitoring_enabled': site.monitoring_enabled,
+        'status': site.status,
+        'message': msg
+    })
+
+
 @app.route('/api/alerts/<int:alert_id>/status', methods=['POST'])
 @login_required
 def api_update_alert_status(alert_id):
@@ -3572,6 +3628,8 @@ def ensure_schema_updates():
             alter_stmts.append(f"ALTER TABLE websites ADD COLUMN is_suspended BOOLEAN NOT NULL DEFAULT {bool_false}")
         if 'protection_mode' not in site_cols:
             alter_stmts.append("ALTER TABLE websites ADD COLUMN protection_mode VARCHAR(30) NOT NULL DEFAULT 'unconfigured'")
+        if 'monitoring_enabled' not in site_cols:
+            alter_stmts.append(f"ALTER TABLE websites ADD COLUMN monitoring_enabled BOOLEAN NOT NULL DEFAULT {bool_true}")
 
     if alter_stmts:
         with db.engine.connect() as conn:
