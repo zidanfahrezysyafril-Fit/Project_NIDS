@@ -270,7 +270,7 @@ export default {
 
     // Mode Blokir Aktif (Inline Edge WAF - cegat serangan sebelum menyentuh origin)
     const result = await inspectWithVerix(payload);
-    if (result && (result.blocked === true || (result.verdict && result.verdict !== "BENIGN"))) {
+    if (result && result.status !== "paused" && (result.blocked === true || (result.verdict && result.verdict !== "BENIGN"))) {
       const blockStatus = result.block_status === 429 ? 429 : 403;
       const rayLabel = cfRay ? ("VX-" + cfRay.split("-")[0].toUpperCase()) : "";
       return new Response(buildBlockedHtml(blockStatus, result.verdict, clientIp, uri, url.hostname, rayLabel), {

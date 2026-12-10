@@ -1738,7 +1738,7 @@ def api_ingest():
             'status': 'paused',
             'blocked': False,
             'block_status': 200,
-            'verdict': 'BYPASS',
+            'verdict': 'BENIGN',
             'alert_created': False,
             'monitoring_enabled': False,
             'message': 'Monitoring paused by website owner'
