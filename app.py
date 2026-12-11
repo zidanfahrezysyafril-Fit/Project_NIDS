@@ -1382,6 +1382,7 @@ def edit_website(website_id):
                 pass
 
         db.session.commit()
+        _invalidate_site_cache(site.api_key)
         flash(f'Website berhasil diperbarui menjadi "{site.name}" ({site.target_url}).', 'success')
         return redirect(url_for('websites'))
 
@@ -1573,6 +1574,7 @@ def ddos_detection(website_id):
             site.ddos_threshold_req = max(10, min(10000, threshold))
             site.ddos_window_sec = max(1, min(300, window))
             db.session.commit()
+            _invalidate_site_cache(site.api_key)
             flash(f'Pengaturan Rate Limiter berhasil disimpan (Maks {site.ddos_threshold_req} req / {site.ddos_window_sec} detik).', 'success')
         except ValueError:
             flash('Nilai ambang batas tidak valid.', 'danger')
@@ -1612,6 +1614,7 @@ def api_ddos_reset_rate(website_id):
     """Mereset cache memori sliding-window IP rate limiter untuk website ini."""
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
     ddos_detector.reset_website_history(site.id)
+    live_sniffer.clear_temp_bans(site.id)
     return jsonify({
         'success': True,
         'message': f'Riwayat rate limit untuk target "{site.name}" berhasil direset bersih.'
@@ -1707,19 +1710,160 @@ def api_alerts(website_id):
     } for a in alerts])
 
 
+# -- Fast In-Memory Site Cache & Async DB Writer for /api/ingest (< 10ms WAF response) --
+import queue as _queue
+
+_INGEST_SITE_CACHE = {}  # api_key -> dict(id, name, is_suspended, monitoring_enabled, ...)
+_INGEST_SITE_CACHE_LOCK = threading.Lock()
+_INGEST_SITE_CACHE_TTL = 5.0  # seconds (sync cepat lintas worker Gunicorn)
+_INGEST_DDOS_DEDUP = {}  # (site_id, ip) -> last_alert_ts
+_INGEST_DB_QUEUE = _queue.Queue(maxsize=2000)
+_INGEST_WRITER_STARTED = False
+_INGEST_WRITER_LOCK = threading.Lock()
+
+
+def _invalidate_site_cache(api_key=None):
+    with _INGEST_SITE_CACHE_LOCK:
+        if api_key:
+            _INGEST_SITE_CACHE.pop(api_key, None)
+        else:
+            _INGEST_SITE_CACHE.clear()
+
+
+def _get_cached_site_for_ingest(api_key):
+    now_ts = time.time()
+    with _INGEST_SITE_CACHE_LOCK:
+        cached = _INGEST_SITE_CACHE.get(api_key)
+        if cached and (now_ts - cached['cached_at']) < _INGEST_SITE_CACHE_TTL:
+            return cached
+
+    site = Website.query.filter_by(api_key=api_key).first()
+    if not site:
+        return None
+    snap = {
+        'id': site.id,
+        'api_key': site.api_key,
+        'name': site.name,
+        'is_suspended': bool(getattr(site, 'is_suspended', False)),
+        'monitoring_enabled': bool(getattr(site, 'monitoring_enabled', True)),
+        'ddos_threshold_req': int(site.ddos_threshold_req or 100),
+        'ddos_window_sec': int(site.ddos_window_sec or 10),
+        'exclude_destination_port': bool(site.exclude_destination_port),
+        'cached_at': now_ts,
+    }
+    with _INGEST_SITE_CACHE_LOCK:
+        _INGEST_SITE_CACHE[api_key] = snap
+    return snap
+
+
+def _persist_ingest_payload(job):
+    """Persists Alert, LogEntry, TrafficMetric, and Site counters cleanly in DB."""
+    try:
+        with app.app_context():
+            site = db.session.get(Website, job['site_id'])
+            if not site:
+                return None
+            site.last_ping_at = job['now']
+            if site.status == 'Menunggu Konektor':
+                site.status = 'Terhubung'
+            site.total_requests_received = (site.total_requests_received or 0) + 1
+
+            alert_obj = None
+            alert_data = job.get('alert_data')
+            if alert_data:
+                alert_obj = Alert(
+                    website_id=site.id,
+                    attack_type=alert_data['attack_type'],
+                    severity=alert_data['severity'],
+                    status=alert_data['status'],
+                    source_ip=alert_data['source_ip'],
+                    target_endpoint=alert_data['target_endpoint'],
+                    payload_sample=alert_data['payload_sample'],
+                    pattern_detected=alert_data['pattern_detected'],
+                    confidence_score=alert_data['confidence_score'],
+                    detector_source=alert_data['detector_source'],
+                    notes=alert_data['notes'],
+                )
+                db.session.add(alert_obj)
+                db.session.flush()
+                site.status = 'Serangan Aktif'
+                site.total_alerts_count = (site.total_alerts_count or 0) + 1
+
+            log_data = job.get('log_data')
+            if log_data:
+                db.session.add(LogEntry(
+                    website_id=site.id,
+                    alert_id=alert_obj.id if alert_obj else None,
+                    ip_address=log_data['ip_address'],
+                    http_method=log_data['http_method'],
+                    request_uri=log_data['request_uri'],
+                    status_code=log_data['status_code'],
+                    user_agent=log_data['user_agent'],
+                    is_suspicious=log_data['is_suspicious'],
+                    attack_label=log_data['attack_label'],
+                    confidence=log_data['confidence'],
+                ))
+
+            metric_data = job.get('metric_data')
+            if metric_data:
+                db.session.add(TrafficMetric(
+                    website_id=site.id,
+                    timestamp=job['now'],
+                    request_count=1,
+                    suspicious_count=metric_data['suspicious_count'],
+                    unique_ips=1,
+                    current_rps=metric_data['current_rps'],
+                ))
+
+            db.session.commit()
+
+            if alert_obj:
+                try:
+                    TelegramService.send_alert_notification_async(site.owner, site, alert_obj)
+                except Exception:
+                    pass
+            return alert_obj.id if alert_obj else None
+    except Exception as e:
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        app.logger.warning(f'[IngestAsyncDB] Write failed: {e}')
+        return None
+
+
+def _ingest_db_writer_loop():
+    while True:
+        job = _INGEST_DB_QUEUE.get()
+        try:
+            _persist_ingest_payload(job)
+        finally:
+            _INGEST_DB_QUEUE.task_done()
+
+
+def _ensure_ingest_writer():
+    global _INGEST_WRITER_STARTED
+    if _INGEST_WRITER_STARTED:
+        return
+    with _INGEST_WRITER_LOCK:
+        if not _INGEST_WRITER_STARTED:
+            t = threading.Thread(target=_ingest_db_writer_loop, daemon=True, name='verix-ingest-db')
+            t.start()
+            _INGEST_WRITER_STARTED = True
+
+
 # ── Routes: Ingest API (Konektor Plugin WP / PHP Agent / VPS) ──────────────────
 @app.route('/api/ingest', methods=['POST'])
 def api_ingest():
     """
-    Menerima log request dari konektor (WordPress plugin / PHP script).
-    Menjalankan 3 lapis deteksi secara otomatis:
-      Layer 1 - DDoS Rate Limiter (selalu aktif)
-      Layer 2 - Web Attack Detector: Regex + Text ML (selalu aktif)
-      Layer 3 - CICIDS2017 Flow Model: XGBoost/RF (aktif jika model .pkl tersedia)
+    Menerima log request dari konektor (Cloudflare Worker / WordPress / PHP Agent).
+    Evaluasi 3 lapis (Rate Limiter, Web Attack ML, CICIDS Flow + Edge Auto-Ban) berjalan
+    di RAM (< 10ms) agar Cloudflare Worker tidak pernah timeout; penulisan DB dilakukan
+    secara asinkron di background thread.
     """
     from detectors.cicids_flow_detector import flow_detector
 
-    # 1. Validasi API Key
+    # 1. Validasi API Key (dari RAM cache agar 0ms DB overhead)
     api_key = request.headers.get('X-NIDS-KEY')
     data = request.get_json(silent=True) or {}
     if not api_key:
@@ -1728,12 +1872,12 @@ def api_ingest():
     if not api_key:
         return jsonify({'error': 'Missing API key'}), 401
 
-    site = Website.query.filter_by(api_key=api_key).first()
-    if not site:
+    site_cfg = _get_cached_site_for_ingest(api_key)
+    if not site_cfg:
         return jsonify({'error': 'Invalid API key'}), 403
-    if getattr(site, 'is_suspended', False):
+    if site_cfg['is_suspended']:
         return jsonify({'error': 'Website telemetry suspended by Superadmin'}), 403
-    if getattr(site, 'monitoring_enabled', True) is False:
+    if not site_cfg['monitoring_enabled']:
         return jsonify({
             'status': 'paused',
             'blocked': False,
@@ -1744,12 +1888,8 @@ def api_ingest():
             'message': 'Monitoring paused by website owner'
         }), 200
 
-    # Update status koneksi
+    site_id = site_cfg['id']
     now = datetime.utcnow()
-    site.last_ping_at = now
-    if site.status == 'Menunggu Konektor':
-        site.status = 'Terhubung'
-    site.total_requests_received = (site.total_requests_received or 0) + 1
 
     # Extract log details
     ip = data.get('ip_address') or data.get('ip') or request.form.get('ip') or request.remote_addr or '127.0.0.1'
@@ -1765,6 +1905,23 @@ def api_ingest():
     is_block_mode = (action_mode == 'block')
     src_prefix = 'CF Edge ' if connector_source == 'cloudflare_worker' else ''
 
+    # 0. Cek Edge Temp-Ban aktif dari LiveTrafficSniffer (blokir nyata 429)
+    is_temp_banned, ban_reason = live_sniffer.is_ip_banned(site_id, ip)
+    if is_temp_banned and is_block_mode:
+        return jsonify({
+            'status': 'ok',
+            'verdict': f'{ban_reason} (Auto-Blocked)',
+            'blocked': True,
+            'block_status': 429,
+            'layers': {
+                'ddos_rate_limiter': True,
+                'web_attack_ml': False,
+                'cicids_flow_model': True,
+            },
+            'alert_created': False,
+            'alert_id': None
+        })
+
     # Ingest ke Live Traffic Sniffer & Flow Aggregator
     pkg_len = max(len(uri) + len(post_body) + 64, 64)
     live_sniffer.ingest_packet(
@@ -1776,184 +1933,111 @@ def api_ingest():
         length=pkg_len,
         flags='P' if method == 'POST' else 'S',
         window=64240,
-        website_id=site.id
+        website_id=site_id
     )
 
-    # ── LAYER 1: Deteksi DDoS (Rate Limiting) ────────────────────────────────
-    current_rps = ddos_detector.record_request(site.id, ip)
+    # -- LAYER 1: Deteksi DDoS (Rate Limiting) --
+    current_rps = ddos_detector.record_request(site_id, ip)
     is_ddos, ddos_rate, ddos_conf = ddos_detector.evaluate_ip_rate(
-        site.id, ip, threshold_req=site.ddos_threshold_req, window_sec=site.ddos_window_sec
+        site_id, ip, threshold_req=site_cfg['ddos_threshold_req'], window_sec=site_cfg['ddos_window_sec']
     )
 
-    # ── LAYER 2: Deteksi Web Attack (SQLi & XSS via Regex + Text Model) ──────
+    # -- LAYER 2: Deteksi Web Attack (SQLi & XSS via Regex + Text Model) --
     is_web_attack, attack_type, pattern_desc, conf_score, payload_sample = web_attack_detector.inspect_request(
         uri=uri, method=method, post_body=post_body
     )
 
-    # ── LAYER 3: CICIDS2017 Flow Model (Otomatis, jika model .pkl ada) ────────
-    # Estimasi fitur flow dari data HTTP yang tersedia.
-    # Model CICIDS2017 butuh 55 fitur jaringan — kita estimasi dari request HTTP.
+    # -- LAYER 3: CICIDS2017 Flow Model --
     is_flow_attack = False
     flow_label = 'BENIGN'
     flow_conf = 0.0
-    flow_source = 'CICIDS Flow XGBoost'
 
     try:
-        # Konstruksi estimasi fitur flow dari HTTP metadata
         uri_len = len(uri)
         body_len = len(post_body)
         is_post = 1 if method == 'POST' else 0
         is_suspicious_ua = 1 if any(k in user_agent.lower() for k in ['sqlmap','nikto','nmap','masscan','zgrab','curl/','python-requests','bot','scan']) else 0
 
-        # Perkiraan flow duration dari response time (ms → microseconds)
-        est_flow_duration = max(response_time_ms * 1000, 1.0)
-        # RPS ke flow packets/s (setiap HTTP request ≈ beberapa TCP packets)
-        est_flow_pkts_s = current_rps * 5.0
-        # Estimasi packet length dari ukuran URI + body
-        est_pkt_len_mean = max(uri_len + body_len, 64)
-        est_pkt_len_max  = max(est_pkt_len_mean * 1.5, 100)
-        # SYN flood indicator: banyak request dari 1 IP dengan body kecil
-        est_syn_flags = min(int(current_rps / 2), 20) if is_post == 0 else 0
-        # Init window size: normal browser = 64240, bot biasanya rendah
-        est_init_win = 64240 if not is_suspicious_ua else 512
-        # ACK flags: setiap request HTTP = 1 ACK
-        est_ack_flags = 1
+        has_elevated_flow = (ddos_rate >= 10) or (current_rps >= 3.0) or (is_suspicious_ua and ddos_rate >= 5)
+        if has_elevated_flow:
+            est_flow_duration = max(response_time_ms * 1000, 1.0)
+            est_flow_pkts_s = current_rps * 5.0
+            est_pkt_len_mean = max(uri_len + body_len, 64)
+            est_pkt_len_max = max(est_pkt_len_mean * 1.5, 100)
+            est_syn_flags = min(int(current_rps / 2), 20) if is_post == 0 else 0
+            est_init_win = 64240 if not is_suspicious_ua else 512
+            est_ack_flags = 1
 
-        flow_features = {
-            'Destination Port':        443 if 'https' in uri.lower() else 80,
-            'Flow Duration':           est_flow_duration,
-            'Total Fwd Packets':       max(1, int(current_rps)),
-            'Fwd Packet Length Max':   est_pkt_len_max,
-            'Fwd Packet Length Min':   min(64, est_pkt_len_mean),
-            'Fwd Packet Length Mean':  est_pkt_len_mean,
-            'Bwd Packet Length Max':   max(response_size, 100),
-            'Bwd Packet Length Min':   min(response_size, 64) if response_size > 0 else 0,
-            'Flow Bytes/s':            max((uri_len + body_len + response_size) / max(response_time_ms/1000, 0.001), 0),
-            'Flow Packets/s':          est_flow_pkts_s,
-            'Flow IAT Mean':           max(1000.0 / max(current_rps, 0.01), 1),
-            'Flow IAT Std':            50.0 if is_suspicious_ua else 200.0,
-            'Flow IAT Max':            max(1000.0 / max(current_rps, 0.01) * 2, 1),
-            'Flow IAT Min':            1.0,
-            'Fwd IAT Total':           est_flow_duration,
-            'Fwd IAT Mean':            max(est_flow_duration / max(current_rps, 1), 1),
-            'Fwd IAT Std':             10.0,
-            'Fwd IAT Max':             est_flow_duration,
-            'Fwd IAT Min':             1.0,
-            'Bwd IAT Total':           est_flow_duration * 0.8,
-            'Bwd IAT Mean':            max(est_flow_duration * 0.8 / max(current_rps, 1), 1),
-            'Bwd IAT Std':             5.0,
-            'Bwd IAT Max':             est_flow_duration,
-            'Bwd IAT Min':             1.0,
-            'Fwd PSH Flags':           is_post,
-            'Bwd PSH Flags':           0,
-            'Fwd URG Flags':           0,
-            'Bwd URG Flags':           0,
-            'Fwd Header Length':       20 + uri_len,
-            'Bwd Header Length':       20,
-            'Fwd Packets/s':           est_flow_pkts_s * 0.6,
-            'Bwd Packets/s':           est_flow_pkts_s * 0.4,
-            'Min Packet Length':       min(64, est_pkt_len_mean),
-            'Max Packet Length':       est_pkt_len_max,
-            'Packet Length Mean':      est_pkt_len_mean,
-            'Packet Length Variance':  (est_pkt_len_max - est_pkt_len_mean) ** 2,
-            'FIN Flag Count':          1,
-            'SYN Flag Count':          est_syn_flags,
-            'RST Flag Count':          1 if status_code >= 500 else 0,
-            'PSH Flag Count':          is_post,
-            'ACK Flag Count':          est_ack_flags,
-            'URG Flag Count':          0,
-            'CWE Flag Count':          0,
-            'ECE Flag Count':          0,
-            'Down/Up Ratio':           max(response_size / max(uri_len + body_len, 1), 0),
-            'Average Packet Size':     est_pkt_len_mean,
-            'Avg Fwd Segment Size':    est_pkt_len_mean,
-            'Avg Bwd Segment Size':    response_size if response_size > 0 else est_pkt_len_mean,
-            'Subflow Fwd Packets':     max(1, int(current_rps)),
-            'Subflow Fwd Bytes':       uri_len + body_len,
-            'Subflow Bwd Packets':     1,
-            'Subflow Bwd Bytes':       response_size,
-            'Init_Win_bytes_forward':  est_init_win,
-            'Init_Win_bytes_backward': 64240,
-            'act_data_pkt_fwd':        max(1, is_post),
-        }
+            flow_features = {
+                'Destination Port':        443 if 'https' in uri.lower() else 80,
+                'Flow Duration':           est_flow_duration,
+                'Total Fwd Packets':       max(1, int(current_rps)),
+                'Total Backward Packets':  1,
+                'Flow Bytes/s':            max((uri_len + body_len + response_size) / max(response_time_ms/1000, 0.001), 0),
+                'Flow Packets/s':          est_flow_pkts_s,
+                'Packet Length Mean':      est_pkt_len_mean,
+                'Packet Length Std':       max(est_pkt_len_max - est_pkt_len_mean, 0.0),
+                'Flow IAT Mean':           max(1000.0 / max(current_rps, 0.01), 1),
+                'Flow IAT Std':            50.0 if is_suspicious_ua else 200.0,
+                'SYN Flag Count':          est_syn_flags,
+                'ACK Flag Count':          est_ack_flags,
+                'Average Packet Size':     est_pkt_len_mean,
+                'PSH Flag Count':          is_post,
+                'Init_Win_bytes_forward':  est_init_win,
+            }
 
-        flow_result = flow_detector.predict_flow(
-            flow_features,
-            exclude_dest_port=site.exclude_destination_port
-        )
-
-        if flow_result.get('is_attack'):
-            flow_label = flow_result.get('primary_label', 'Anomaly')
-            flow_conf = flow_result.get('confidence', 85.0)
-            # Guard anti false-positive: fitur flow sintetis dari 1 request HTTP normal
-            # (mis. POST /register atau POST /login dengan RPS 0.0) tidak boleh memicu
-            # blokir DDoS/Slowhttptest. Layer 3 hanya aktif saat ada lonjakan trafik nyata.
-            has_elevated_flow = (ddos_rate >= 10) or (current_rps >= 3.0) or (is_suspicious_ua and ddos_rate >= 5)
-            if has_elevated_flow and flow_conf >= 85.0:
-                is_flow_attack = True
-            else:
-                is_flow_attack = False
-
+            flow_result = flow_detector.predict_flow(
+                flow_features,
+                exclude_dest_port=site_cfg['exclude_destination_port']
+            )
+            if flow_result.get('is_attack'):
+                flow_label = flow_result.get('primary_label', 'Anomaly')
+                flow_conf = flow_result.get('confidence', 85.0)
+                if flow_conf >= 85.0:
+                    is_flow_attack = True
     except Exception:
-        pass  # Model tidak ada atau gagal — lanjut tanpa layer 3
+        pass
 
-    # ── Buat Alert berdasarkan hasil deteksi ──────────────────────────────────
-    alert_obj = None
+    # -- Susun payload Alert / Log / Metric secara in-memory (0ms DB latency) --
+    alert_data = None
     norm_type = 'BENIGN'
+    now_ts = time.time()
 
     if is_ddos:
-        cutoff_ddos = datetime.utcnow() - timedelta(seconds=30)
-        recent_ddos = Alert.query.filter(
-            Alert.website_id == site.id,
-            Alert.attack_type == 'DDoS',
-            Alert.source_ip == ip,
-            Alert.created_at >= cutoff_ddos
-        ).first()
-
-        if not recent_ddos:
-            norm_type = 'DDoS'
-            alert_obj = Alert(
-                website_id=site.id,
-                attack_type='DDoS',
-                severity='Kritis',
-                status='Diblokir' if is_block_mode else 'Terdeteksi',
-                source_ip=ip,
-                target_endpoint=uri[:250],
-                payload_sample=f"Lonjakan trafik: {ddos_rate} request dalam {site.ddos_window_sec} detik (RPS: {current_rps:.1f})",
-                pattern_detected=f"HTTP Flood Rate Limit Exceeded ({ddos_rate} reqs)",
-                confidence_score=ddos_conf,
-                detector_source=f'{src_prefix}Layer 1 - Rate Limiter + CICIDS Flow',
-                notes=f'Lonjakan request per IP melebihi ambang batas aman. Flow model: {flow_label} ({flow_conf:.0f}%).'
-            )
-            db.session.add(alert_obj)
-            db.session.flush()
-            site.status = 'Serangan Aktif'
-            site.total_alerts_count = (site.total_alerts_count or 0) + 1
-        else:
-            norm_type = 'DDoS'
+        norm_type = 'DDoS'
+        dedup_key = (site_id, ip)
+        last_ts = _INGEST_DDOS_DEDUP.get(dedup_key, 0.0)
+        if (now_ts - last_ts) >= 30.0:
+            _INGEST_DDOS_DEDUP[dedup_key] = now_ts
+            alert_data = {
+                'attack_type': 'DDoS',
+                'severity': 'Kritis',
+                'status': 'Diblokir' if is_block_mode else 'Terdeteksi',
+                'source_ip': ip,
+                'target_endpoint': uri[:250],
+                'payload_sample': f"Lonjakan trafik: {ddos_rate} request dalam {site_cfg['ddos_window_sec']} detik (RPS: {current_rps:.1f})",
+                'pattern_detected': f"HTTP Flood Rate Limit Exceeded ({ddos_rate} reqs)",
+                'confidence_score': ddos_conf,
+                'detector_source': f'{src_prefix}Layer 1 - Rate Limiter + CICIDS Flow',
+                'notes': f'Lonjakan request per IP melebihi ambang batas aman. Flow model: {flow_label} ({flow_conf:.0f}%).'
+            }
 
     elif is_web_attack:
         norm_type = 'XSS' if 'XSS' in attack_type else ('SQL Injection' if 'SQL' in attack_type else attack_type)
-        alert_obj = Alert(
-            website_id=site.id,
-            attack_type=norm_type,
-            severity='Kritis' if 'SQL' in norm_type else 'Peringatan',
-            status='Diblokir' if is_block_mode else 'Terdeteksi',
-            source_ip=ip,
-            target_endpoint=uri[:250],
-            payload_sample=payload_sample[:250],
-            pattern_detected=pattern_desc[:200],
-            confidence_score=conf_score,
-            detector_source=f'{src_prefix}Layer 2 - Regex + Text ML',
-            notes=f'Terdeteksi upaya eksploitasi {norm_type} pada endpoint {uri}. Flow model: {flow_label} ({flow_conf:.0f}%).'
-        )
-        db.session.add(alert_obj)
-        db.session.flush()
-        site.status = 'Serangan Aktif'
-        site.total_alerts_count = (site.total_alerts_count or 0) + 1
+        alert_data = {
+            'attack_type': norm_type,
+            'severity': 'Kritis' if 'SQL' in norm_type else 'Peringatan',
+            'status': 'Diblokir' if is_block_mode else 'Terdeteksi',
+            'source_ip': ip,
+            'target_endpoint': uri[:250],
+            'payload_sample': payload_sample[:250],
+            'pattern_detected': pattern_desc[:200],
+            'confidence_score': conf_score,
+            'detector_source': f'{src_prefix}Layer 2 - Regex + Text ML',
+            'notes': f'Terdeteksi upaya eksploitasi {norm_type} pada endpoint {uri}. Flow model: {flow_label} ({flow_conf:.0f}%).'
+        }
 
     elif is_flow_attack:
-        # Layer 3 saja yang mendeteksi - model CICIDS2017
         if 'DDoS' in flow_label or 'DoS' in flow_label or 'Bot' in flow_label:
             norm_type = 'DDoS'
             severity = 'Kritis'
@@ -1976,61 +2060,50 @@ def api_ingest():
             norm_type = flow_label
             severity = 'Peringatan'
 
-        alert_obj = Alert(
-            website_id=site.id,
-            attack_type=norm_type,
-            severity=severity,
-            status='Diblokir' if is_block_mode else 'Terdeteksi',
-            source_ip=ip,
-            target_endpoint=uri[:250],
-            payload_sample=f"Flow anomaly dari {ip} | RPS: {current_rps:.1f} | Method: {method}",
-            pattern_detected=f"CICIDS2017 Model: {flow_label} (confidence: {flow_conf:.1f}%)",
-            confidence_score=flow_conf,
-            detector_source=f'{src_prefix}Layer 3 - CICIDS2017 XGBoost/RF',
-            notes=f'Terdeteksi oleh model ML terlatih CICIDS2017. Label: {flow_label}.'
-        )
-        db.session.add(alert_obj)
-        db.session.flush()
-        site.status = 'Serangan Aktif'
-        site.total_alerts_count = (site.total_alerts_count or 0) + 1
+        alert_data = {
+            'attack_type': norm_type,
+            'severity': severity,
+            'status': 'Diblokir' if is_block_mode else 'Terdeteksi',
+            'source_ip': ip,
+            'target_endpoint': uri[:250],
+            'payload_sample': f"Flow anomaly dari {ip} | RPS: {current_rps:.1f} | Method: {method}",
+            'pattern_detected': f"CICIDS2017 Model: {flow_label} (confidence: {flow_conf:.1f}%)",
+            'confidence_score': flow_conf,
+            'detector_source': f'{src_prefix}Layer 3 - CICIDS2017 XGBoost/RF',
+            'notes': f'Terdeteksi oleh model ML terlatih CICIDS2017. Label: {flow_label}.'
+        }
 
     is_any_attack = (is_ddos or is_web_attack or is_flow_attack)
     effective_status = (429 if is_ddos else 403) if (is_any_attack and is_block_mode) else status_code
 
-    # Simpan log entry
-    log_entry = LogEntry(
-        website_id=site.id,
-        alert_id=alert_obj.id if alert_obj else None,
-        ip_address=ip,
-        http_method=method,
-        request_uri=uri,
-        status_code=effective_status,
-        user_agent=user_agent[:250],
-        is_suspicious=is_any_attack,
-        attack_label=norm_type if is_any_attack else 'BENIGN',
-        confidence=(conf_score if is_web_attack else (ddos_conf if is_ddos else (flow_conf if is_flow_attack else 0.0)))
-    )
-    db.session.add(log_entry)
+    db_job = {
+        'site_id': site_id,
+        'now': now,
+        'alert_data': alert_data,
+        'log_data': {
+            'ip_address': ip,
+            'http_method': method,
+            'request_uri': uri,
+            'status_code': effective_status,
+            'user_agent': user_agent[:250],
+            'is_suspicious': is_any_attack,
+            'attack_label': norm_type if is_any_attack else 'BENIGN',
+            'confidence': (conf_score if is_web_attack else (ddos_conf if is_ddos else (flow_conf if is_flow_attack else 0.0))),
+        },
+        'metric_data': {
+            'suspicious_count': (1 if is_any_attack else 0),
+            'current_rps': current_rps,
+        }
+    }
 
-    # Update / create traffic metric
-    metric = TrafficMetric(
-        website_id=site.id,
-        timestamp=now,
-        request_count=1,
-        suspicious_count=(1 if is_any_attack else 0),
-        unique_ips=1,
-        current_rps=current_rps
-    )
-    db.session.add(metric)
-
-    db.session.commit()
-
-    # Kirim notifikasi Telegram jika ada alert dan user mengaktifkannya (asinkron)
-    if alert_obj:
+    alert_id_out = None
+    if app.config.get('TESTING') or request.args.get('sync') == '1':
+        alert_id_out = _persist_ingest_payload(db_job)
+    else:
+        _ensure_ingest_writer()
         try:
-            owner = site.owner
-            TelegramService.send_alert_notification_async(owner, site, alert_obj)
-        except Exception:
+            _INGEST_DB_QUEUE.put_nowait(db_job)
+        except _queue.Full:
             pass
 
     verdict = norm_type if is_any_attack else 'BENIGN'
@@ -2044,8 +2117,8 @@ def api_ingest():
             'web_attack_ml': is_web_attack,
             'cicids_flow_model': is_flow_attack,
         },
-        'alert_created': alert_obj is not None,
-        'alert_id': alert_obj.id if alert_obj else None
+        'alert_created': alert_data is not None,
+        'alert_id': alert_id_out
     })
 
 
@@ -3291,9 +3364,11 @@ def api_toggle_website_monitoring(website_id):
     site.monitoring_enabled = new_state
     if not new_state:
         site.status = 'Nonaktif'
+        live_sniffer.clear_temp_bans(site.id)
     elif site.status == 'Nonaktif':
         site.status = 'Terhubung' if site.is_protection_configured else 'Menunggu Konektor'
     db.session.commit()
+    _invalidate_site_cache(site.api_key)
 
     lang = session.get('lang', 'id')
     if new_state:

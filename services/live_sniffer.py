@@ -102,6 +102,7 @@ class LiveTrafficSniffer:
         
         self.active_flows = {} # key: (src_ip, dst_ip, src_port, dst_port, proto)
         self.flow_timeout = 5.0 # seconds of inactivity to finalize flow
+        self.temp_bans = {} # key: (website_id, ip) -> {'until': ts, 'reason': str}
         
         # Telemetry stats for dashboard
         self.stats = {
@@ -212,6 +213,41 @@ class LiveTrafficSniffer:
                     
             self.stats['last_update'] = datetime.utcnow().strftime('%H:%M:%S')
 
+    def register_temp_ban(self, website_id, ip, reason='DDoS', duration_sec=90):
+        """Registers a real temporary edge block for an attacking IP (used inline by /api/ingest)."""
+        if not website_id or not ip or ip in ('127.0.0.1', '::1', '192.168.1.185'):
+            return
+        with self._lock:
+            self.temp_bans[(int(website_id), str(ip))] = {
+                'until': time.time() + float(duration_sec),
+                'reason': str(reason or 'DDoS')
+            }
+
+    def is_ip_banned(self, website_id, ip):
+        """Returns (is_banned, reason) for fast O(1) inline check in /api/ingest."""
+        if not website_id or not ip:
+            return False, None
+        key = (int(website_id), str(ip))
+        now = time.time()
+        with self._lock:
+            entry = self.temp_bans.get(key)
+            if not entry:
+                return False, None
+            if now >= entry['until']:
+                del self.temp_bans[key]
+                return False, None
+            return True, entry['reason']
+
+    def clear_temp_bans(self, website_id=None):
+        """Clears active temp bans (all or for a specific website_id)."""
+        with self._lock:
+            if website_id is None:
+                self.temp_bans.clear()
+            else:
+                wid = int(website_id)
+                for k in [k for k in self.temp_bans if k[0] == wid]:
+                    del self.temp_bans[k]
+
     def _record_attack_alert(self, src_ip, dst_ip, attack_type, confidence, features, website_id=None, extra_tag=''):
         """Records the detected flow attack into DB via Flask app context."""
         print(f"[ALERT LIVE SNIFFER] {attack_type} detected from {src_ip} -> {dst_ip} (Conf: {confidence}%, Site: {website_id}){extra_tag}")
@@ -230,6 +266,9 @@ class LiveTrafficSniffer:
                     if getattr(site, 'monitoring_enabled', True) is False:
                         return
                     is_sim = src_ip == '192.168.1.185'
+                    if not is_sim:
+                        # Aktivasi blokir nyata sementara (90 detik) di Edge /api/ingest untuk IP penyerang
+                        self.register_temp_ban(site.id, src_ip, reason=attack_type, duration_sec=90)
                     source_tag = "[Simulasi Pipeline] " if is_sim else "[Live Gateway] "
                     alert = Alert(
                         website_id=site.id,
