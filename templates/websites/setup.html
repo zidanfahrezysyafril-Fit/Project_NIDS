@@ -139,11 +139,35 @@
     </div>
 
     <!-- Ringkasan Keunggulan -->
-    <div style="background:rgba(4,120,87,0.06);border:1px solid rgba(4,120,87,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
+    <div style="background:rgba(4,120,87,0.06);border:1px solid rgba(4,120,87,0.2);border-radius:10px;padding:12px 16px;margin-bottom:14px;">
       <div style="font-size:12px;font-weight:700;color:#047857;margin-bottom:4px;">Kapan Menggunakan Metode Ini?</div>
       <div style="font-size:12px;color:#425B53;line-height:1.55;">
         Cocok untuk <strong>semua framework &amp; hosting</strong> (Laravel di Vercel, Next.js, WordPress, Node.js, cPanel) selama domain target memakai DNS Cloudflare. Anda cukup paste 1 script di Cloudflare Worker - pengunjung tetap membuka <strong>domain asli ({{ target_host }})</strong> dan serangan langsung diblokir <strong>HTTP 403/429</strong> di Cloudflare Edge sebelum menyentuh server Anda. Gratis hingga 100.000 request/hari di Cloudflare Free Plan.
       </div>
+    </div>
+
+    <!-- Banner Unduh Dokumen Panduan PDF (Tab 1: Cloudflare Worker) -->
+    <div style="background:#FFFFFF;border:1px solid #A7F3D0;border-radius:10px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:12px;min-width:220px;flex:1;">
+        <div style="width:36px;height:36px;border-radius:9px;background:#ECFDF5;border:1px solid #A7F3D0;display:flex;align-items:center;justify-content:center;color:#047857;flex-shrink:0;">
+          <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11v6m0 0l-2.5-2.5M12 17l2.5-2.5" />
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:#0C1A16;">Dokumen Panduan Pemasangan Cloudflare Worker (PDF)</div>
+          <div style="font-size:11.5px;color:#425B53;margin-top:2px;">Panduan step-by-step lengkap: buat Worker, pasang Route, cek DNS Proxied, verifikasi, &amp; troubleshooting untuk <code>{{ target_host }}</code>.</div>
+        </div>
+      </div>
+      <a id="btn-download-guide-worker" href="{{ url_for('download_protection_guide', website_id=site.id, mode='worker', worker_mode='block') }}"
+         class="btn btn-secondary btn-sm"
+         style="display:inline-flex;align-items:center;gap:6px;border-color:#047857;color:#047857;background:#ECFDF5;font-weight:700;font-size:11.5px;padding:7px 13px;white-space:nowrap;">
+        <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        <span>Unduh Panduan PDF</span>
+      </a>
     </div>
 
     <!-- Pilih Mode Operasi Worker -->
@@ -261,11 +285,35 @@
       {% endif %}
     </div>
 
-    <div style="background:rgba(4,120,87,0.06);border:1px solid rgba(4,120,87,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
+    <div style="background:rgba(4,120,87,0.06);border:1px solid rgba(4,120,87,0.2);border-radius:10px;padding:12px 16px;margin-bottom:14px;">
       <div style="font-size:12px;font-weight:700;color:#047857;margin-bottom:4px;">Kapan Menggunakan Metode Ini?</div>
       <div style="font-size:12px;color:#425B53;line-height:1.5;">
         Gunakan metode ini jika Anda ingin langsung menguji blokir aktif (HTTP 403/429) lewat link <code>/gateway/{{ site.public_id }}/</code> tanpa menyentuh Cloudflare atau kode web, atau jika Anda mengelola Nginx &amp; Cloudflare Tunnel di VPS sendiri.
       </div>
+    </div>
+
+    <!-- Banner Unduh Dokumen Panduan PDF (Tab 2: WAF Gateway) -->
+    <div style="background:#FFFFFF;border:1px solid #A7F3D0;border-radius:10px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:12px;min-width:220px;flex:1;">
+        <div style="width:36px;height:36px;border-radius:9px;background:#ECFDF5;border:1px solid #A7F3D0;display:flex;align-items:center;justify-content:center;color:#059669;flex-shrink:0;">
+          <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11v6m0 0l-2.5-2.5M12 17l2.5-2.5" />
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:#0C1A16;">Dokumen Panduan Pemasangan WAF Gateway (PDF)</div>
+          <div style="font-size:11.5px;color:#425B53;margin-top:2px;">Panduan step-by-step lengkap: aktivasi URL Gateway instan, konfigurasi Nginx + Cloudflare Tunnel VPS, verifikasi, &amp; troubleshooting.</div>
+        </div>
+      </div>
+      <a id="btn-download-guide-gateway" href="{{ url_for('download_protection_guide', website_id=site.id, mode='gateway') }}"
+         class="btn btn-secondary btn-sm"
+         style="display:inline-flex;align-items:center;gap:6px;border-color:#059669;color:#047857;background:#ECFDF5;font-weight:700;font-size:11.5px;padding:7px 13px;white-space:nowrap;">
+        <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        <span>Unduh Panduan PDF</span>
+      </a>
     </div>
 
     <!-- Gateway URL Box -->
@@ -381,11 +429,35 @@
       <span class="badge" style="background:rgba(124,58,237,0.15);color:#7C3AED;border:1px solid rgba(124,58,237,0.3);font-size:11px;">Mendukung PHP &amp; Laravel</span>
     </div>
 
-    <div style="background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.2);border-radius:10px;padding:12px 16px;margin-bottom:18px;">
+    <div style="background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.2);border-radius:10px;padding:12px 16px;margin-bottom:14px;">
       <div style="font-size:12px;font-weight:700;color:#7C3AED;margin-bottom:4px;">Kapan Menggunakan Metode Ini?</div>
       <div style="font-size:12px;color:#425B53;line-height:1.5;">
         Gunakan metode ini jika website PHP / Laravel Anda <strong>tidak memakai Cloudflare</strong> (misalnya di cPanel / Shared Hosting biasa). Pengunjung tetap mengakses domain asli, dan <code>nids_agent.php</code> akan mengirim telemetri serangan ke Verix secara real-time.
       </div>
+    </div>
+
+    <!-- Banner Unduh Dokumen Panduan PDF (Tab 3: Sensor PHP) -->
+    <div style="background:#FFFFFF;border:1px solid #DDD6FE;border-radius:10px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:12px;min-width:220px;flex:1;">
+        <div style="width:36px;height:36px;border-radius:9px;background:#F5F3FF;border:1px solid #DDD6FE;display:flex;align-items:center;justify-content:center;color:#7C3AED;flex-shrink:0;">
+          <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11v6m0 0l-2.5-2.5M12 17l2.5-2.5" />
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:#0C1A16;">Dokumen Panduan Pemasangan Sensor PHP Agent (PDF)</div>
+          <div style="font-size:11.5px;color:#425B53;margin-top:2px;">Panduan step-by-step lengkap: upload <code>nids_agent.php</code> untuk cPanel, Laravel, Vercel, WordPress, PHP Native, verifikasi, &amp; troubleshooting.</div>
+        </div>
+      </div>
+      <a id="btn-download-guide-agent" href="{{ url_for('download_protection_guide', website_id=site.id, mode='agent') }}"
+         class="btn btn-secondary btn-sm"
+         style="display:inline-flex;align-items:center;gap:6px;border-color:#7C3AED;color:#6D28D9;background:#F5F3FF;font-weight:700;font-size:11.5px;padding:7px 13px;white-space:nowrap;">
+        <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        <span>Unduh Panduan PDF</span>
+      </a>
     </div>
 
     <!-- Langkah 1: Unduh File Agent -->
@@ -552,6 +624,8 @@ function setWorkerMode(mode) {
   const desc = document.getElementById('worker-mode-desc');
   const dl = document.getElementById('btn-download-worker');
   const dlBase = "{{ url_for('download_cloudflare_worker', website_id=site.id) }}";
+  const dlGuide = document.getElementById('btn-download-guide-worker');
+  const dlGuideBase = "{{ url_for('download_protection_guide', website_id=site.id, mode='worker') }}";
 
   if (mode === 'monitor') {
     pre.textContent = document.getElementById('worker-src-monitor').value;
@@ -563,6 +637,7 @@ function setWorkerMode(mode) {
     btnBlock.style.color = '#425B53';
     desc.innerHTML = '<strong>Monitor Pasif (0ms Delay):</strong> Pengunjung langsung diteruskan ke origin tanpa jeda, sementara Worker mengirim salinan request di background (<code>ctx.waitUntil</code>) ke Verix untuk deteksi AI &amp; alert Telegram.';
     dl.href = dlBase + '?mode=monitor';
+    if (dlGuide) dlGuide.href = dlGuideBase + '?worker_mode=monitor';
   } else {
     pre.textContent = document.getElementById('worker-src-block').value;
     btnBlock.style.borderColor = '#047857';
@@ -573,6 +648,7 @@ function setWorkerMode(mode) {
     btnMon.style.color = '#425B53';
     desc.innerHTML = '<strong>Blokir Aktif:</strong> Worker menunggu keputusan AI Verix (timeout Fail-Open 1.8 detik) dan langsung memblokir SQLi, XSS, atau DDoS di Cloudflare Edge sebelum mencapai origin. Aset statis CSS/JS/gambar tetap di-bypass 0ms.';
     dl.href = dlBase + '?mode=block';
+    if (dlGuide) dlGuide.href = dlGuideBase + '?worker_mode=block';
   }
 }
 

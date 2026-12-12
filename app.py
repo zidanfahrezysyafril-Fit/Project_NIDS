@@ -23,7 +23,7 @@ import socket
 import requests
 from datetime import datetime, timedelta
 
-from flask import Flask, render_template, redirect, url_for, request, flash, jsonify, session, Response, stream_with_context, send_file
+from flask import Flask, render_template, redirect, url_for, request, flash, jsonify, session, Response, stream_with_context, send_file, abort
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash
@@ -1429,6 +1429,28 @@ def download_cloudflare_worker(website_id):
     content = _render_cloudflare_worker_script(site, request.host_url.rstrip('/'), mode=mode)
     resp = Response(content, mimetype='application/javascript')
     resp.headers['Content-Disposition'] = f'attachment; filename=verix-worker-site-{site.id}.js'
+    return resp
+
+
+@app.route('/websites/<site_id:website_id>/download-guide/<mode>')
+@login_required
+def download_protection_guide(website_id, mode):
+    """Unduh panduan pemasangan step-by-step (PDF) untuk setiap metode proteksi (worker/gateway/agent)."""
+    site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
+    clean_mode = (mode or '').strip().lower()
+    if clean_mode not in ('worker', 'gateway', 'agent'):
+        abort(404)
+    worker_mode = (request.args.get('worker_mode') or 'block').strip().lower()
+    from services.guide_pdf import build_protection_guide_pdf
+    pdf_bytes, filename = build_protection_guide_pdf(
+        site=site,
+        mode=clean_mode,
+        host_url=request.host_url.rstrip('/'),
+        worker_mode=worker_mode,
+    )
+    resp = Response(pdf_bytes, mimetype='application/pdf')
+    resp.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+    resp.headers['Cache-Control'] = 'no-store'
     return resp
 
 

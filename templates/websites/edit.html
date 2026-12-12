@@ -194,7 +194,7 @@
       <span class="badge" style="background:rgba(16,185,129,0.12);color:#10B981;border:1px solid rgba(16,185,129,0.25);font-size:11px;">Aktif Real-Time</span>
     </div>
 
-    <div style="background:#F8FBFA;border:1px solid #DCE7E2;border-radius:8px;padding:12px 16px;margin-bottom:18px;">
+    <div style="background:#F8FBFA;border:1px solid #DCE7E2;border-radius:8px;padding:12px 16px;margin-bottom:14px;">
       <div style="font-size:12px;font-weight:700;color:#0C1A16;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
         <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         Kapan Menggunakan Metode Ini?
@@ -202,6 +202,23 @@
       <div style="font-size:12px;color:#425B53;line-height:1.5;">
         Gunakan metode ini jika Anda ingin serangan <strong>langsung diblokir secara fisik (HTTP 403 Forbidden)</strong> sebelum sempat menyentuh database atau kode web Anda. Anda sama sekali tidak perlu mengedit atau meng-upload file ke dalam kodingan website asli.
       </div>
+    </div>
+
+    <!-- Banner Unduh Dokumen Panduan PDF (WAF Gateway) -->
+    <div style="background:#FFFFFF;border:1px solid #A7F3D0;border-radius:10px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;min-width:220px;flex:1;">
+        <div style="width:34px;height:34px;border-radius:8px;background:#ECFDF5;border:1px solid #A7F3D0;display:flex;align-items:center;justify-content:center;color:#047857;flex-shrink:0;">
+          <svg style="width:17px;height:17px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 11v6m0 0l-2.5-2.5M12 17l2.5-2.5" /></svg>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#0C1A16;">Dokumen Panduan Pemasangan WAF Gateway (PDF)</div>
+          <div style="font-size:11px;color:#425B53;">Panduan step-by-step lengkap URL Gateway, Nginx + Cloudflare Tunnel VPS, &amp; troubleshooting.</div>
+        </div>
+      </div>
+      <a href="{{ url_for('download_protection_guide', website_id=site.id, mode='gateway') }}" class="btn btn-secondary btn-sm" style="display:inline-flex;align-items:center;gap:6px;border-color:#047857;color:#047857;background:#ECFDF5;font-weight:700;font-size:11.5px;padding:6px 12px;white-space:nowrap;">
+        <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Unduh Panduan PDF</span>
+      </a>
     </div>
 
     <!-- Gateway URL Box -->
@@ -253,7 +270,7 @@
       <span class="badge" style="background:#F4F8F6;color:#0C1A16;border:1px solid #DCE7E2;font-size:11px;">Mendukung PHP & Laravel</span>
     </div>
 
-    <div style="background:#F8FBFA;border:1px solid #DCE7E2;border-radius:8px;padding:12px 16px;margin-bottom:18px;">
+    <div style="background:#F8FBFA;border:1px solid #DCE7E2;border-radius:8px;padding:12px 16px;margin-bottom:14px;">
       <div style="font-size:12px;font-weight:700;color:#0C1A16;margin-bottom:4px;display:flex;align-items:center;gap:6px;">
         <svg style="width:14px;height:14px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         Kapan Menggunakan Metode Ini?
@@ -261,6 +278,23 @@
       <div style="font-size:12px;color:#425B53;line-height:1.5;">
         Gunakan metode ini jika website Anda di-hosting di <strong>Shared Hosting (cPanel)</strong> dan Anda tidak ingin mengubah pengaturan DNS A-Record. Penyerang menembak langsung ke domain asli Anda, dan sensor PHP di server akan secara otomatis mengirimkan telemetri serangan ke NIDS.
       </div>
+    </div>
+
+    <!-- Banner Unduh Dokumen Panduan PDF (Sensor PHP) -->
+    <div style="background:#FFFFFF;border:1px solid #DDD6FE;border-radius:10px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;min-width:220px;flex:1;">
+        <div style="width:34px;height:34px;border-radius:8px;background:#F5F3FF;border:1px solid #DDD6FE;display:flex;align-items:center;justify-content:center;color:#7C3AED;flex-shrink:0;">
+          <svg style="width:17px;height:17px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 11v6m0 0l-2.5-2.5M12 17l2.5-2.5" /></svg>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#0C1A16;">Dokumen Panduan Pemasangan Sensor PHP Agent (PDF)</div>
+          <div style="font-size:11px;color:#425B53;">Panduan step-by-step lengkap pemasangan <code>nids_agent.php</code> di cPanel, Laravel, WordPress, &amp; troubleshooting.</div>
+        </div>
+      </div>
+      <a href="{{ url_for('download_protection_guide', website_id=site.id, mode='agent') }}" class="btn btn-secondary btn-sm" style="display:inline-flex;align-items:center;gap:6px;border-color:#7C3AED;color:#6D28D9;background:#F5F3FF;font-weight:700;font-size:11.5px;padding:6px 12px;white-space:nowrap;">
+        <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Unduh Panduan PDF</span>
+      </a>
     </div>
 
     <!-- Langkah 1: Unduh File Agent -->
