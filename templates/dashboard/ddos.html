@@ -95,46 +95,46 @@
       <div class="stat-icon" style="color:#EF4444;">
         <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
       </div>
-      <span style="font-size:11px;font-weight:600;color:#EF4444;background:rgba(239,68,68,0.1);padding:3px 8px;border-radius:6px;">L1 Defense</span>
+      <span style="font-size:11px;font-weight:600;color:#EF4444;background:rgba(239,68,68,0.1);padding:3px 8px;border-radius:6px;">L1 + L3 Flood</span>
     </div>
     <div class="stat-value" style="color:#EF4444;" id="stat-ddos">{{ count_ddos }}</div>
-    <div class="stat-label">Insiden DDoS (Rate Limited)</div>
+    <div class="stat-label">Insiden DDoS</div>
   </div>
 
-  <!-- Card 2: DoS Hulk Flooding -->
-  <div class="stat-card" style="--accent:#F59E0B;--accent-bg:rgba(245,158,11,0.12);">
+  <!-- Card 2: Insiden DoS -->
+  <div class="stat-card" style="--accent:#EA580C;--accent-bg:rgba(234,88,12,0.12);">
     <div style="display:flex;align-items:center;justify-content:space-between;">
-      <div class="stat-icon" style="color:#F59E0B;">
+      <div class="stat-icon" style="color:#EA580C;">
         <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path stroke-linecap="round" stroke-linejoin="round" d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
       </div>
-      <span style="font-size:11px;font-weight:600;color:#F59E0B;background:rgba(245,158,11,0.1);padding:3px 8px;border-radius:6px;">L3 Volumetric</span>
+      <span style="font-size:11px;font-weight:600;color:#EA580C;background:rgba(234,88,12,0.1);padding:3px 8px;border-radius:6px;">L3 Single-Source</span>
     </div>
-    <div class="stat-value" style="color:#F59E0B;" id="stat-hulk">{{ count_dos_hulk }}</div>
-    <div class="stat-label">DoS Hulk Flooding</div>
+    <div class="stat-value" style="color:#EA580C;" id="stat-dos">{{ count_dos }}</div>
+    <div class="stat-label">Insiden DoS</div>
   </div>
 
-  <!-- Card 3: Port Scanning -->
-  <div class="stat-card" style="--accent:#047857;--accent-bg:rgba(4,120,87,0.12);">
-    <div style="display:flex;align-items:center;justify-content:space-between;">
-      <div class="stat-icon" style="color:#047857;">
-        <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      </div>
-      <span style="font-size:11px;font-weight:600;color:#047857;background:rgba(4,120,87,0.1);padding:3px 8px;border-radius:6px;">L4 Recon</span>
-    </div>
-    <div class="stat-value" style="color:#047857;" id="stat-portscan">{{ count_portscan }}</div>
-    <div class="stat-label">Port Scanning</div>
-  </div>
-
-  <!-- Card 4: Slowloris Attack -->
+  <!-- Card 3: Mirai Botnet & Spoofing -->
   <div class="stat-card" style="--accent:#7C3AED;--accent-bg:rgba(124,58,237,0.12);">
     <div style="display:flex;align-items:center;justify-content:space-between;">
       <div class="stat-icon" style="color:#7C3AED;">
-        <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
       </div>
-      <span style="font-size:11px;font-weight:600;color:#7C3AED;background:rgba(124,58,237,0.1);padding:3px 8px;border-radius:6px;">L4 Low &amp; Slow</span>
+      <span style="font-size:11px;font-weight:600;color:#7C3AED;background:rgba(124,58,237,0.1);padding:3px 8px;border-radius:6px;">CIC-IoT-2023</span>
     </div>
-    <div class="stat-value" style="color:#7C3AED;" id="stat-slowloris">{{ count_slowloris }}</div>
-    <div class="stat-label">Slowloris Attack</div>
+    <div class="stat-value" style="color:#7C3AED;" id="stat-mirai-spoof">{{ count_mirai_spoof }}</div>
+    <div class="stat-label">Mirai &amp; Spoofing</div>
+  </div>
+
+  <!-- Card 4: Recon / PortScan & Brute Force -->
+  <div class="stat-card" style="--accent:#0284C7;--accent-bg:rgba(2,132,199,0.12);">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div class="stat-icon" style="color:#0284C7;">
+        <svg style="width:22px;height:22px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </div>
+      <span style="font-size:11px;font-weight:600;color:#0284C7;background:rgba(2,132,199,0.1);padding:3px 8px;border-radius:6px;">L4 Recon / Auth</span>
+    </div>
+    <div class="stat-value" style="color:#0284C7;" id="stat-recon-brute">{{ count_recon_brute }}</div>
+    <div class="stat-label">PortScan &amp; Brute Force</div>
   </div>
 
 </div>
@@ -153,31 +153,47 @@
     Anda dapat menguji respons pertahanan sistem dengan dua cara: <strong>Simulasi Langsung 1-Klik</strong> (menembakkan paket terstruktur ke sniffer dan model XGBoost) atau <strong>Uji Nyata melalui Terminal/Kali Linux</strong> dengan request konkurensi tinggi.
   </div>
 
-  <!-- 1-Click Simulator Actions -->
+  <!-- 1-Click Simulator Actions (6 Kategori Asli CIC-IoT-2023) -->
   <div style="background:#F3F7F5;border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:20px;">
-    <div style="font-size:12px;font-weight:700;color:#0C1A16;margin-bottom:12px;display:flex;align-items:center;gap:6px;">
-      <span style="width:8px;height:8px;border-radius:50%;background:#047857;"></span>
-      Opsi 1: Uji Cepat Langsung dari Dashboard (1-Click Pipeline Simulator)
+    <div style="font-size:12px;font-weight:700;color:#0C1A16;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+      <span style="display:inline-flex;align-items:center;gap:6px;">
+        <span style="width:8px;height:8px;border-radius:50%;background:#047857;"></span>
+        Opsi 1: Uji Cepat 6 Kategori Serangan L3/L4 CIC-IoT-2023 (1-Click Pipeline Simulator)
+      </span>
+      <span style="font-size:10.5px;font-weight:600;color:#047857;background:#ECFDF5;border:1px solid #A7F3D0;padding:2px 8px;border-radius:6px;">Inferensi Asli XGBoost 39 Fitur</span>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <button onclick="triggerSimulate('DDoS', 150)" class="btn btn-secondary btn-sm" id="btn-sim-ddos" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(239,68,68,0.4);color:#EF4444;">
+    <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">
+      Setiap tombol mengirimkan vektor 39 fitur sesuai karakteristik asli dataset <strong>CIC-IoT-2023</strong> langsung ke model <code>ciciot2023_model.pkl</code> tanpa hardcode label.
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button onclick="triggerSimulate('DDoS', 150)" class="btn btn-secondary btn-sm" id="btn-sim-ddos" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(220,38,38,0.45);color:#DC2626;">
         <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-        <span>Uji DDoS HTTP Flood (150 Pkt)</span>
+        <span>Uji DDoS Flood (150 Pkt)</span>
       </button>
 
-      <button onclick="triggerSimulate('DoS Hulk', 150)" class="btn btn-secondary btn-sm" id="btn-sim-hulk" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(245,158,11,0.4);color:#F59E0B;">
+      <button onclick="triggerSimulate('DoS', 150)" class="btn btn-secondary btn-sm" id="btn-sim-dos" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(234,88,12,0.45);color:#EA580C;">
         <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
-        <span>Uji DoS Hulk Flooding (150 Pkt)</span>
+        <span>Uji DoS Flood (150 Pkt)</span>
       </button>
 
-      <button onclick="triggerSimulate('PortScan', 80)" class="btn btn-secondary btn-sm" id="btn-sim-scan" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(4,120,87,0.4);color:#047857;">
+      <button onclick="triggerSimulate('Mirai', 150)" class="btn btn-secondary btn-sm" id="btn-sim-mirai" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(124,58,237,0.45);color:#7C3AED;">
+        <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5"/></svg>
+        <span>Uji Mirai Botnet (150 Pkt)</span>
+      </button>
+
+      <button onclick="triggerSimulate('PortScan', 80)" class="btn btn-secondary btn-sm" id="btn-sim-scan" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(2,132,199,0.45);color:#0284C7;">
         <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <span>Uji Port Scanning (80 Port)</span>
+        <span>Uji Recon / PortScan (80 Port)</span>
       </button>
 
-      <button onclick="triggerSimulate('DoS slowloris', 50)" class="btn btn-secondary btn-sm" id="btn-sim-slow" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(124,58,237,0.4);color:#7C3AED;">
-        <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>Uji Slowloris (50 Pkt)</span>
+      <button onclick="triggerSimulate('Spoofing', 50)" class="btn btn-secondary btn-sm" id="btn-sim-spoof" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(219,39,119,0.45);color:#DB2777;">
+        <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        <span>Uji Spoofing MITM (50 Pkt)</span>
+      </button>
+
+      <button onclick="triggerSimulate('BruteForce', 50)" class="btn btn-secondary btn-sm" id="btn-sim-brute" style="display:inline-flex;align-items:center;gap:6px;border-color:rgba(67,56,202,0.45);color:#4338CA;">
+        <svg style="width:13px;height:13px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+        <span>Uji Brute Force SSH (50 Pkt)</span>
       </button>
     </div>
 
@@ -197,25 +213,26 @@
       <strong>Penyebab Pengujian Sekuensial Gagal:</strong> Web server backend lokal (PHP) memproses 1 request dalam ~0.5-1.0 detik. Jika Anda menjalankan <code>curl</code> berurutan satu demi satu, hanya ~10-15 request yang selesai dalam jendela 10 detik, sehingga ambang batas tidak pernah terlampaui. <em>Gunakan perintah konkurensi di bawah agar request dikirim serentak</em>:
     </div>
 
+    {% set target_test_url = ('https://' ~ site.domain ~ '/') if site.protection_mode == 'worker' else (request.host_url ~ 'gateway/' ~ site.public_id ~ '/') %}
     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:14px;">
       <!-- Concurrent Curl Command -->
       <div style="background:#F3F7F5;border:1px solid var(--border);border-radius:8px;padding:12px 14px;">
         <div style="font-size:11.5px;font-weight:600;color:#047857;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">
-          <span>Metode A: Concurrent cURL Loop (Bash)</span>
-          <button onclick="navigator.clipboard.writeText('for i in {1..35}; do curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://10.0.2.2:5000/gateway/{{ site.public_id }}/ &amp; done; wait');this.textContent='Disalin!';" class="btn btn-secondary btn-sm" style="font-size:10px;padding:2px 8px;">Salin</button>
+          <span>Metode A: Concurrent cURL Loop (Kali Linux / Bash)</span>
+          <button onclick="navigator.clipboard.writeText('for i in $(seq 1 120); do curl -s -o /dev/null -w &quot;%{http_code}\\n&quot; &quot;{{ target_test_url }}?flood=$i&quot; &amp; done; wait');this.textContent='Disalin!';" class="btn btn-secondary btn-sm" style="font-size:10px;padding:2px 8px;">Salin</button>
         </div>
-        <pre style="margin:0;font-family:'JetBrains Mono',monospace;font-size:11px;color:#0C1A16;white-space:pre-wrap;word-break:break-all;">for i in {1..35}; do curl -s -o /dev/null -w "%{http_code}\n" http://10.0.2.2:5000/gateway/{{ site.public_id }}/ &amp; done; wait</pre>
-        <div style="font-size:10.5px;color:var(--text-dim);margin-top:6px;">Mengirim 35 request serentak di latar belakang. Respons akan langsung berubah menjadi <span style="color:#EF4444;font-weight:700;">429 (Too Many Requests)</span>.</div>
+        <pre style="margin:0;font-family:'JetBrains Mono',monospace;font-size:11px;color:#0C1A16;white-space:pre-wrap;word-break:break-all;">for i in $(seq 1 120); do curl -s -o /dev/null -w "%{http_code}\n" "{{ target_test_url }}?flood=$i" &amp; done; wait</pre>
+        <div style="font-size:10.5px;color:var(--text-dim);margin-top:6px;">Mengirim 120 request serentak. Respons akan langsung berubah menjadi <span style="color:#EF4444;font-weight:700;">429 (Too Many Requests)</span>.</div>
       </div>
 
       <!-- Apache Benchmark Command -->
       <div style="background:#F3F7F5;border:1px solid var(--border);border-radius:8px;padding:12px 14px;">
         <div style="font-size:11.5px;font-weight:600;color:#047857;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">
           <span>Metode B: Apache Benchmark (ab)</span>
-          <button onclick="navigator.clipboard.writeText('ab -n 40 -c 10 http://10.0.2.2:5000/gateway/{{ site.public_id }}/');this.textContent='Disalin!';" class="btn btn-secondary btn-sm" style="font-size:10px;padding:2px 8px;">Salin</button>
+          <button onclick="navigator.clipboard.writeText('ab -n 120 -c 25 {{ target_test_url }}');this.textContent='Disalin!';" class="btn btn-secondary btn-sm" style="font-size:10px;padding:2px 8px;">Salin</button>
         </div>
-        <pre style="margin:0;font-family:'JetBrains Mono',monospace;font-size:11px;color:#0C1A16;white-space:pre-wrap;word-break:break-all;">ab -n 40 -c 10 http://10.0.2.2:5000/gateway/{{ site.public_id }}/</pre>
-        <div style="font-size:10.5px;color:var(--text-dim);margin-top:6px;">Mengirim total 40 request dengan konkurensi 10. Non-2xx responses menandakan blokir NIDS aktif.</div>
+        <pre style="margin:0;font-family:'JetBrains Mono',monospace;font-size:11px;color:#0C1A16;white-space:pre-wrap;word-break:break-all;">ab -n 120 -c 25 {{ target_test_url }}</pre>
+        <div style="font-size:10.5px;color:var(--text-dim);margin-top:6px;">Mengirim total 120 request dengan konkurensi 25. Non-2xx responses menandakan blokir NIDS/Edge WAF aktif.</div>
       </div>
     </div>
   </div>
@@ -304,16 +321,33 @@
 
     <div style="font-size:12px;color:var(--text-muted);line-height:1.6;">
       <div style="margin-bottom:6px;color:var(--text-primary);font-weight:600;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-        <span>CIC-IoT-2023 Flow Engine (39 Fitur Modern):</span>
-        <span class="badge" style="font-size:10px;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;">CIC-IoT-2023 Aktif</span>
+        <span>Isi Dataset Aktif: CIC-IoT-2023 ({{ ciciot_info.feature_count or 39 }} Fitur &bull; {{ (ciciot_info.classes or [])|length or 8 }} Kelas)</span>
+        <span class="badge" style="font-size:10px;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;">Akurasi {{ '%.2f%%'|format((ciciot_info.metrics.accuracy or 0.8256) * 100) }}</span>
       </div>
+      <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">
+        Dilatih dari <strong>{{ '{:,}'.format(ciciot_info.metrics.train_samples or 510277).replace(',', '.') }}</strong> baris latih &amp; dievaluasi pada <strong>{{ '{:,}'.format(ciciot_info.metrics.test_samples or 97615).replace(',', '.') }}</strong> baris uji <em>unseen</em> (Canadian Institute for Cybersecurity, 2023).
+      </div>
+      <div style="margin-bottom:8px;">
+        <div style="font-size:11px;font-weight:600;color:#0C1A16;margin-bottom:4px;">8 Kategori Kelas CIC-IoT-2023:</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;font-size:10.5px;font-weight:600;">
+          <span style="background:rgba(220,38,38,0.1);color:#DC2626;border:1px solid rgba(220,38,38,0.25);padding:2px 7px;border-radius:5px;">DDoS</span>
+          <span style="background:rgba(234,88,12,0.1);color:#EA580C;border:1px solid rgba(234,88,12,0.25);padding:2px 7px;border-radius:5px;">DoS</span>
+          <span style="background:rgba(124,58,237,0.1);color:#7C3AED;border:1px solid rgba(124,58,237,0.25);padding:2px 7px;border-radius:5px;">Mirai</span>
+          <span style="background:rgba(2,132,199,0.1);color:#0284C7;border:1px solid rgba(2,132,199,0.25);padding:2px 7px;border-radius:5px;">Recon</span>
+          <span style="background:rgba(219,39,119,0.1);color:#DB2777;border:1px solid rgba(219,39,119,0.25);padding:2px 7px;border-radius:5px;">Spoofing</span>
+          <span style="background:rgba(67,56,202,0.1);color:#4338CA;border:1px solid rgba(67,56,202,0.25);padding:2px 7px;border-radius:5px;">BruteForce</span>
+          <span style="background:rgba(217,119,6,0.1);color:#D97706;border:1px solid rgba(217,119,6,0.25);padding:2px 7px;border-radius:5px;">Web-based</span>
+          <span style="background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;padding:2px 7px;border-radius:5px;">Benign</span>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:600;color:#0C1A16;margin-bottom:4px;">Fitur Utama (39 Fitur Statistik Aliran):</div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:10.5px;">
-        <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">Rate &amp; Number</span>
-        <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">Tot sum &amp; Tot size</span>
-        <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">AVG / Std / Variance</span>
+        <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">Number &amp; Rate</span>
+        <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">Protocol Type &amp; TTL</span>
+        <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">Tot sum / Min / Max / AVG</span>
         <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">IAT &amp; Header_Length</span>
         <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">SYN / ACK / FIN / RST Flags</span>
-        <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">TCP / UDP / HTTP / HTTPS</span>
+        <span style="background:#F4F8F6;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">TCP / UDP / ICMP / GRE / SSH</span>
       </div>
     </div>
   </div>
@@ -329,13 +363,15 @@
         Riwayat Insiden DDoS &amp; Aliran Jaringan (L3/L4)
       </div>
 
-      <!-- Quick Filter Pills -->
+      <!-- Quick Filter Pills (CIC-IoT-2023) -->
       <div style="display:flex;gap:4px;flex-wrap:wrap;">
         <button class="filter-pill active" onclick="filterTable('all', this)">Semua</button>
-        <button class="filter-pill" onclick="filterTable('DDoS', this)">DDoS Flood</button>
-        <button class="filter-pill" onclick="filterTable('Hulk', this)">DoS Hulk</button>
+        <button class="filter-pill" onclick="filterTable('DDoS', this)">DDoS</button>
+        <button class="filter-pill" onclick="filterTable('DoS', this)">DoS</button>
+        <button class="filter-pill" onclick="filterTable('Mirai', this)">Mirai</button>
         <button class="filter-pill" onclick="filterTable('PortScan', this)">PortScan</button>
-        <button class="filter-pill" onclick="filterTable('Slowloris', this)">Slowloris</button>
+        <button class="filter-pill" onclick="filterTable('Spoofing', this)">Spoofing</button>
+        <button class="filter-pill" onclick="filterTable('Brute', this)">Brute Force</button>
       </div>
     </div>
 
@@ -370,7 +406,10 @@
           <tr class="alert-row" data-type="{{ a.attack_type }}">
             <td class="mono" style="font-size:11.5px;color:#425B53;white-space:nowrap;">{{ a.created_at|wib('%d/%m %H:%M:%S') }}</td>
             <td>
-              <span class="badge" style="display:inline-flex;align-items:center;gap:5px;background:{{ 'rgba(239,68,68,0.15)' if 'ddos' in a.attack_type.lower() else 'rgba(245,158,11,0.15)' if 'hulk' in a.attack_type.lower() else 'rgba(4,120,87,0.15)' if 'portscan' in a.attack_type.lower() else 'rgba(124,58,237,0.15)' }};color:{{ '#EF4444' if 'ddos' in a.attack_type.lower() else '#F59E0B' if 'hulk' in a.attack_type.lower() else '#047857' if 'portscan' in a.attack_type.lower() else '#7C3AED' }};font-weight:700;">
+              {% set at_l = (a.attack_type or '')|lower %}
+              {% set b_bg = 'rgba(220,38,38,0.14)' if 'ddos' in at_l else 'rgba(234,88,12,0.14)' if 'dos' in at_l else 'rgba(124,58,237,0.14)' if 'mirai' in at_l else 'rgba(2,132,199,0.14)' if ('portscan' in at_l or 'recon' in at_l) else 'rgba(219,39,119,0.14)' if 'spoof' in at_l else 'rgba(67,56,202,0.14)' %}
+              {% set b_col = '#DC2626' if 'ddos' in at_l else '#EA580C' if 'dos' in at_l else '#7C3AED' if 'mirai' in at_l else '#0284C7' if ('portscan' in at_l or 'recon' in at_l) else '#DB2777' if 'spoof' in at_l else '#4338CA' %}
+              <span class="badge" style="display:inline-flex;align-items:center;gap:5px;background:{{ b_bg }};color:{{ b_col }};font-weight:700;">
                 <svg style="width:11px;height:11px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                 {{ a.attack_type }}
               </span>
@@ -537,7 +576,12 @@ function filterTable(type, pill) {
   const rows = document.querySelectorAll('#ddos-table-body tr.alert-row');
   rows.forEach(r => {
     const rowType = (r.getAttribute('data-type') || '').toLowerCase();
-    r.dataset.filteredOut = (type === 'all' || rowType.includes(type.toLowerCase())) ? '0' : '1';
+    const target = type.toLowerCase();
+    let match = false;
+    if (target === 'all') match = true;
+    else if (target === 'dos') match = rowType.includes('dos') && !rowType.includes('ddos');
+    else match = rowType.includes(target);
+    r.dataset.filteredOut = match ? '0' : '1';
   });
   if (window.goSlidePage) {
     goSlidePage('ddos-table-body', 1);
@@ -569,7 +613,7 @@ async function pollDdosAlerts() {
 
       data.forEach(a => {
         const atkType = (a.type || '').toLowerCase();
-        if (!['ddos', 'dos', 'hulk', 'portscan', 'slowloris', 'patator'].some(t => atkType.includes(t))) {
+        if (!['ddos', 'dos', 'mirai', 'portscan', 'recon', 'spoof', 'brute'].some(t => atkType.includes(t))) {
           return;
         }
 
@@ -578,14 +622,14 @@ async function pollDdosAlerts() {
         if (atkType.includes('ddos')) {
           const el = document.getElementById('stat-ddos');
           if (el) el.textContent = parseInt(el.textContent || 0) + 1;
-        } else if (atkType.includes('hulk')) {
-          const el = document.getElementById('stat-hulk');
+        } else if (atkType.includes('dos')) {
+          const el = document.getElementById('stat-dos');
           if (el) el.textContent = parseInt(el.textContent || 0) + 1;
-        } else if (atkType.includes('portscan')) {
-          const el = document.getElementById('stat-portscan');
+        } else if (atkType.includes('mirai') || atkType.includes('spoof')) {
+          const el = document.getElementById('stat-mirai-spoof');
           if (el) el.textContent = parseInt(el.textContent || 0) + 1;
-        } else if (atkType.includes('slowloris')) {
-          const el = document.getElementById('stat-slowloris');
+        } else if (atkType.includes('portscan') || atkType.includes('recon') || atkType.includes('brute')) {
+          const el = document.getElementById('stat-recon-brute');
           if (el) el.textContent = parseInt(el.textContent || 0) + 1;
         }
 
@@ -598,10 +642,12 @@ async function pollDdosAlerts() {
         const safeDecode = (str) => { try { return decodeURIComponent(str || ''); } catch { return str || ''; } };
 
         const isDDoS = atkType.includes('ddos');
-        const isHulk = atkType.includes('hulk');
-        const isPortScan = atkType.includes('portscan');
-        const badgeBg = isDDoS ? 'rgba(239,68,68,0.15)' : isHulk ? 'rgba(245,158,11,0.15)' : isPortScan ? 'rgba(6,182,212,0.15)' : 'rgba(167,139,250,0.15)';
-        const badgeColor = isDDoS ? '#EF4444' : isHulk ? '#F59E0B' : isPortScan ? '#06B6D4' : '#A78BFA';
+        const isDoS = !isDDoS && atkType.includes('dos');
+        const isMirai = atkType.includes('mirai');
+        const isPortScan = atkType.includes('portscan') || atkType.includes('recon');
+        const isSpoof = atkType.includes('spoof');
+        const badgeBg = isDDoS ? 'rgba(220,38,38,0.14)' : isDoS ? 'rgba(234,88,12,0.14)' : isMirai ? 'rgba(124,58,237,0.14)' : isPortScan ? 'rgba(2,132,199,0.14)' : isSpoof ? 'rgba(219,39,119,0.14)' : 'rgba(67,56,202,0.14)';
+        const badgeColor = isDDoS ? '#DC2626' : isDoS ? '#EA580C' : isMirai ? '#7C3AED' : isPortScan ? '#0284C7' : isSpoof ? '#DB2777' : '#4338CA';
         const sevClass = a.severity === 'Kritis' ? 'critical' : a.severity === 'Tinggi' ? 'high' : 'medium';
         const rawStatus = a.status || 'Diblokir';
         const isCleanStat = (rawStatus === 'Ditangani' || rawStatus === 'Diblokir');

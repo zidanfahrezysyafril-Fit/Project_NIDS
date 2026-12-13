@@ -1605,8 +1605,12 @@ def ddos_detection(website_id):
     flow_filter = (
         (Alert.attack_type.ilike('%DDoS%')) |
         (Alert.attack_type.ilike('%DoS%')) |
+        (Alert.attack_type.ilike('%Mirai%')) |
         (Alert.attack_type.ilike('%PortScan%')) |
-        (Alert.attack_type.ilike('%Patator%'))
+        (Alert.attack_type.ilike('%Recon%')) |
+        (Alert.attack_type.ilike('%Spoofing%')) |
+        (Alert.attack_type.ilike('%Brute Force%')) |
+        (Alert.attack_type.ilike('%BruteForce%'))
     )
     flow_alerts = Alert.query.filter(
         Alert.website_id == website_id,
@@ -1617,17 +1621,20 @@ def ddos_detection(website_id):
                             .filter(Alert.website_id == website_id, flow_filter)\
                             .group_by(Alert.attack_type).all()
     count_ddos = sum(cnt for t, cnt in flow_counts if 'ddos' in (t or '').lower())
-    count_dos_hulk = sum(cnt for t, cnt in flow_counts if 'hulk' in (t or '').lower())
-    count_portscan = sum(cnt for t, cnt in flow_counts if 'portscan' in (t or '').lower())
-    count_slowloris = sum(cnt for t, cnt in flow_counts if 'slowloris' in (t or '').lower())
+    count_dos = sum(cnt for t, cnt in flow_counts if 'dos' in (t or '').lower() and 'ddos' not in (t or '').lower())
+    count_mirai_spoof = sum(cnt for t, cnt in flow_counts if any(k in (t or '').lower() for k in ('mirai', 'spoof')))
+    count_recon_brute = sum(cnt for t, cnt in flow_counts if any(k in (t or '').lower() for k in ('portscan', 'recon', 'brute')))
 
+    from detectors.ciciot2023_detector import ciciot2023_detector
+    ciciot_info = ciciot2023_detector.get_model_info()
     return render_template('dashboard/ddos.html',
                            site=site,
                            alerts=flow_alerts,
                            count_ddos=count_ddos,
-                           count_dos_hulk=count_dos_hulk,
-                           count_portscan=count_portscan,
-                           count_slowloris=count_slowloris)
+                           count_dos=count_dos,
+                           count_mirai_spoof=count_mirai_spoof,
+                           count_recon_brute=count_recon_brute,
+                           ciciot_info=ciciot_info)
 
 
 @app.route('/api/ddos/reset-rate/<site_id:website_id>', methods=['POST'])
@@ -3173,10 +3180,14 @@ def api_sniffer_simulate():
     else:
         active_site = Website.query.filter_by(user_id=current_user.id).order_by(Website.id.desc()).first()
         website_id = active_site.id if active_site else None
-    live_sniffer.simulate_attack_burst(attack_type=attack_type, src_ip=src_ip, packet_count=count, website_id=website_id)
+    sim_res = live_sniffer.simulate_attack_burst(attack_type=attack_type, src_ip=src_ip, packet_count=count, website_id=website_id)
+    pred_lbl = sim_res.get('predicted_label', attack_type) if isinstance(sim_res, dict) else attack_type
+    pred_conf = sim_res.get('confidence', 95.0) if isinstance(sim_res, dict) else 95.0
     return jsonify({
         'success': True,
-        'message': f'Burst paket {attack_type} ({count} pkt) berhasil ditembakkan ke Live Sniffer target #{website_id} & dianalisis XGBoost!',
+        'predicted_label': pred_lbl,
+        'confidence': pred_conf,
+        'message': f'Burst {count} paket dianalisis XGBoost CIC-IoT-2023 -> terdeteksi sebagai {pred_lbl} ({pred_conf:.1f}%) pada target #{website_id}!',
         'website_id': website_id
     })
 
