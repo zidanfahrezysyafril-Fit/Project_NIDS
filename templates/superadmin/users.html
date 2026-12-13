@@ -114,15 +114,31 @@
               </form>
             </td>
             <td>
-              {% if u.id != current_user.id %}
-              <form method="POST" action="{{ url_for('superadmin.toggle_user_status', user_id=u.id) }}" onsubmit="return confirm('Ubah status aktif akun {{ u.email }}?');" style="margin:0;">
-                <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active_account else 'btn-secondary' }}">
-                  {{ 'Suspend' if u.is_active_account else 'Aktifkan' }}
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button type="button"
+                        class="btn btn-secondary btn-sm"
+                        style="display:inline-flex;align-items:center;gap:4px;border-color:#A7F3D0;color:#047857;background:#ECFDF5;"
+                        data-user-id="{{ u.id }}"
+                        data-user-name="{{ u.full_name or u.username }}"
+                        data-user-email="{{ u.email }}"
+                        data-user-handle="@{{ u.username }}"
+                        data-action-url="{{ url_for('superadmin.change_user_password', user_id=u.id) }}"
+                        onclick="openPwdModal(this)">
+                  <svg style="width:12px;height:12px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                  </svg>
+                  <span>Ubah Password</span>
                 </button>
-              </form>
-              {% else %}
-              <span style="font-size:11.5px;color:#6C857D;">Akun Anda</span>
-              {% endif %}
+                {% if u.id != current_user.id %}
+                <form method="POST" action="{{ url_for('superadmin.toggle_user_status', user_id=u.id) }}" onsubmit="return confirm('Ubah status aktif akun {{ u.email }}?');" style="margin:0;">
+                  <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active_account else 'btn-secondary' }}">
+                    {{ 'Suspend' if u.is_active_account else 'Aktifkan' }}
+                  </button>
+                </form>
+                {% else %}
+                <span style="font-size:11.5px;color:#6C857D;">Akun Anda</span>
+                {% endif %}
+              </div>
             </td>
           </tr>
           {% endfor %}
@@ -132,6 +148,64 @@
     <div id="sa-users-pg"></div>
   </div>
 </div>
+
+<!-- Modal Ubah Password Pengguna -->
+<div id="sa-pwd-modal" onclick="if(event.target===this) closePwdModal();"
+     style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(6,17,14,0.52);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#FFFFFF;border:1px solid #DCE7E2;border-radius:16px;width:100%;max-width:460px;box-shadow:0 24px 60px rgba(6,24,18,0.22);overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:#F8FBFA;border-bottom:1px solid #DCE7E2;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:34px;height:34px;border-radius:9px;background:#ECFDF5;border:1px solid #A7F3D0;color:#047857;display:flex;align-items:center;justify-content:center;">
+          <svg style="width:17px;height:17px;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#0C1A16;">Ubah Password Pengguna</div>
+          <div style="font-size:11.5px;color:#6C857D;">Reset kata sandi akun secara langsung oleh Superadmin</div>
+        </div>
+      </div>
+      <button type="button" onclick="closePwdModal()" style="background:none;border:none;font-size:20px;line-height:1;color:#6C857D;cursor:pointer;padding:4px 6px;">&times;</button>
+    </div>
+
+    <form id="sa-pwd-form" method="POST" action="" style="padding:20px;" onsubmit="return validatePwdForm();">
+      <input type="hidden" name="q" value="{{ search_q }}">
+
+      <!-- Target User Pill -->
+      <div style="background:#F4F8F6;border:1px solid #DCE7E2;border-radius:10px;padding:10px 14px;margin-bottom:16px;">
+        <div id="pwd-target-name" style="font-size:13.5px;font-weight:700;color:#0C1A16;">-</div>
+        <div id="pwd-target-meta" class="mono" style="font-size:11.5px;color:#425B53;margin-top:2px;">-</div>
+      </div>
+
+      <!-- New Password -->
+      <div class="form-group" style="margin-bottom:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+          <label class="form-label" for="sa-new-password" style="margin:0;font-size:12px;">Password Baru (minimal 8 karakter)</label>
+          <div style="display:flex;gap:6px;">
+            <button type="button" onclick="generateStrongPwd()" class="btn btn-secondary btn-sm" style="font-size:11px;padding:2px 8px;">Generate Acak</button>
+            <button type="button" id="btn-copy-gen-pwd" onclick="copyGeneratedPwd()" class="btn btn-secondary btn-sm" style="font-size:11px;padding:2px 8px;">Salin</button>
+          </div>
+        </div>
+        <div style="position:relative;">
+          <input type="password" id="sa-new-password" name="new_password" class="form-control" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Masukkan password baru..." style="padding-right:64px;" oninput="checkPwdMatch()">
+          <button type="button" onclick="togglePwdVis()" id="btn-toggle-pwd-vis" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:11.5px;font-weight:600;color:#047857;cursor:pointer;padding:4px 6px;">Lihat</button>
+        </div>
+      </div>
+
+      <!-- Confirm Password -->
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label" for="sa-confirm-password" style="font-size:12px;">Konfirmasi Password Baru</label>
+        <input type="password" id="sa-confirm-password" name="confirm_password" class="form-control" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Ulangi password baru..." oninput="checkPwdMatch()">
+        <div id="sa-pwd-match-msg" style="font-size:11.5px;margin-top:5px;min-height:16px;"></div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid #EEF4F1;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closePwdModal()">Batal</button>
+        <button type="submit" id="btn-submit-pwd" class="btn btn-primary btn-sm">Simpan Password Baru</button>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
@@ -139,5 +213,103 @@
 if (window.paginateList) {
   paginateList('sa-users-tbody', 'tr.sa-user-row', 'sa-users-pg', 5, 'pengguna');
 }
+
+function openPwdModal(btn) {
+  const modal = document.getElementById('sa-pwd-modal');
+  const form = document.getElementById('sa-pwd-form');
+  const newEl = document.getElementById('sa-new-password');
+  const cfmEl = document.getElementById('sa-confirm-password');
+  const msgEl = document.getElementById('sa-pwd-match-msg');
+
+  form.action = btn.dataset.actionUrl;
+  document.getElementById('pwd-target-name').textContent = btn.dataset.userName;
+  document.getElementById('pwd-target-meta').textContent = btn.dataset.userEmail + ' (' + btn.dataset.userHandle + ')';
+  newEl.value = '';
+  cfmEl.value = '';
+  newEl.type = 'password';
+  cfmEl.type = 'password';
+  document.getElementById('btn-toggle-pwd-vis').textContent = 'Lihat';
+  msgEl.textContent = '';
+  modal.style.display = 'flex';
+  setTimeout(() => newEl.focus(), 50);
+}
+
+function closePwdModal() {
+  document.getElementById('sa-pwd-modal').style.display = 'none';
+}
+
+function togglePwdVis() {
+  const newEl = document.getElementById('sa-new-password');
+  const cfmEl = document.getElementById('sa-confirm-password');
+  const btn = document.getElementById('btn-toggle-pwd-vis');
+  const show = newEl.type === 'password';
+  newEl.type = show ? 'text' : 'password';
+  cfmEl.type = show ? 'text' : 'password';
+  btn.textContent = show ? 'Sembunyi' : 'Lihat';
+}
+
+function generateStrongPwd() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  let out = '';
+  const arr = new Uint32Array(12);
+  window.crypto.getRandomValues(arr);
+  for (let i = 0; i < arr.length; i++) out += chars[arr[i] % chars.length];
+  const newEl = document.getElementById('sa-new-password');
+  const cfmEl = document.getElementById('sa-confirm-password');
+  newEl.value = out;
+  cfmEl.value = out;
+  newEl.type = 'text';
+  cfmEl.type = 'text';
+  document.getElementById('btn-toggle-pwd-vis').textContent = 'Sembunyi';
+  checkPwdMatch();
+}
+
+function copyGeneratedPwd() {
+  const val = document.getElementById('sa-new-password').value;
+  if (!val) return;
+  navigator.clipboard.writeText(val).then(() => {
+    const btn = document.getElementById('btn-copy-gen-pwd');
+    btn.textContent = 'Tersalin!';
+    setTimeout(() => { btn.textContent = 'Salin'; }, 1800);
+  });
+}
+
+function checkPwdMatch() {
+  const p1 = document.getElementById('sa-new-password').value;
+  const p2 = document.getElementById('sa-confirm-password').value;
+  const msg = document.getElementById('sa-pwd-match-msg');
+  if (!p1 && !p2) { msg.textContent = ''; return true; }
+  if (p1.length < 8) {
+    msg.style.color = '#B45309';
+    msg.textContent = 'Password minimal 8 karakter.';
+    return false;
+  }
+  if (p2 && p1 !== p2) {
+    msg.style.color = '#DC2626';
+    msg.textContent = 'Konfirmasi password belum cocok.';
+    return false;
+  }
+  if (p2 && p1 === p2) {
+    msg.style.color = '#047857';
+    msg.textContent = 'Password cocok dan siap disimpan.';
+  } else {
+    msg.textContent = '';
+  }
+  return true;
+}
+
+function validatePwdForm() {
+  const p1 = document.getElementById('sa-new-password').value;
+  const p2 = document.getElementById('sa-confirm-password').value;
+  if (p1.length < 8 || p1 !== p2) {
+    checkPwdMatch();
+    return false;
+  }
+  return true;
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closePwdModal();
+});
 </script>
 {% endblock %}

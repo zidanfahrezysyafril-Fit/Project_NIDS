@@ -351,6 +351,41 @@ def toggle_user_status(user_id):
     return redirect(url_for('superadmin.users'))
 
 
+@superadmin_bp.route('/users/<int:user_id>/change-password', methods=['POST'])
+@superadmin_required
+def change_user_password(user_id):
+    """Allow Superadmin to reset/change password for any registered user."""
+    target = db.get_or_404(User, user_id)
+    new_password = request.form.get('new_password', '')
+    confirm_password = request.form.get('confirm_password', '')
+    search_q = request.form.get('q', '').strip()
+    redirect_url = url_for('superadmin.users', q=search_q) if search_q else url_for('superadmin.users')
+
+    if len(new_password) < 8:
+        flash('Password baru minimal 8 karakter.', 'danger')
+        return redirect(redirect_url)
+
+    if len(new_password) > 128:
+        flash('Password baru maksimal 128 karakter.', 'danger')
+        return redirect(redirect_url)
+
+    if new_password != confirm_password:
+        flash('Konfirmasi password tidak cocok dengan password baru.', 'danger')
+        return redirect(redirect_url)
+
+    target.set_password(new_password)
+    db.session.commit()
+
+    log_admin_action(
+        'CHANGE_USER_PASSWORD',
+        target_type='User',
+        target_id=target.id,
+        details=f'Password akun {target.email} diubah oleh Superadmin ({current_user.email})'
+    )
+    flash(f'Password untuk akun {target.email} berhasil diubah.', 'success')
+    return redirect(redirect_url)
+
+
 @superadmin_bp.route('/websites')
 @superadmin_required
 def websites():
