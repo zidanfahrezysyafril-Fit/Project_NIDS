@@ -961,7 +961,7 @@ def _build_gateway_guide(site, host_url: str) -> Tuple[bytes, str]:
     pdf.add_para(
         "WAF Gateway menjadikan server Verix sebagai Reverse Proxy penuh yang berdiri di depan aplikasi "
         "web Anda. Setiap permintaan HTTP/HTTPS diperiksa secara inline oleh Rate Limiter (Tier 1), model "
-        "XGBoost Web Attack L7 (Tier 2), dan Dual-Dataset Flow XGBoost L3/L4 (Tier 3) sebelum diteruskan ke origin."
+        "XGBoost Web Attack L7 (Tier 2), dan CIC-IoT-2023 Flow XGBoost L3/L4 (Tier 3) sebelum diteruskan ke origin."
     )
     pdf.add_table(
         headers=["Skenario", "Cara Akses Pengunjung", "Kapan Sebaiknya Dipakai?"],

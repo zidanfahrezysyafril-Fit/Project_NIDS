@@ -1,8 +1,7 @@
 """
-Training Script for CIC-IoT-2023 Network Intrusion Detection using Pure XGBoost.
-Trains a parallel multi-class XGBoost classifier (8 attack categories, 39 numeric features)
-so Verix supports Dual-Dataset Tier 3 Detection (CICIDS2017 + CIC-IoT-2023) without
-removing or modifying the existing CICIDS2017 model.
+Training Script for CIC-IoT-2023 Primary Network Intrusion Detection using Pure XGBoost.
+Trains the primary multi-class Tier 3 XGBoost classifier (8 attack categories, 39 numeric features)
+for Verix Network Flow NIDS (ciciot2023_model.pkl).
 """
 import os
 import time
@@ -45,7 +44,7 @@ def _stratified_sample(df, label_col, max_per_class, seed=42):
 def main():
     t0 = time.perf_counter()
     print("=" * 64)
-    print("  VERIX - Training Parallel XGBoost Model (CIC-IoT-2023)")
+    print("  VERIX - Training Primary XGBoost Tier 3 Model (CIC-IoT-2023)")
     print("=" * 64)
 
     df_train_full = pd.read_parquet(TRAIN_PATH)

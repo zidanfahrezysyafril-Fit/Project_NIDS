@@ -148,7 +148,7 @@ class Alert(db.Model):
     pattern_detected = db.Column(db.String(200), default='')
     confidence_score = db.Column(db.Float, default=95.0) # percentage 0-100%
     
-    # Detector Source: 'Log Rate Limiter', 'Regex + Text ML', 'CICIDS Flow XGBoost', 'Upload Log Analisis'
+    # Detector Source: 'Log Rate Limiter', 'Regex + Text ML', 'CIC-IoT-2023 Flow XGBoost', 'Upload Log Analisis'
     detector_source = db.Column(db.String(80), default='Regex + Text ML')
     
     # Checklist and Mitigation
@@ -247,7 +247,7 @@ class TrainingDataset(db.Model):
     uploaded_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
     name = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, default='')
-    model_type = db.Column(db.String(30), nullable=False, default='web_attack')  # 'web_attack' | 'cicids_flow'
+    model_type = db.Column(db.String(30), nullable=False, default='web_attack')  # 'web_attack' | 'ciciot2023' | 'custom_tabular'
     file_path = db.Column(db.String(500), nullable=False)
     original_name = db.Column(db.String(255), default='')
     payload_col = db.Column(db.String(120), default='payload')
@@ -268,7 +268,7 @@ class RetrainLog(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     triggered_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True, index=True)
-    model_type = db.Column(db.String(30), nullable=False)  # 'web_attack' | 'cicids_flow'
+    model_type = db.Column(db.String(30), nullable=False)  # 'web_attack' | 'ciciot2023' | 'custom_tabular'
     status = db.Column(db.String(20), nullable=False, default='running')  # running | success | failed | rolled_back
     datasets_used = db.Column(db.Text, default='[]')       # JSON list of dataset summaries
     total_rows = db.Column(db.Integer, default=0)

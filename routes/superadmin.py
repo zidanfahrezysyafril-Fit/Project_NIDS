@@ -89,7 +89,7 @@ def login():
 @superadmin_required
 def overview():
     """Global platform overview for Superadmin."""
-    from detectors.cicids_flow_detector import flow_detector
+    from detectors.ciciot2023_detector import ciciot2023_detector
 
     seen_web_id = int(session.get('sa_websites_seen_alert_id', 0) or 0)
     cutoff_5m = datetime.utcnow() - timedelta(minutes=5)
@@ -131,9 +131,9 @@ def overview():
         recent_audits=recent_audits,
         sniffer_running=live_sniffer.is_running,
         sniffer_stats=live_sniffer.stats,
-        xgb_loaded=flow_detector.xgb_model is not None,
-        scaler_loaded=flow_detector.scaler is not None,
-        ml_algorithm=flow_detector.algorithm,
+        xgb_loaded=ciciot2023_detector.xgb_model is not None,
+        scaler_loaded=ciciot2023_detector.scaler is not None,
+        ml_algorithm=ciciot2023_detector.algorithm,
     )
 
 
@@ -473,7 +473,7 @@ def website_alerts(website_id):
 @superadmin_required
 def system():
     """Engine health, AI server key status, and platform audit logs."""
-    from detectors.cicids_flow_detector import flow_detector
+    from detectors.ciciot2023_detector import ciciot2023_detector
     from detectors.web_attack_detector import web_attack_detector
 
     server_llm_configured = bool(SecurityAssistantService.get_effective_api_key())
@@ -487,9 +487,9 @@ def system():
         'default_ddos_win': Config.DEFAULT_DDOS_WINDOW_SEC,
         'default_llm_limit': Config.LLM_DAILY_LIMIT_PER_USER,
         'server_llm_configured': server_llm_configured,
-        'xgb_loaded': flow_detector.xgb_model is not None,
-        'scaler_loaded': flow_detector.scaler is not None,
-        'algorithm': flow_detector.algorithm,
+        'xgb_loaded': ciciot2023_detector.xgb_model is not None,
+        'scaler_loaded': ciciot2023_detector.scaler is not None,
+        'algorithm': ciciot2023_detector.algorithm,
         'web_model_loaded': bool(web_info.get('loaded')),
         'web_model_algorithm': web_info.get('algorithm', 'XGBoost + TF-IDF'),
         'web_model_classes': len(web_info.get('classes', [])),
@@ -595,8 +595,7 @@ def telegram_test():
 @superadmin_required
 def datasets():
     """Halaman khusus Superadmin untuk menambah dataset bebas & melatih ulang AI NIDS."""
-    from detectors.cicids_flow_detector import CICIDS_14_FEATURES, flow_detector
-    from detectors.ciciot2023_detector import ciciot2023_detector
+    from detectors.ciciot2023_detector import CICIOT2023_39_FEATURES, ciciot2023_detector
     from detectors.custom_tabular_detector import custom_tabular_detector
     from detectors.web_attack_detector import web_attack_detector
     from services.dataset_trainer import get_retrain_state
@@ -636,24 +635,20 @@ def datasets():
         })
 
     web_info = web_attack_detector.get_model_info()
-    flow_info = flow_detector.get_model_info()
     ciciot_info = ciciot2023_detector.get_model_info()
     tabular_info = custom_tabular_detector.get_model_info()
     base_web_exists = os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'web_attack_combined.csv'))
-    base_flow_exists = os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'cicids_base.csv'))
 
     return render_template(
         'superadmin/datasets.html',
         datasets_view=datasets_view,
         retrain_logs=retrain_logs,
         web_info=web_info,
-        flow_info=flow_info,
         ciciot_info=ciciot_info,
         tabular_info=tabular_info,
         retrain_state=get_retrain_state(),
-        cicids_features=CICIDS_14_FEATURES,
+        ciciot_features=CICIOT2023_39_FEATURES,
         base_web_exists=base_web_exists,
-        base_flow_exists=base_flow_exists,
     )
 
 
@@ -796,7 +791,7 @@ def datasets_retrain():
 @superadmin_required
 def datasets_retrain_status():
     """AJAX polling status pelatihan ulang & info model aktif."""
-    from detectors.cicids_flow_detector import flow_detector
+    from detectors.ciciot2023_detector import ciciot2023_detector
     from detectors.custom_tabular_detector import custom_tabular_detector
     from detectors.web_attack_detector import web_attack_detector
     from services.dataset_trainer import get_retrain_state
@@ -820,7 +815,7 @@ def datasets_retrain_status():
         'state': state,
         'latest_log': latest_log,
         'web_info': web_attack_detector.get_model_info(),
-        'flow_info': flow_detector.get_model_info(),
+        'ciciot_info': ciciot2023_detector.get_model_info(),
         'tabular_info': custom_tabular_detector.get_model_info(),
     })
 

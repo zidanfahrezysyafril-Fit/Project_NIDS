@@ -9,15 +9,14 @@ pada NIDS Monitor (XGBoost Multi-Tier Inspection):
      - Skenario 2 (OOD / Unseen Attacks):       50 Benign + 50 Serangan Berbeda (20 CmdI + 15 Path Traversal + 15 SSTI)
      - Skenario 3 (Before vs After Retrain):    Perbandingan model baseline 3 kelas vs model aktif 4 kelas
                                                 pada 50 Benign + 50 LDAP & XPath Injection
-  2. Layer 3/4 (Network Flow — XGBoost 14 Fitur CICIDS2017):
-     - Pengujian simulasi profil flow (Normal vs DDoS/PortScan khas CICIDS vs Stealth/Low-Rate OOD)
-     - Mendukung uji Cross-Dataset CSV eksternal (CSE-CICIDS2018 / CIC-DDoS2019) via --flow-csv <file.csv>
+  2. Layer 3/4 (Network Flow — XGBoost 39 Fitur CIC-IoT-2023):
+     - Pengujian evaluasi CSV flow eksternal (CIC-IoT-2023 test split) via --flow-csv <file.csv>
   3. Mode Live Gateway (opsional):
      - Kirim request nyata ke WAF Gateway via --live http://localhost:5000/gateway/8
 
 Cara jalankan:
   python scripts/evaluate_ood_attacks.py
-  python scripts/evaluate_ood_attacks.py --flow-csv "D:\\path\\cicids2018_sample.csv"
+  python scripts/evaluate_ood_attacks.py --flow-csv "D:\\path\\cic_iot_2023_test.csv"
   python scripts/evaluate_ood_attacks.py --live http://localhost:5000/gateway/8
 """
 
@@ -36,7 +35,7 @@ if PROJ_DIR not in sys.path:
     sys.path.insert(0, PROJ_DIR)
 
 from detectors.web_attack_detector import WebAttackDetector
-from detectors.cicids_flow_detector import flow_detector, CICIDS_14_FEATURES
+from detectors.ciciot2023_detector import ciciot2023_detector, CICIOT2023_39_FEATURES
 
 
 # ── Dataset Uji Layer 7 (Seimbang 50 Benign + 50 Attack per Skenario) ─────────
@@ -365,25 +364,25 @@ def eval_live_gateway(base_url, benign_list, attack_list):
 
 
 def eval_flow_csv(csv_path, max_per_class=1000):
-    """Uji Cross-Dataset pada model Flow 14 fitur (mis. CSE-CICIDS2018 / CIC-DDoS2019 CSV)."""
+    """Uji Evaluasi pada model Flow 39 fitur CIC-IoT-2023."""
     df = pd.read_csv(csv_path, low_memory=False)
     df.columns = [str(c).strip() for c in df.columns]
     col_map = {c.lower(): c for c in df.columns}
 
     # Cari kolom label
     lbl_col = None
-    for cand in ("label", "attack_cat", "class", "category"):
+    for cand in ("attack_class", "label", "attack_cat", "class", "category"):
         if cand in col_map:
             lbl_col = col_map[cand]
             break
     if not lbl_col:
         raise ValueError(f"Kolom Label tidak ditemukan di {csv_path}")
 
-    matched = [f for f in CICIDS_14_FEATURES if f.lower() in col_map]
+    matched = [f for f in CICIOT2023_39_FEATURES if f.lower() in col_map]
     if len(matched) < 10:
-        raise ValueError(f"Hanya {len(matched)}/14 fitur CICIDS cocok di CSV ini.")
+        raise ValueError(f"Hanya {len(matched)}/39 fitur CIC-IoT-2023 cocok di CSV ini.")
 
-    is_ben = df[lbl_col].astype(str).str.strip().str.lower().isin({"benign", "normal", "0"})
+    is_ben = df[lbl_col].astype(str).str.strip().str.lower().isin({"benign", "benigntraffic", "normal", "0"})
     df_ben = df[is_ben].sample(n=min(max_per_class, int(is_ben.sum())), random_state=42)
     df_atk = df[~is_ben].sample(n=min(max_per_class, int((~is_ben).sum())), random_state=42)
     sample_df = pd.concat([df_ben, df_atk], ignore_index=True)
@@ -393,9 +392,9 @@ def eval_flow_csv(csv_path, max_per_class=1000):
     t0 = time.perf_counter()
     for _, row in sample_df.iterrows():
         raw_lbl = str(row[lbl_col]).strip()
-        truth_atk = raw_lbl.lower() not in {"benign", "normal", "0"}
-        feat_dict = {f: row[col_map[f.lower()]] for f in CICIDS_14_FEATURES if f.lower() in col_map}
-        res = flow_detector.predict_flow(feat_dict)
+        truth_atk = raw_lbl.lower() not in {"benign", "benigntraffic", "normal", "0"}
+        feat_dict = {f: row[col_map[f.lower()]] for f in CICIOT2023_39_FEATURES if f.lower() in col_map}
+        res = ciciot2023_detector.predict_flow(feat_dict)
         pred_atk = bool(res.get("is_attack"))
         if truth_atk:
             per_cat.setdefault(raw_lbl, {"tp": 0, "fn": 0})
@@ -430,7 +429,7 @@ def print_row(name, m, baseline_acc=None):
 def main():
     parser = argparse.ArgumentParser(description="Evaluasi OOD / Unseen Attack Drop pada NIDS Monitor (XGBoost)")
     parser.add_argument("--live", default="", help="URL Gateway NIDS untuk uji live HTTP (mis. http://localhost:5000/gateway/8)")
-    parser.add_argument("--flow-csv", default="", help="Path CSV Cross-Dataset Flow (mis. CSE-CICIDS2018 / CIC-DDoS2019)")
+    parser.add_argument("--flow-csv", default="", help="Path CSV Flow CIC-IoT-2023 (mis. cic_iot_2023_test.csv)")
     args = parser.parse_args()
 
     base_web_path = os.path.join(PROJ_DIR, "data", "web_attack_model.pkl")
@@ -478,7 +477,7 @@ def main():
 
         if args.flow_csv:
             m_flow = eval_flow_csv(args.flow_csv)
-            flow_base_acc = round((flow_detector.get_model_info().get("metrics", {}).get("accuracy") or 0.9919) * 100, 2)
+            flow_base_acc = round((ciciot2023_detector.get_model_info().get("metrics", {}).get("accuracy") or 0.8256) * 100, 2)
             print_row(f"4. Flow Cross-Dataset ({os.path.basename(args.flow_csv)[:18]})", m_flow, flow_base_acc)
             report["flow_cross_dataset"] = m_flow
 

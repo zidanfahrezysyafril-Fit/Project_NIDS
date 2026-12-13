@@ -1879,11 +1879,11 @@ def _ensure_ingest_writer():
 def api_ingest():
     """
     Menerima log request dari konektor (Cloudflare Worker / WordPress / PHP Agent).
-    Evaluasi 3 lapis (Rate Limiter, Web Attack ML, CICIDS Flow + Edge Auto-Ban) berjalan
+    Evaluasi 3 lapis (Rate Limiter, Web Attack ML, CIC-IoT-2023 Flow + Edge Auto-Ban) berjalan
     di RAM (< 10ms) agar Cloudflare Worker tidak pernah timeout; penulisan DB dilakukan
     secara asinkron di background thread.
     """
-    from detectors.cicids_flow_detector import flow_detector
+    from detectors.ciciot2023_detector import ciciot2023_detector
 
     # 1. Validasi API Key (dari RAM cache agar 0ms DB overhead)
     api_key = request.headers.get('X-NIDS-KEY')
@@ -1938,7 +1938,7 @@ def api_ingest():
             'layers': {
                 'ddos_rate_limiter': True,
                 'web_attack_ml': False,
-                'cicids_flow_model': True,
+                'ciciot2023_flow_model': True,
             },
             'alert_created': False,
             'alert_id': None
@@ -1969,9 +1969,9 @@ def api_ingest():
         uri=uri, method=method, post_body=post_body
     )
 
-    # -- LAYER 3: CICIDS2017 Flow Model --
+    # -- LAYER 3: CIC-IoT-2023 Flow Model (39 Fitur Modern) --
     is_flow_attack = False
-    flow_label = 'BENIGN'
+    flow_label = 'Benign'
     flow_conf = 0.0
 
     try:
@@ -1981,41 +1981,37 @@ def api_ingest():
         is_suspicious_ua = 1 if any(k in user_agent.lower() for k in ['sqlmap','nikto','nmap','masscan','zgrab','curl/','python-requests','bot','scan']) else 0
 
         has_elevated_flow = (ddos_rate >= 10) or (current_rps >= 3.0) or (is_suspicious_ua and ddos_rate >= 5)
-        if has_elevated_flow:
-            est_flow_duration = max(response_time_ms * 1000, 1.0)
-            est_flow_pkts_s = current_rps * 5.0
-            est_pkt_len_mean = max(uri_len + body_len, 64)
-            est_pkt_len_max = max(est_pkt_len_mean * 1.5, 100)
+        if has_elevated_flow and ciciot2023_detector.get_model_info().get('loaded'):
+            est_pkt_len_mean = max(uri_len + body_len + 64, 64)
+            est_pkt_len_std = max(est_pkt_len_mean * 0.25, 0.0)
+            est_total_pkts = max(int(ddos_rate), int(current_rps), 10)
+            est_rate = max(current_rps * 5.0, float(ddos_rate))
+            est_iat_sec = max(1.0 / max(est_rate, 0.1), 0.0001)
             est_syn_flags = min(int(current_rps / 2), 20) if is_post == 0 else 0
-            est_init_win = 64240 if not is_suspicious_ua else 512
-            est_ack_flags = 1
+            est_ack_flags = 1 if is_suspicious_ua else max(int(est_total_pkts * 0.5), 1)
+            est_port = 443 if 'https' in uri.lower() else 80
 
-            flow_features = {
-                'Destination Port':        443 if 'https' in uri.lower() else 80,
-                'Flow Duration':           est_flow_duration,
-                'Total Fwd Packets':       max(1, int(current_rps)),
-                'Total Backward Packets':  1,
-                'Flow Bytes/s':            max((uri_len + body_len + response_size) / max(response_time_ms/1000, 0.001), 0),
-                'Flow Packets/s':          est_flow_pkts_s,
-                'Packet Length Mean':      est_pkt_len_mean,
-                'Packet Length Std':       max(est_pkt_len_max - est_pkt_len_mean, 0.0),
-                'Flow IAT Mean':           max(1000.0 / max(current_rps, 0.01), 1),
-                'Flow IAT Std':            50.0 if is_suspicious_ua else 200.0,
-                'SYN Flag Count':          est_syn_flags,
-                'ACK Flag Count':          est_ack_flags,
-                'Average Packet Size':     est_pkt_len_mean,
-                'PSH Flag Count':          is_post,
-                'Init_Win_bytes_forward':  est_init_win,
-            }
-
-            flow_result = flow_detector.predict_flow(
-                flow_features,
-                exclude_dest_port=site_cfg['exclude_destination_port']
+            flow_features = ciciot2023_detector.build_live_flow_features(
+                total_pkts=est_total_pkts,
+                rate=est_rate,
+                pkt_mean=est_pkt_len_mean,
+                pkt_std=est_pkt_len_std,
+                iat_sec=est_iat_sec,
+                syn_count=est_syn_flags,
+                ack_count=est_ack_flags,
+                psh_count=is_post,
+                dst_port=est_port,
+                protocol='TCP',
             )
+
+            flow_result = ciciot2023_detector.predict_flow(flow_features)
             if flow_result.get('is_attack'):
-                flow_label = flow_result.get('primary_label', 'Anomaly')
-                flow_conf = flow_result.get('confidence', 85.0)
-                if flow_conf >= 85.0:
+                cand_label = str(flow_result.get('primary_label', 'Anomaly'))
+                cand_conf = float(flow_result.get('confidence', 0.0))
+                # Abaikan kelas Web-based di Layer 3 karena inspeksi payload HTTP ditangani presisi oleh Layer 2 WAF
+                if cand_label.lower() != 'web-based' and cand_conf >= 80.0:
+                    flow_label = cand_label
+                    flow_conf = cand_conf
                     is_flow_attack = True
     except Exception:
         pass
@@ -2040,8 +2036,8 @@ def api_ingest():
                 'payload_sample': f"Lonjakan trafik: {ddos_rate} request dalam {site_cfg['ddos_window_sec']} detik (RPS: {current_rps:.1f})",
                 'pattern_detected': f"HTTP Flood Rate Limit Exceeded ({ddos_rate} reqs)",
                 'confidence_score': ddos_conf,
-                'detector_source': f'{src_prefix}Layer 1 - Rate Limiter + CICIDS Flow',
-                'notes': f'Lonjakan request per IP melebihi ambang batas aman. Flow model: {flow_label} ({flow_conf:.0f}%).'
+                'detector_source': f'{src_prefix}Layer 1 - Rate Limiter + CIC-IoT-2023 Flow',
+                'notes': f'Lonjakan request per IP melebihi ambang batas aman. Flow model CIC-IoT-2023: {flow_label} ({flow_conf:.0f}%).'
             }
 
     elif is_web_attack:
@@ -2060,24 +2056,19 @@ def api_ingest():
         }
 
     elif is_flow_attack:
-        if 'DDoS' in flow_label or 'DoS' in flow_label or 'Bot' in flow_label:
-            norm_type = 'DDoS'
+        fl_low = flow_label.lower()
+        if 'ddos' in fl_low or 'dos' in fl_low or 'mirai' in fl_low:
+            norm_type = 'Mirai Botnet' if 'mirai' in fl_low else ('DDoS' if 'ddos' in fl_low else 'DoS')
             severity = 'Kritis'
-        elif 'SQL' in flow_label:
-            norm_type = 'SQL Injection'
-            severity = 'Kritis'
-        elif 'XSS' in flow_label:
-            norm_type = 'XSS'
-            severity = 'Peringatan'
-        elif 'PortScan' in flow_label:
+        elif 'recon' in fl_low or 'scan' in fl_low:
             norm_type = 'PortScan'
             severity = 'Tinggi'
-        elif 'Brute' in flow_label or 'Patator' in flow_label:
+        elif 'brute' in fl_low:
             norm_type = 'Brute Force'
             severity = 'Tinggi'
-        elif 'Heartbleed' in flow_label or 'Infiltration' in flow_label:
-            norm_type = flow_label
-            severity = 'Kritis'
+        elif 'spoof' in fl_low:
+            norm_type = 'Spoofing'
+            severity = 'Tinggi'
         else:
             norm_type = flow_label
             severity = 'Peringatan'
@@ -2089,10 +2080,10 @@ def api_ingest():
             'source_ip': ip,
             'target_endpoint': uri[:250],
             'payload_sample': f"Flow anomaly dari {ip} | RPS: {current_rps:.1f} | Method: {method}",
-            'pattern_detected': f"CICIDS2017 Model: {flow_label} (confidence: {flow_conf:.1f}%)",
+            'pattern_detected': f"CIC-IoT-2023 Model: {flow_label} (confidence: {flow_conf:.1f}%)",
             'confidence_score': flow_conf,
-            'detector_source': f'{src_prefix}Layer 3 - CICIDS2017 XGBoost/RF',
-            'notes': f'Terdeteksi oleh model ML terlatih CICIDS2017. Label: {flow_label}.'
+            'detector_source': f'{src_prefix}Layer 3 - CIC-IoT-2023 XGBoost',
+            'notes': f'Terdeteksi oleh model ML terlatih CIC-IoT-2023 (39 fitur). Label: {flow_label}.'
         }
 
     is_any_attack = (is_ddos or is_web_attack or is_flow_attack)
@@ -2137,7 +2128,7 @@ def api_ingest():
         'layers': {
             'ddos_rate_limiter': is_ddos,
             'web_attack_ml': is_web_attack,
-            'cicids_flow_model': is_flow_attack,
+            'ciciot2023_flow_model': is_flow_attack,
         },
         'alert_created': alert_data is not None,
         'alert_id': alert_id_out
@@ -2767,37 +2758,21 @@ def mitigation(alert_id):
     return render_template('dashboard/mitigation.html', alert=alert, site=site, guide=guide)
 
 
-# ── Routes: Upload & Analisis CSV CICIDS2017 ──────────────────────────────────
+# ── Routes: Upload & Analisis CSV CIC-IoT-2023 ────────────────────────────────
 @app.route('/api/model-status')
 @login_required
 def api_model_status():
-    """Cek apakah model CICIDS2017 (.pkl) sudah dimuat atau menggunakan fallback heuristik."""
-    from detectors.cicids_flow_detector import flow_detector
+    """Cek apakah model CIC-IoT-2023 (.pkl) sudah dimuat."""
+    from detectors.ciciot2023_detector import ciciot2023_detector
     return jsonify({
-        'xgb_loaded': flow_detector.xgb_model is not None,
-        'scaler_loaded': flow_detector.scaler is not None,
-        'algorithm': flow_detector.algorithm,
+        'xgb_loaded': ciciot2023_detector.xgb_model is not None,
+        'scaler_loaded': ciciot2023_detector.scaler is not None,
+        'algorithm': ciciot2023_detector.algorithm,
+        'dataset': ciciot2023_detector.dataset,
     })
 
 
-
 @app.route('/analyze/<site_id:website_id>/sample-csv')
-@login_required
-def download_sample_csv(website_id):
-    """Download lightweight CICIDS2017 sample CSV (300 mixed rows, no Label column) for instant testing."""
-    Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
-    sample_path = os.path.join(app.root_path, 'data', 'sample_cicids2017_test.csv')
-    if not os.path.exists(sample_path):
-        flash('File contoh CSV CICIDS2017 tidak ditemukan di server.', 'warning')
-        return redirect(url_for('analyze_csv', website_id=website_id))
-    return send_file(
-        sample_path,
-        mimetype='text/csv',
-        as_attachment=True,
-        download_name='Sample_CICIDS2017_Verix.csv'
-    )
-
-
 @app.route('/analyze/<site_id:website_id>/sample-ciciot2023-csv')
 @login_required
 def download_sample_ciciot2023_csv(website_id):
@@ -2819,8 +2794,8 @@ def download_sample_ciciot2023_csv(website_id):
 @login_required
 def analyze_csv(website_id):
     """
-    Upload file CSV CICIDS2017 (atau log CSV custom) dan jalankan analisis
-    batch menggunakan Model Tabel Kustom atau XGBoost CICIDS2017 Flow Detector.
+    Upload file CSV CIC-IoT-2023 (atau log CSV custom) dan jalankan analisis
+    batch menggunakan Model Tabel Kustom atau XGBoost CIC-IoT-2023 Flow Detector.
     Menampilkan laporan hasil forensik lengkap langsung di halaman Analisis CSV.
     """
     site = Website.query.filter_by(id=website_id, user_id=current_user.id).first_or_404()
@@ -2982,7 +2957,7 @@ def analyze_csv(website_id):
             }
             return render_template('dashboard/analyze.html', site=site, analysis_result=analysis_result)
 
-        # -- 2. Model Network Flow CICIDS2017 (Streaming + Even-Stride Sampling + Vectorized Batch) --
+        # -- 2. Model Network Flow CIC-IoT-2023 (Streaming + Even-Stride Sampling + Vectorized Batch) --
         lines = content.splitlines()
         if len(lines) < 2:
             flash('File CSV kosong atau tidak memiliki baris data.', 'danger')
@@ -3110,7 +3085,7 @@ def analyze_csv(website_id):
                             pattern_detected=f'CIC-IoT-2023 ML: {label} (confidence: {conf:.1f}%)'[:200],
                             confidence_score=conf,
                             detector_source='CIC-IoT-2023 Flow XGBoost',
-                            notes='Terdeteksi dari analisis forensik upload CSV menggunakan model paralel CIC-IoT-2023.'
+                            notes='Terdeteksi dari analisis forensik upload CSV menggunakan model CIC-IoT-2023 (39 fitur).'
                         )
                         db.session.add(alert_obj)
                         alerts_created += 1
@@ -3163,149 +3138,13 @@ def analyze_csv(website_id):
             }
             return render_template('dashboard/analyze.html', site=site, analysis_result=analysis_result)
 
-        # -- 2B. Auto-Route: Skema CICIDS2017 (Model Flow Klasik tetap dipertahankan) --
-        from detectors.cicids_flow_detector import flow_detector
-        expected_feats = list(flow_detector.features or [])
-        matched_feats = [f for f in expected_feats if f in clean_headers]
-
-        if len(matched_feats) < 3:
-            flash(
-                f'Kolom CSV tidak cocok dengan format CIC-IoT-2023, CICIDS2017, maupun Model Tabel Kustom. '
-                f'Gunakan dataset CIC-IoT-2023 / CICIDS2017 atau klik tombol "Unduh Contoh CSV" di atas.',
-                'warning'
-            )
-            return redirect(url_for('analyze_csv', website_id=website_id))
-
-        parsed_rows = []
-        for raw_row in reader:
-            clean_row = {
-                k.strip(): (v.strip() if isinstance(v, str) else '')
-                for k, v in raw_row.items() if k is not None
-            }
-            parsed_rows.append(clean_row)
-
-        if not parsed_rows:
-            flash('Tidak ada baris valid yang dapat dibaca dari file CSV.', 'warning')
-            return redirect(url_for('analyze_csv', website_id=website_id))
-
-        # Vectorized XGBoost batch inference (~100ms untuk ribuan baris!)
-        batch_results = flow_detector.predict_batch(parsed_rows, exclude_dest_port=True)
-
-        total = len(batch_results)
-        attack_count = 0
-        alerts_created = 0
-        label_counts = {}
-        label_is_attack = {}
-        sample_attacks = []
-        sample_benign = []
-
-        for idx, (row, result) in enumerate(zip(parsed_rows, batch_results)):
-            row_num = sampled_row_nums[idx] if idx < len(sampled_row_nums) else (idx + 1)
-            label = str(result.get('primary_label', 'BENIGN'))
-            conf = round(float(result.get('confidence', 0.0)), 1)
-            is_atk = bool(result.get('is_attack', False))
-
-            label_counts[label] = label_counts.get(label, 0) + 1
-            label_is_attack[label] = is_atk
-
-            src_ip = row.get('Source IP') or row.get('Src IP') or row.get('source_ip') or f'CSV Flow #{row_num}'
-            dst_port = row.get('Destination Port') or row.get('Dst Port') or '0'
-
-            if is_atk:
-                attack_count += 1
-                if 'DDoS' in label or 'DoS' in label or 'Bot' in label:
-                    attack_type = 'DDoS'
-                    severity = 'Kritis'
-                elif 'SQL' in label:
-                    attack_type = 'SQL Injection'
-                    severity = 'Kritis'
-                elif 'XSS' in label:
-                    attack_type = 'XSS'
-                    severity = 'Peringatan'
-                elif 'PortScan' in label:
-                    attack_type = 'PortScan'
-                    severity = 'Tinggi'
-                elif 'Brute' in label or 'Patator' in label:
-                    attack_type = 'Brute Force'
-                    severity = 'Tinggi'
-                else:
-                    attack_type = label[:80]
-                    severity = 'Peringatan'
-
-                if len(sample_attacks) < 25:
-                    sample_attacks.append({
-                        'row_num': row_num,
-                        'source_ip': src_ip[:50],
-                        'target': f'Port {dst_port}',
-                        'label': label,
-                        'confidence': conf,
-                        'is_attack': True,
-                        'severity': severity
-                    })
-
-                if save_to_dashboard and alerts_created < max_alerts:
-                    alert_obj = Alert(
-                        website_id=site.id,
-                        attack_type=attack_type,
-                        severity=severity,
-                        status='Terdeteksi',
-                        source_ip=src_ip[:50],
-                        target_endpoint=f'Port {dst_port}'[:250],
-                        payload_sample=f'{file.filename} baris #{row_num}: Label={label}'[:500],
-                        pattern_detected=f'CICIDS2017 ML: {label} (confidence: {conf:.1f}%)'[:200],
-                        confidence_score=conf,
-                        detector_source='CICIDS Flow XGBoost',
-                        notes='Terdeteksi dari analisis forensik upload CSV CICIDS2017.'
-                    )
-                    db.session.add(alert_obj)
-                    alerts_created += 1
-            elif len(sample_benign) < 8:
-                sample_benign.append({
-                    'row_num': row_num,
-                    'source_ip': src_ip[:50],
-                    'target': f'Port {dst_port}',
-                    'label': label,
-                    'confidence': conf,
-                    'is_attack': False,
-                    'severity': 'Normal'
-                })
-
-        if save_to_dashboard and alerts_created > 0:
-            db.session.commit()
-            site.total_alerts_count = (site.total_alerts_count or 0) + alerts_created
-            if attack_count > 0:
-                site.status = 'Serangan Aktif'
-            db.session.commit()
-
-        duration_ms = round((time.perf_counter() - t_start) * 1000, 1)
-        benign_count = total - attack_count
-        distribution = [
-            {
-                'label': k,
-                'count': v,
-                'pct': round((v / total) * 100, 1) if total else 0.0,
-                'is_attack': label_is_attack.get(k, True)
-            }
-            for k, v in sorted(label_counts.items(), key=lambda x: x[1], reverse=True)
-        ]
-
-        analysis_result = {
-            'filename': file.filename,
-            'file_size_kb': file_size_kb,
-            'model_name': f'XGBoost CICIDS2017 ({len(matched_feats)}/{len(expected_feats)} fitur cocok)',
-            'model_type': 'cicids',
-            'duration_ms': duration_ms,
-            'total_rows_in_file': total_rows_in_file,
-            'rows_analyzed': total,
-            'was_sampled': was_sampled,
-            'benign_count': benign_count,
-            'attack_count': attack_count,
-            'attack_rate_pct': round((attack_count / total) * 100, 1) if total else 0.0,
-            'alerts_created': alerts_created,
-            'saved_to_dashboard': save_to_dashboard,
-            'distribution': distribution,
-            'sample_rows': (sample_attacks + sample_benign)[:30]
-        }
+        # Jika tidak cocok dengan Custom Tabular maupun CIC-IoT-2023 (39 fitur)
+        flash(
+            'Kolom CSV tidak cocok dengan skema CIC-IoT-2023 (39 fitur) maupun Model Tabel Kustom. '
+            'Silakan unggah dataset berformat CIC-IoT-2023 atau klik tombol "Unduh Contoh CSV CIC-IoT-2023" di atas.',
+            'warning'
+        )
+        return redirect(url_for('analyze_csv', website_id=website_id))
 
     return render_template('dashboard/analyze.html', site=site, analysis_result=analysis_result)
 

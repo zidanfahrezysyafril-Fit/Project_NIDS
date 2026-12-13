@@ -958,9 +958,9 @@
 
           <p class="hero-sub">
             {{ tr(
-            'Verix menggabungkan Reverse Proxy WAF Gateway, model deteksi Multi-Tier Pure XGBoost (CIC-IDS2017 & Payload
+            'Verix menggabungkan Reverse Proxy WAF Gateway, model deteksi Multi-Tier Pure XGBoost (CIC-IoT-2023 & Payload
             L7), AI Security Copilot, dan mitigasi 1-klik Telegram dalam satu panel kendali modern.',
-            'Verix unifies a Reverse Proxy WAF Gateway, Multi-Tier Pure XGBoost detection models (CIC-IDS2017 & L7
+            'Verix unifies a Reverse Proxy WAF Gateway, Multi-Tier Pure XGBoost detection models (CIC-IoT-2023 & L7
             Payload), AI Security Copilot, and 1-click Telegram mitigation in one modern control plane.'
             ) }}
           </p>
@@ -1147,9 +1147,9 @@
             </div>
             <div>
               <h3>{{ tr('Multi-Tier Pure XGBoost Engine', 'Multi-Tier Pure XGBoost Engine') }}</h3>
-              <p>{{ tr('Menggabungkan klasifikasi flow jaringan berbasis CIC-IDS2017 (DDoS, DoS Slowloris, PortScan,
-                Brute Force) dan detektor payload HTTP TF-IDF XGBoost (SQLi, XSS, LDAP/XPath).', 'Combines CIC-IDS2017
-                network flow classification (DDoS, DoS Slowloris, PortScan, Brute Force) with TF-IDF XGBoost HTTP
+              <p>{{ tr('Menggabungkan klasifikasi flow jaringan modern berbasis CIC-IoT-2023 (DDoS, DoS, Mirai, Recon,
+                Spoofing, Brute Force) dan detektor payload HTTP TF-IDF XGBoost (SQLi, XSS, LDAP/XPath).', 'Combines modern
+                CIC-IoT-2023 network flow classification (DDoS, DoS, Mirai, Recon, Spoofing, Brute Force) with TF-IDF XGBoost HTTP
                 payload detection (SQLi, XSS, LDAP/XPath).') }}</p>
             </div>
           </div>
@@ -1487,8 +1487,8 @@
             : "Banjir permintaan serentak dalam volume tinggi dari banyak sumber untuk melumpuhkan bandwidth, thread server, dan ketersediaan layanan web.",
           sample: "GET /api/endpoint HTTP/1.1  (185 req / 10s from distributed burst)",
           steps: LANG === "en"
-            ? ["Sliding-window rate monitor tracks per-IP request bursts in real time.", "XGBoost CIC-IDS2017 flow classifier validates volumetric anomalies.", "Gateway blocks abusive sources with HTTP 429 and alerts SOC & Telegram."]
-            : ["Pemantau sliding-window menghitung lonjakan request per IP secara real-time.", "Model XGBoost CIC-IDS2017 memverifikasi anomali flow volumetrik.", "Gateway memblokir IP sumber dengan HTTP 429 dan mengirim peringatan ke SOC & Telegram."]
+            ? ["Sliding-window rate monitor tracks per-IP request bursts in real time.", "XGBoost CIC-IoT-2023 flow classifier validates volumetric anomalies.", "Gateway blocks abusive sources with HTTP 429 and alerts SOC & Telegram."]
+            : ["Pemantau sliding-window menghitung lonjakan request per IP secara real-time.", "Model XGBoost CIC-IoT-2023 memverifikasi anomali flow volumetrik.", "Gateway memblokir IP sumber dengan HTTP 429 dan mengirim peringatan ke SOC & Telegram."]
         },
         {
           key: "dos",
@@ -1497,7 +1497,7 @@
           color: "#EA580C",
           bg: "#FFF7ED",
           border: "#FED7AA",
-          layer: "Network L4 · CIC-IDS2017 XGBoost",
+          layer: "Network L4 · CIC-IoT-2023 XGBoost",
           response: "HTTP 429 / Connection Throttle",
           desc: LANG === "en"
             ? "Low-and-slow or rapid single-source exhaustion attacks that hold HTTP connections open or repeatedly hit heavy endpoints until the web server stops responding."
@@ -1565,7 +1565,7 @@
           color: "#0284C7",
           bg: "#F0F9FF",
           border: "#BAE6FD",
-          layer: "Network L4 · CIC-IDS2017 XGBoost",
+          layer: "Network L4 · CIC-IoT-2023 XGBoost",
           response: "Alert & IP Watchlist",
           desc: LANG === "en"
             ? "Automated probing across multiple TCP/UDP ports or hidden web routes to map running services, software versions, and potential entry points before exploitation."

@@ -1,8 +1,8 @@
 """
-CIC-IoT-2023 Parallel Network Intrusion Detector (Pure XGBoost).
-Runs alongside CICIDS2017 (Dual-Dataset Tier 3 Architecture) so Verix supports both:
-- CICIDS2017 (14 CICFlowMeter vital features)
-- CIC-IoT-2023 (39 modern flow/packet statistical features, 8 attack categories)
+CIC-IoT-2023 Primary Network Intrusion Detector (Pure XGBoost).
+Verix Tier 3 Network Flow Engine:
+- 39 modern packet/flow statistical features (CIC-IoT-2023, Canadian Institute for Cybersecurity)
+- 8 attack categories: Benign, BruteForce, DDoS, DoS, Mirai, Recon, Spoofing, Web-based
 """
 import os
 import threading
@@ -71,6 +71,7 @@ class CICIoT2023Detector:
 
     def get_model_info(self):
         with self._lock:
+            has_backup = bool(self.model_path and os.path.exists(self.model_path + '.bak'))
             return {
                 'loaded': self.xgb_model is not None,
                 'algorithm': self.algorithm,
@@ -80,6 +81,7 @@ class CICIoT2023Detector:
                 'feature_count': len(self.features or []),
                 'metrics': dict(self.metrics or {}),
                 'model_path': self.model_path or '',
+                'has_backup': has_backup,
             }
 
     @staticmethod
@@ -104,63 +106,123 @@ class CICIoT2023Detector:
         # Distinctly identify CIC-IoT-2023 when >= 5 signature columns & >= 8 features match
         return (sig_hits >= 5 and feat_hits >= 8), feat_hits, len(self.features)
 
-    def map_cicids_flow_to_ciciot(self, cicids_features, dst_port=443):
+    def build_live_flow_features(
+        self,
+        total_pkts=1.0,
+        rate=1.0,
+        pkt_mean=120.0,
+        pkt_std=0.0,
+        pkt_min=None,
+        pkt_max=None,
+        iat_sec=0.01,
+        syn_count=0.0,
+        ack_count=0.0,
+        psh_count=0.0,
+        fin_count=0.0,
+        rst_count=0.0,
+        dst_port=443,
+        protocol='TCP',
+        header_len=None,
+        ttl=None,
+    ):
         """
-        Bridge real-time FlowSession features into the 39-feature CIC-IoT-2023 vector
-        so LiveTrafficSniffer can perform Dual-Dataset cross-validation (CICIDS2017 + CIC-IoT-2023).
+        Build a calibrated 39-feature CIC-IoT-2023 vector from live HTTP/packet flow metrics.
+        Normalizes window aggregation size (`Number` = 10 for interactive flows, 100 for
+        volumetric floods) and units (IAT in seconds, Header_Length 10-28B, TTL 64-93.5) to
+        prevent domain-shift False Positives caused by CIC-IoT-2023's window-size distribution.
         """
-        g = lambda k, d=0.0: self._safe_float(cicids_features.get(k, d), d)
-        fwd_pkts = g('Total Fwd Packets', 1.0)
-        bwd_pkts = g('Total Backward Packets', 0.0)
-        total_pkts = max(fwd_pkts + bwd_pkts, 1.0)
-        pkt_mean = g('Packet Length Mean', 64.0)
-        pkt_std = g('Packet Length Std', 0.0)
-        rate = g('Flow Packets/s', 1.0)
-        iat_us = g('Flow IAT Mean', 0.0)
-        syn_c = g('SYN Flag Count', 0.0)
-        ack_c = g('ACK Flag Count', 0.0)
-        psh_c = g('PSH Flag Count', 0.0)
+        n_pkts = max(float(total_pkts), 1.0)
+        rate_f = max(float(rate), 0.0)
+        mean_f = max(float(pkt_mean), 40.0)
+        std_f = max(float(pkt_std), 0.0)
+        min_f = float(pkt_min) if pkt_min is not None else max(mean_f - std_f, 40.0)
+        max_f = float(pkt_max) if pkt_max is not None else (mean_f + std_f)
+        iat_f = max(float(iat_sec), 0.0)
+
+        proto_u = str(protocol or 'TCP').upper()
+        is_tcp = 1.0 if proto_u == 'TCP' else 0.0
+        is_udp = 1.0 if proto_u == 'UDP' else 0.0
+        is_icmp = 1.0 if proto_u == 'ICMP' else 0.0
+        proto_num = 6.0 if is_tcp else (17.0 if is_udp else (1.0 if is_icmp else 6.0))
+
+        port_i = int(dst_port or 0)
+        syn_c = max(float(syn_count), 0.0)
+        ack_c = max(float(ack_count), 0.0)
+        psh_c = max(float(psh_count), 0.0)
+        fin_c = max(float(fin_count), 0.0)
+        rst_c = max(float(rst_count), 0.0)
+
+        # Flag ratios within the observed flow
+        fin_ratio = min(fin_c / n_pkts, 1.0)
+        syn_ratio = min(syn_c / n_pkts, 1.0)
+        rst_ratio = min(rst_c / n_pkts, 1.0)
+        psh_ratio = min(psh_c / n_pkts, 1.0)
+        ack_ratio = min(ack_c / n_pkts, 1.0)
+
+        # CIC-IoT-2023 window normalization:
+        # In the official CIC-IoT-2023 dataset, interactive flows use a 10-packet window
+        # (Number=10) while volumetric floods use a 100-packet window (Number=100).
+        is_volumetric_flood = (rate_f >= 50.0 and n_pkts >= 40.0) or (rate_f >= 200.0 and n_pkts >= 20.0)
+        window_n = 100.0 if is_volumetric_flood else 10.0
+
+        # Scale per-window flag counts proportionally to CIC-IoT-2023 window_n
+        syn_win = round(syn_ratio * window_n, 2)
+        ack_win = round(ack_ratio * window_n, 2)
+        fin_win = round(fin_ratio * window_n, 2)
+        rst_win = round(rst_ratio * window_n, 2)
+
+        # Calibrated Header_Length, TTL, and normal TCP baseline matching CIC-IoT-2023 medians
+        if header_len is None:
+            if is_volumetric_flood:
+                header_len = 15.0 if is_tcp else (8.0 if is_udp else 10.0)
+            else:
+                header_len = 28.0 if is_tcp else (8.0 if is_udp else 20.0)
+        if ttl is None:
+            ttl = 64.0 if is_volumetric_flood else 93.5
+
+        if not is_volumetric_flood and is_tcp and ack_ratio >= syn_ratio:
+            min_f = max(min_f, 66.0)
 
         return {
-            'Header_Length': 54.0,
-            'Protocol Type': 6.0,  # TCP
-            'Time_To_Live': 64.0,
-            'Rate': rate,
-            'fin_flag_number': 0.0,
-            'syn_flag_number': min(syn_c / total_pkts, 1.0),
-            'rst_flag_number': 0.0,
-            'psh_flag_number': min(psh_c / total_pkts, 1.0),
-            'ack_flag_number': min(ack_c / total_pkts, 1.0),
+            'Header_Length': float(header_len),
+            'Protocol Type': proto_num,
+            'Time_To_Live': float(ttl),
+            'Rate': rate_f,
+            'fin_flag_number': fin_ratio,
+            'syn_flag_number': syn_ratio,
+            'rst_flag_number': rst_ratio,
+            'psh_flag_number': psh_ratio,
+            'ack_flag_number': ack_ratio,
             'ece_flag_number': 0.0,
             'cwr_flag_number': 0.0,
-            'ack_count': ack_c,
-            'syn_count': syn_c,
-            'fin_count': 0.0,
-            'rst_count': 0.0,
-            'HTTP': 1.0 if int(dst_port) in (80, 5000, 8000, 8080) else 0.0,
-            'HTTPS': 1.0 if int(dst_port) == 443 else 0.0,
-            'DNS': 0.0,
-            'Telnet': 0.0,
-            'SMTP': 0.0,
-            'SSH': 0.0,
-            'IRC': 0.0,
-            'TCP': 1.0,
-            'UDP': 0.0,
-            'DHCP': 0.0,
+            'ack_count': ack_win,
+            'syn_count': syn_win,
+            'fin_count': fin_win,
+            'rst_count': rst_win,
+            'HTTP': 1.0 if port_i in (80, 5000, 8000, 8080) else 0.0,
+            'HTTPS': 1.0 if port_i == 443 else 0.0,
+            'DNS': 1.0 if port_i == 53 else 0.0,
+            'Telnet': 1.0 if port_i == 23 else 0.0,
+            'SMTP': 1.0 if port_i in (25, 465, 587) else 0.0,
+            'SSH': 1.0 if port_i == 22 else 0.0,
+            'IRC': 1.0 if port_i in (194, 6667) else 0.0,
+            'TCP': is_tcp,
+            'UDP': is_udp,
+            'DHCP': 1.0 if port_i in (67, 68) else 0.0,
             'ARP': 0.0,
-            'ICMP': 0.0,
+            'ICMP': is_icmp,
             'IGMP': 0.0,
             'IPv': 1.0,
             'LLC': 1.0,
-            'Tot sum': pkt_mean * total_pkts,
-            'Min': max(pkt_mean - pkt_std, 40.0),
-            'Max': pkt_mean + pkt_std,
-            'AVG': pkt_mean,
-            'Std': pkt_std,
-            'Tot size': pkt_mean,
-            'IAT': iat_us,
-            'Number': total_pkts,
-            'Variance': pkt_std * pkt_std,
+            'Tot sum': mean_f * window_n,
+            'Min': min_f,
+            'Max': max_f,
+            'AVG': mean_f,
+            'Std': std_f,
+            'Tot size': mean_f,
+            'IAT': iat_f,
+            'Number': window_n,
+            'Variance': std_f * std_f,
         }
 
     def predict_batch(self, rows):

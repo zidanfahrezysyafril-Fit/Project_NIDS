@@ -247,7 +247,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
             </div>
             <h3>{{ tr('Pendekatan Multi-Tier Pure XGBoost', 'Multi-Tier Pure XGBoost Approach') }}</h3>
-            <p>{{ tr('Kami menggabungkan deteksi flow jaringan berbasis dataset CIC-IDS2017 dengan inspeksi payload HTTP L7 untuk menangkap DDoS, DoS Slowloris, SQLi, XSS, LDAP/XPath, PortScan, dan Brute Force.', 'We combine CIC-IDS2017 network flow classification with L7 HTTP payload inspection to catch DDoS, DoS Slowloris, SQLi, XSS, LDAP/XPath, PortScan, and Brute Force.') }}</p>
+            <p>{{ tr('Kami menggabungkan deteksi flow jaringan berbasis dataset CIC-IoT-2023 (39 fitur modern) dengan inspeksi payload HTTP L7 untuk menangkap DDoS, DoS, Mirai Botnet, Spoofing, SQLi, XSS, LDAP/XPath, Recon/PortScan, dan Brute Force.', 'We combine CIC-IoT-2023 (39 modern features) network flow classification with L7 HTTP payload inspection to catch DDoS, DoS, Mirai Botnet, Spoofing, SQLi, XSS, LDAP/XPath, Recon/PortScan, and Brute Force.') }}</p>
           </div>
         </div>
       </div>
@@ -280,7 +280,7 @@
         <div class="pipe-step">
           <span class="pipe-num">LAYER 03</span>
           <h3 style="font-size:16px;">{{ tr('Flow NIDS & Live Sniffer', 'Flow NIDS & Live Sniffer') }}</h3>
-          <p style="font-size:13px;color:var(--text-muted);line-height:1.6;">{{ tr('Mesin XGBoost CIC-IDS2017 memantau karakteristik paket jaringan untuk mengenali PortScan, Slowloris, dan Brute Force.', 'CIC-IDS2017 XGBoost evaluates flow telemetry to identify PortScan, Slowloris, and Brute Force behavior.') }}</p>
+          <p style="font-size:13px;color:var(--text-muted);line-height:1.6;">{{ tr('Mesin XGBoost CIC-IoT-2023 memantau 39 fitur paket jaringan untuk mengenali DDoS, DoS, Mirai, Recon/PortScan, Spoofing, dan Brute Force.', 'CIC-IoT-2023 XGBoost evaluates 39 flow telemetry features to identify DDoS, DoS, Mirai, Recon/PortScan, Spoofing, and Brute Force behavior.') }}</p>
         </div>
         <div class="pipe-step">
           <span class="pipe-num">LAYER 04</span>

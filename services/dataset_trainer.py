@@ -33,7 +33,7 @@ from werkzeug.utils import secure_filename
 from xgboost import XGBClassifier
 
 from config import BASE_DIR, Config
-from detectors.cicids_flow_detector import CICIDS_14_FEATURES, flow_detector
+from detectors.ciciot2023_detector import CICIOT2023_39_FEATURES, ciciot2023_detector
 from detectors.custom_tabular_detector import custom_tabular_detector
 from detectors.web_attack_detector import web_attack_detector
 
@@ -185,9 +185,9 @@ def _auto_detect_columns(df):
     """Mendeteksi secara otomatis Target Model AI, Kolom Payload/Fitur, dan Kolom Label terbaik."""
     cols = list(df.columns)
     col_lower_map = {c.lower().strip(): c for c in cols}
-    cicids_matched = [f for f in CICIDS_14_FEATURES if f.lower().strip() in col_lower_map]
-    cicids_missing = [f for f in CICIDS_14_FEATURES if f.lower().strip() not in col_lower_map]
-    is_cicids = len(cicids_matched) == len(CICIDS_14_FEATURES)
+    ciciot_matched = [f for f in CICIOT2023_39_FEATURES if f.lower().strip() in col_lower_map]
+    ciciot_missing = [f for f in CICIOT2023_39_FEATURES if f.lower().strip() not in col_lower_map]
+    is_ciciot = len(ciciot_matched) >= 20
 
     # 1. Pilih kolom Label terbaik (hindari kolom noise HTTP & struktur set/dict mentah)
     suggested_label = ''
@@ -216,9 +216,9 @@ def _auto_detect_columns(df):
         suggested_label = cols[-1]
 
     # 2. Tentukan Target Model AI & Kolom Payload / Fitur
-    if is_cicids:
-        model_type = 'cicids_flow'
-        suggested_payload = 'CICIDS_14_FEATURES'
+    if is_ciciot:
+        model_type = 'ciciot2023'
+        suggested_payload = 'CICIOT2023_39_FEATURES'
     else:
         explicit_text_col = ''
         for hint in _PAYLOAD_PRIORITY:
@@ -258,7 +258,7 @@ def _auto_detect_columns(df):
             if not suggested_payload and cols:
                 suggested_payload = cols[0] if cols[0] != suggested_label else (cols[1] if len(cols) > 1 else cols[0])
 
-    return model_type, suggested_payload, suggested_label, cicids_matched, cicids_missing
+    return model_type, suggested_payload, suggested_label, ciciot_matched, ciciot_missing
 
 
 def inspect_csv_upload(file_storage):
@@ -270,7 +270,7 @@ def inspect_csv_upload(file_storage):
     df = _read_csv_flexible(buf)
     cols = list(df.columns)
 
-    model_type, suggested_payload, suggested_label, cicids_matched, cicids_missing = _auto_detect_columns(df)
+    model_type, suggested_payload, suggested_label, ciciot_matched, ciciot_missing = _auto_detect_columns(df)
 
     # Preview 5 baris bersih hanya menampilkan kolom yang dipakai model
     sample_rows = []
@@ -310,8 +310,8 @@ def inspect_csv_upload(file_storage):
         'suggested_payload_col': suggested_payload,
         'suggested_label_col': suggested_label,
         'suggested_model_type': model_type,
-        'cicids_matched_count': len(cicids_matched),
-        'cicids_missing': cicids_missing,
+        'ciciot_matched_count': len(ciciot_matched),
+        'ciciot_missing': ciciot_missing,
         'sample_rows': sample_rows,
         'label_preview': label_preview,
     }
@@ -335,7 +335,9 @@ def validate_and_store_dataset(file_storage, name, description, model_type, payl
         col_lower_map = {c.lower().strip(): c for c in cols}
 
         auto_mt, auto_pay, auto_lbl, _, _ = _auto_detect_columns(df)
-        if model_type not in ('web_attack', 'cicids_flow', 'custom_tabular'):
+        if model_type == 'cicids_flow':
+            model_type = 'ciciot2023'
+        if model_type not in ('web_attack', 'ciciot2023', 'custom_tabular'):
             model_type = auto_mt
         if not payload_col or payload_col == 'auto' or (model_type == 'web_attack' and payload_col not in df.columns):
             payload_col = auto_pay
@@ -449,23 +451,25 @@ def validate_and_store_dataset(file_storage, name, description, model_type, payl
             payload_col = f"TABULAR ({len(feat_cols)} fitur)"
 
         else:
-            # cicids_flow: butuh 14 fitur numerik CICIDS + kolom label
-            missing = [f for f in CICIDS_14_FEATURES if f.lower().strip() not in col_lower_map]
-            if missing:
+            # ciciot2023: butuh 39 fitur numerik CIC-IoT-2023 + kolom label
+            missing = [f for f in CICIOT2023_39_FEATURES if f.lower().strip() not in col_lower_map]
+            if len(missing) > 15:
                 raise ValueError(
-                    f"Dataset Network Flow membutuhkan 14 fitur statistik CICIDS. "
+                    f"Dataset Network Flow CIC-IoT-2023 membutuhkan skema 39 fitur CIC-IoT-2023. "
                     f"Kolom yang kurang ({len(missing)}): {', '.join(missing[:6])}{'...' if len(missing) > 6 else ''}."
                 )
             if label_col not in df.columns:
                 raise ValueError(f"Kolom label '{label_col}' tidak ditemukan di CSV.")
 
-            feat_actual_cols = [col_lower_map[f.lower().strip()] for f in CICIDS_14_FEATURES]
-            sub = df[feat_actual_cols + [label_col]].copy()
-            for fc in feat_actual_cols:
-                sub[fc] = pd.to_numeric(sub[fc], errors='coerce')
-            sub.replace([np.inf, -np.inf], np.nan, inplace=True)
-            sub['label'] = sub[label_col].apply(_normalize_flow_label)
-            sub = sub.dropna(subset=feat_actual_cols)
+            sub = pd.DataFrame(index=df.index)
+            for feat in CICIOT2023_39_FEATURES:
+                actual = col_lower_map.get(feat.lower().strip())
+                if actual is not None:
+                    sub[feat] = pd.to_numeric(df[actual], errors='coerce').fillna(0.0)
+                else:
+                    sub[feat] = 0.0
+            sub.replace([np.inf, -np.inf], 0.0, inplace=True)
+            sub['label'] = df[label_col].apply(_normalize_flow_label)
             sub = sub[sub['label'] != '']
 
             if len(sub) < 20:
@@ -482,15 +486,15 @@ def validate_and_store_dataset(file_storage, name, description, model_type, payl
             class_dist = {str(k): int(v) for k, v in vc.items()}
             preview = [
                 {
-                    'Flow Duration': float(r[feat_actual_cols[0]]),
-                    'Flow Packets/s': float(r[feat_actual_cols[3]]),
-                    'SYN Flag Count': float(r[feat_actual_cols[9]]),
+                    'Rate': round(float(r['Rate']), 2),
+                    'AVG': round(float(r['AVG']), 2),
+                    'IAT': round(float(r['IAT']), 5),
                     'label': str(r['label']),
                 }
                 for _, r in sub.head(5).iterrows()
             ]
             row_count = int(len(sub))
-            payload_col = 'CICIDS_14_FEATURES'
+            payload_col = 'CICIOT2023_39_FEATURES'
 
         return {
             'uploaded_by': uploader_id,
@@ -734,59 +738,44 @@ def _train_web_attack_worker(flask_app, log_id, triggered_by_id, include_base=Tr
         _set_retrain_state(is_running=False, stage='Gagal', progress_pct=0, error=str(exc))
 
 
-def _train_cicids_flow_worker(flask_app, log_id, triggered_by_id, force_save=False):
+def _train_ciciot2023_worker(flask_app, log_id, triggered_by_id, force_save=False):
     start_ts = time.time()
     try:
         with flask_app.app_context():
             from models import AdminAuditLog, RetrainLog, TrainingDataset, db
 
             log_row = db.session.get(RetrainLog, log_id)
-            active_ds = TrainingDataset.query.filter_by(model_type='cicids_flow', is_active=True).order_by(TrainingDataset.id.asc()).all()
+            active_ds = TrainingDataset.query.filter(
+                TrainingDataset.model_type.in_(['ciciot2023', 'cicids_flow']),
+                TrainingDataset.is_active == True,
+            ).order_by(TrainingDataset.id.asc()).all()
 
-            info_before = flow_detector.get_model_info()
+            info_before = ciciot2023_detector.get_model_info()
             acc_before = info_before['metrics'].get('accuracy')
             f1_before = info_before['metrics'].get('f1_weighted')
 
-            _set_retrain_state(stage='Memuat dataset Network Flow (14 fitur CICIDS)...', progress_pct=20)
+            _set_retrain_state(stage='Memuat dataset Network Flow (39 fitur CIC-IoT-2023)...', progress_pct=20)
 
             frames = []
             datasets_meta = []
             used_ds_objs = []
-
-            # Opsional base sample CSV jika ada di data/cicids_base.csv
-            base_flow_csv = os.path.join(BASE_DIR, 'data', 'cicids_base.csv')
-            if os.path.exists(base_flow_csv):
-                df_b = _read_csv_flexible(base_flow_csv)
-                col_map = {c.lower().strip(): c for c in df_b.columns}
-                lbl_c = col_map.get('label')
-                if lbl_c and all(f.lower().strip() in col_map for f in CICIDS_14_FEATURES):
-                    fcols = [col_map[f.lower().strip()] for f in CICIDS_14_FEATURES]
-                    sub_b = df_b[fcols + [lbl_c]].copy()
-                    sub_b.columns = list(CICIDS_14_FEATURES) + ['label']
-                    sub_b['label'] = sub_b['label'].apply(_normalize_flow_label)
-                    for fc in CICIDS_14_FEATURES:
-                        sub_b[fc] = pd.to_numeric(sub_b[fc], errors='coerce')
-                    sub_b.replace([np.inf, -np.inf], np.nan, inplace=True)
-                    sub_b = sub_b.dropna()
-                    if len(sub_b) > 0:
-                        frames.append(sub_b)
-                        datasets_meta.append({'id': 0, 'name': 'Base Flow Dataset (cicids_base.csv)', 'rows': int(len(sub_b))})
 
             for ds in active_ds:
                 if not os.path.exists(ds.file_path):
                     continue
                 df_u = _read_csv_flexible(ds.file_path)
                 col_map = {c.lower().strip(): c for c in df_u.columns}
-                if ds.label_col not in df_u.columns or not all(f.lower().strip() in col_map for f in CICIDS_14_FEATURES):
+                if ds.label_col not in df_u.columns:
                     continue
-                fcols = [col_map[f.lower().strip()] for f in CICIDS_14_FEATURES]
-                sub_u = df_u[fcols + [ds.label_col]].copy()
-                sub_u.columns = list(CICIDS_14_FEATURES) + ['label']
-                sub_u['label'] = sub_u['label'].apply(_normalize_flow_label)
-                for fc in CICIDS_14_FEATURES:
-                    sub_u[fc] = pd.to_numeric(sub_u[fc], errors='coerce')
-                sub_u.replace([np.inf, -np.inf], np.nan, inplace=True)
-                sub_u = sub_u.dropna()
+                hits = sum(1 for f in CICIOT2023_39_FEATURES if f.lower().strip() in col_map)
+                if hits < 15:
+                    continue
+                sub_u = pd.DataFrame(index=df_u.index)
+                for fc in CICIOT2023_39_FEATURES:
+                    actual = col_map.get(fc.lower().strip())
+                    sub_u[fc] = pd.to_numeric(df_u[actual], errors='coerce').fillna(0.0) if actual else 0.0
+                sub_u.replace([np.inf, -np.inf], 0.0, inplace=True)
+                sub_u['label'] = df_u[ds.label_col].apply(_normalize_flow_label)
                 sub_u = sub_u[sub_u['label'] != '']
                 if len(sub_u) > 0:
                     frames.append(sub_u)
@@ -794,18 +783,21 @@ def _train_cicids_flow_worker(flask_app, log_id, triggered_by_id, force_save=Fal
                     used_ds_objs.append(ds)
 
             if not frames:
-                raise ValueError("Tidak ada dataset Network Flow aktif yang dapat dilatih. Unggah minimal 1 CSV dengan 14 fitur CICIDS + label.")
+                raise ValueError(
+                    "Tidak ada dataset CIC-IoT-2023 tambahan yang aktif. "
+                    "Unggah minimal 1 CSV berformat 39 fitur CIC-IoT-2023 + kolom label untuk melatih ulang dari UI."
+                )
 
             full_df = pd.concat(frames, ignore_index=True)
             vc = full_df['label'].value_counts()
             valid_classes = vc[vc >= 5].index.tolist()
             full_df = full_df[full_df['label'].isin(valid_classes)].copy()
             if len(valid_classes) < 2:
-                raise ValueError("Minimal 2 kelas flow berbeda (masing-masing >= 5 baris, mis. BENIGN dan jenis serangan) diperlukan.")
+                raise ValueError("Minimal 2 kelas flow berbeda (masing-masing >= 5 baris, mis. Benign dan jenis serangan) diperlukan.")
 
-            _set_retrain_state(stage=f'Scaling 14 fitur & melatih XGBoost ({len(full_df):,} baris)...', progress_pct=55)
+            _set_retrain_state(stage=f'Scaling 39 fitur & melatih XGBoost CIC-IoT-2023 ({len(full_df):,} baris)...', progress_pct=55)
 
-            X = full_df[CICIDS_14_FEATURES].values.astype(np.float32)
+            X = full_df[CICIOT2023_39_FEATURES].values.astype(np.float32)
             le = LabelEncoder()
             y = le.fit_transform(full_df['label'])
             classes_list = [str(c) for c in le.classes_]
@@ -817,18 +809,19 @@ def _train_cicids_flow_worker(flask_app, log_id, triggered_by_id, force_save=Fal
             sw = compute_sample_weight(class_weight='balanced', y=y_train)
 
             xgb = XGBClassifier(
-                n_estimators=150,
-                max_depth=6,
-                learning_rate=0.15,
+                n_estimators=200,
+                max_depth=7,
+                learning_rate=0.12,
                 subsample=0.85,
                 colsample_bytree=0.85,
+                tree_method='hist',
                 eval_metric='mlogloss',
                 n_jobs=-1,
                 random_state=42,
             )
             xgb.fit(X_train_sc, y_train, sample_weight=sw)
 
-            _set_retrain_state(stage='Evaluasi akurasi & Hot-Reload model Flow...', progress_pct=85)
+            _set_retrain_state(stage='Evaluasi akurasi & Hot-Reload model CIC-IoT-2023...', progress_pct=85)
             y_pred = xgb.predict(X_test_sc)
             acc_after = float(accuracy_score(y_test, y_pred))
             f1_weighted = float(f1_score(y_test, y_pred, average='weighted', zero_division=0))
@@ -836,18 +829,19 @@ def _train_cicids_flow_worker(flask_app, log_id, triggered_by_id, force_save=Fal
 
             if (not force_save) and (acc_before is not None) and (acc_after < float(acc_before) - 0.05):
                 raise ValueError(
-                    f"Quality Gate menolak model flow baru karena akurasi turun drastis: "
+                    f"Quality Gate menolak model CIC-IoT-2023 baru karena akurasi turun drastis: "
                     f"{acc_before * 100:.2f}% -> {acc_after * 100:.2f}%. Model lama tetap dipertahankan."
                 )
 
-            target_path = Config.CICIDS_MODEL_PATH
+            target_path = Config.CICIOT2023_MODEL_PATH
             bundle = {
                 'xgb_model': xgb,
                 'scaler': scaler,
                 'label_encoder': le,
                 'classes': classes_list,
-                'features': list(CICIDS_14_FEATURES),
-                'algorithm': 'XGBoost',
+                'features': list(CICIOT2023_39_FEATURES),
+                'algorithm': 'XGBoost (CIC-IoT-2023)',
+                'dataset': 'CIC-IoT-2023',
                 'metrics': {
                     'accuracy': acc_after,
                     'f1_weighted': f1_weighted,
@@ -855,7 +849,7 @@ def _train_cicids_flow_worker(flask_app, log_id, triggered_by_id, force_save=Fal
                 },
             }
             _atomic_swap_model(bundle, target_path)
-            ok_reload, reload_msg = flow_detector.reload(target_path)
+            ok_reload, reload_msg = ciciot2023_detector.reload(target_path)
             if not ok_reload:
                 raise RuntimeError(reload_msg)
 
@@ -873,7 +867,7 @@ def _train_cicids_flow_worker(flask_app, log_id, triggered_by_id, force_save=Fal
             log_row.f1_after = f1_weighted
             log_row.duration_sec = dur
             log_row.message = (
-                f"Berhasil melatih ulang model Network Flow ({len(classes_list)} kelas: {', '.join(classes_list)}) "
+                f"Berhasil melatih ulang model CIC-IoT-2023 ({len(classes_list)} kelas: {', '.join(classes_list)}) "
                 f"dalam {dur}s. Akurasi uji: {acc_after * 100:.2f}%, F1-weighted: {f1_weighted * 100:.2f}%."
             )
             log_row.finished_at = datetime.utcnow()
@@ -881,9 +875,9 @@ def _train_cicids_flow_worker(flask_app, log_id, triggered_by_id, force_save=Fal
             audit = AdminAuditLog(
                 actor_user_id=triggered_by_id,
                 actor_email='superadmin',
-                action='RETRAIN_CICIDS_FLOW_MODEL',
+                action='RETRAIN_CICIOT2023_MODEL',
                 target_type='MLModel',
-                target_id='cicids_flow',
+                target_id='ciciot2023',
                 details=log_row.message[:500],
                 ip_address='127.0.0.1',
             )
@@ -1133,7 +1127,9 @@ def _train_custom_tabular_worker(flask_app, log_id, triggered_by_id, force_save=
 
 def start_retrain_async(flask_app, model_type, triggered_by_id, include_base=True, force_save=False):
     """Memulai proses pelatihan ulang AI pada thread background dengan proteksi anti-concurrent."""
-    if model_type not in ('web_attack', 'cicids_flow', 'custom_tabular'):
+    if model_type == 'cicids_flow':
+        model_type = 'ciciot2023'
+    if model_type not in ('web_attack', 'ciciot2023', 'custom_tabular'):
         return False, "Tipe model tidak dikenal.", None
 
     with _retrain_lock:
@@ -1176,10 +1172,10 @@ def start_retrain_async(flask_app, model_type, triggered_by_id, include_base=Tru
         )
     else:
         t = threading.Thread(
-            target=_train_cicids_flow_worker,
+            target=_train_ciciot2023_worker,
             args=(flask_app, log_id, triggered_by_id, force_save),
             daemon=True,
-            name='RetrainCicidsFlow',
+            name='RetrainCICIoT2023',
         )
     t.start()
     return True, "Proses pelatihan ulang model dimulai di latar belakang.", log_id
@@ -1194,9 +1190,9 @@ def rollback_model(model_type, triggered_by_id):
     if model_type == 'web_attack':
         target_path = Config.WEB_ATTACK_MODEL_PATH
         detector = web_attack_detector
-    elif model_type == 'cicids_flow':
-        target_path = Config.CICIDS_MODEL_PATH
-        detector = flow_detector
+    elif model_type in ('ciciot2023', 'cicids_flow'):
+        target_path = Config.CICIOT2023_MODEL_PATH
+        detector = ciciot2023_detector
     elif model_type == 'custom_tabular':
         target_path = Config.CUSTOM_TABULAR_MODEL_PATH
         detector = custom_tabular_detector

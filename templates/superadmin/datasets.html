@@ -78,108 +78,63 @@
       </label>
     </div>
 
-    <!-- CICIDS Flow Model Card -->
-    <div class="card">
+    <!-- CIC-IoT-2023 Primary Network Flow Model Card -->
+    <div class="card" style="border-color:rgba(4,120,87,0.3);">
       <div class="card-header" style="margin-bottom:12px;">
         <div>
-          <div class="card-title">Model Network Flow (Layer 3/4)</div>
-          <div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">{{ flow_info.algorithm }} (14 Fitur Vital CICIDS)</div>
+          <div class="card-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>Model Network Flow (Layer 3/4)</span>
+            <span class="badge" style="font-size:10px;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;">CIC-IoT-2023</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">{{ ciciot_info.algorithm }} ({{ ciciot_info.feature_count }} Fitur Statistik Aliran Modern)</div>
         </div>
-        <span class="badge {{ 'badge-success' if flow_info.loaded else 'badge-secondary' }}">
-          {{ 'Aktif' if flow_info.loaded else 'Belum Dimuat' }}
+        <span class="badge {{ 'badge-success' if ciciot_info.loaded else 'badge-secondary' }}">
+          {{ 'Aktif' if ciciot_info.loaded else 'Belum Dimuat' }}
         </span>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
         <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
-          <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji</div>
+          <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji (Unseen)</div>
           <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
-            {{ '%.2f%%'|format(flow_info.metrics.accuracy * 100) if flow_info.metrics.get('accuracy') is not none else '-' }}
+            {{ '%.2f%%'|format(ciciot_info.metrics.accuracy * 100) if ciciot_info.metrics.get('accuracy') is not none else '-' }}
           </div>
         </div>
         <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
           <div style="font-size:11px;color:var(--text-dim);">F1-Weighted</div>
           <div class="mono" style="font-size:18px;font-weight:700;color:#0C1A16;margin-top:2px;">
-            {{ '%.2f%%'|format(flow_info.metrics.f1_weighted * 100) if flow_info.metrics.get('f1_weighted') is not none else '-' }}
+            {{ '%.2f%%'|format(ciciot_info.metrics.f1_weighted * 100) if ciciot_info.metrics.get('f1_weighted') is not none else '-' }}
           </div>
         </div>
       </div>
 
       <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">
-        Kelas Flow Dikenali (<strong>{{ flow_info.classes|length }}</strong>):
+        Kategori Serangan CIC-IoT-2023 (<strong>{{ ciciot_info.classes|length }}</strong>):
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;max-height:66px;overflow-y:auto;">
-        {% for cls in flow_info.classes %}
-          <span class="badge" style="font-size:10px;background:#F4F8F6;color:#425B53;border:1px solid var(--border);">{{ cls }}</span>
+        {% for cls in ciciot_info.classes %}
+          <span class="badge" style="font-size:10px;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;">{{ cls }}</span>
         {% endfor %}
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <button type="button" class="btn btn-secondary btn-sm" id="btn-retrain-flow"
-                onclick="triggerRetrain('cicids_flow')"
-                style="border-color:rgba(245,158,11,0.35);color:#F59E0B;">
-          Latih Ulang Model Flow
+                onclick="triggerRetrain('ciciot2023')"
+                style="border-color:rgba(4,120,87,0.35);color:#047857;">
+          Latih Ulang Model CIC-IoT-2023
         </button>
-        {% if flow_info.has_backup %}
+        {% if ciciot_info.has_backup %}
         <form method="POST" action="{{ url_for('superadmin.datasets_rollback') }}" style="margin:0;">
-          <input type="hidden" name="model_type" value="cicids_flow" />
-          <button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('Kembalikan model Network Flow ke versi cadangan sebelumnya?');">
+          <input type="hidden" name="model_type" value="ciciot2023" />
+          <button type="submit" class="btn btn-secondary btn-sm" onclick="return confirm('Kembalikan model CIC-IoT-2023 ke versi cadangan sebelumnya?');">
             Rollback Versi Lama
           </button>
         </form>
         {% endif %}
       </div>
       <div style="font-size:11px;color:var(--text-dim);margin-top:10px;">
-        {{ 'Base CSV cicids_base.csv tersedia.' if base_flow_exists else 'Catatan: data/cicids_base.csv tidak ada; retrain Flow akan memakai seluruh dataset Flow aktif yang diunggah.' }}
+        Data latih/uji: <strong>{{ '{:,}'.format(ciciot_info.metrics.train_rows) if ciciot_info.metrics.get('train_rows') else '510.277' }}</strong> / <strong>{{ '{:,}'.format(ciciot_info.metrics.test_rows) if ciciot_info.metrics.get('test_rows') else '97.615' }}</strong> baris (39 fitur modern).
       </div>
-    </div>
-  </div>
-
-  <!-- CIC-IoT-2023 Parallel Model Card -->
-  <div class="card mb-6" style="border-color:rgba(4,120,87,0.3);">
-    <div class="card-header" style="margin-bottom:12px;">
-      <div>
-        <div class="card-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span>Model Network Flow Modern 2023 (CIC-IoT-2023)</span>
-          <span class="badge" style="font-size:10px;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;">Parallel Dual-Dataset</span>
-        </div>
-        <div style="font-size:11.5px;color:var(--text-dim);margin-top:2px;">
-          {{ ciciot_info.algorithm }} &bull; {{ ciciot_info.feature_count }} Fitur Statistik Aliran (Berjalan paralel tanpa menghapus CICIDS2017)
-        </div>
-      </div>
-      <span class="badge {{ 'badge-success' if ciciot_info.loaded else 'badge-secondary' }}">
-        {{ 'Aktif' if ciciot_info.loaded else 'Belum Dimuat' }}
-      </span>
-    </div>
-
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px;">
-      <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
-        <div style="font-size:11px;color:var(--text-dim);">Akurasi Uji (Unseen)</div>
-        <div class="mono" style="font-size:18px;font-weight:700;color:#10B981;margin-top:2px;">
-          {{ '%.2f%%'|format(ciciot_info.metrics.accuracy * 100) if ciciot_info.metrics.get('accuracy') is not none else '-' }}
-        </div>
-      </div>
-      <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
-        <div style="font-size:11px;color:var(--text-dim);">F1-Weighted</div>
-        <div class="mono" style="font-size:18px;font-weight:700;color:#0C1A16;margin-top:2px;">
-          {{ '%.2f%%'|format(ciciot_info.metrics.f1_weighted * 100) if ciciot_info.metrics.get('f1_weighted') is not none else '-' }}
-        </div>
-      </div>
-      <div style="padding:10px 12px;background:#F8FBFA;border:1px solid var(--border);border-radius:8px;">
-        <div style="font-size:11px;color:var(--text-dim);">Data Latih / Uji</div>
-        <div class="mono" style="font-size:14px;font-weight:700;color:#047857;margin-top:5px;">
-          {{ '{:,}'.format(ciciot_info.metrics.train_rows) if ciciot_info.metrics.get('train_rows') else '-' }} / {{ '{:,}'.format(ciciot_info.metrics.test_rows) if ciciot_info.metrics.get('test_rows') else '-' }}
-        </div>
-      </div>
-    </div>
-
-    <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">
-      Kategori Serangan CIC-IoT-2023 (<strong>{{ ciciot_info.classes|length }}</strong>):
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;">
-      {% for cls in ciciot_info.classes %}
-        <span class="badge" style="font-size:10.5px;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;">{{ cls }}</span>
-      {% endfor %}
     </div>
   </div>
 
@@ -303,7 +258,7 @@
             <select class="form-control" id="ds_model_type" name="model_type" onchange="togglePayloadColVisibility()">
               <option value="auto" selected>Deteksi Otomatis</option>
               <option value="web_attack">Serangan Web / Teks HTTP (Layer 7)</option>
-              <option value="cicids_flow">Network Flow 14 Fitur CICIDS (Layer 3/4)</option>
+              <option value="ciciot2023">Network Flow 39 Fitur CIC-IoT-2023 (Layer 3/4)</option>
               <option value="custom_tabular">Tabel Numerik Bebas / Multi-Kolom (mis. DNS Exfiltration)</option>
             </select>
           </div>
@@ -492,7 +447,7 @@ function escHtml(s) {
 
 function togglePayloadColVisibility() {
   const mt = document.getElementById('ds_model_type').value;
-  document.getElementById('wrap-payload-col').style.display = (mt === 'cicids_flow' || mt === 'custom_tabular') ? 'none' : 'block';
+  document.getElementById('wrap-payload-col').style.display = (mt === 'ciciot2023' || mt === 'custom_tabular') ? 'none' : 'block';
 }
 
 async function inspectSelectedCsv() {
@@ -544,7 +499,7 @@ async function inspectSelectedCsv() {
     }
 
     const modelNames = {
-      cicids_flow: 'Network Flow 14 Fitur (Layer 3/4)',
+      ciciot2023: 'Network Flow 39 Fitur CIC-IoT-2023 (Layer 3/4)',
       custom_tabular: 'Model Tabel Kustom (Fitur Numerik)',
       web_attack: 'Serangan Web / Teks HTTP (Layer 7)'
     };
@@ -580,7 +535,7 @@ let retrainPollTimer = null;
 
 async function triggerRetrain(modelType) {
   const includeBase = document.getElementById('chk-include-base-web') ? document.getElementById('chk-include-base-web').checked : true;
-  const retrainNames = { web_attack: 'Web Attack (Layer 7)', cicids_flow: 'Network Flow (Layer 3/4)', custom_tabular: 'Tabel Kustom (Numerik)' };
+  const retrainNames = { web_attack: 'Web Attack (Layer 7)', ciciot2023: 'Network Flow CIC-IoT-2023 (Layer 3/4)', custom_tabular: 'Tabel Kustom (Numerik)' };
   if (!confirm(`Mulai pelatihan ulang model ${retrainNames[modelType] || modelType} menggunakan dataset aktif sekarang?`)) {
     return;
   }

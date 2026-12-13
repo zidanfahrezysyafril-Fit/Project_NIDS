@@ -15,7 +15,7 @@
 ### 1. Pertahanan Berlapis (*Multi-Tier Detection & WAF*)
 - **Gateway Layer 1 (Rate Limiter & DDoS):** Pemantauan *sliding-window* per IP dengan pemblokiran otomatis **HTTP 429**.
 - **Gateway Layer 2 (TF-IDF XGBoost Payload Classifier):** Inspeksi URL, query string, dan request body untuk memblokir **SQL Injection**, **XSS**, serta **LDAP & XPath Injection** dengan **HTTP 403**.
-- **Network Flow NIDS (CIC-IDS2017 XGBoost + Live Sniffer):** Klasifikasi flow jaringan 14 fitur untuk mendeteksi **DDoS**, **DoS Slowloris / Hulk**, **PortScan**, dan **Brute Force**.
+- **Network Flow NIDS (CIC-IoT-2023 XGBoost + Live Sniffer):** Klasifikasi flow jaringan 39 fitur modern (8 kategori) untuk mendeteksi **DDoS**, **DoS**, **Mirai Botnet**, **Recon / PortScan**, **Spoofing**, dan **Brute Force**.
 - **2 Mode Integrasi Fleksibel:**
   - **Reverse Proxy WAF Gateway** (`/gateway/<website_id>/`) - tanpa ubah kode aplikasi target.
   - **PHP Security Agent** (`connectors/nids_agent.php`) - cukup 1 baris `require_once` dengan inspeksi langsung.
@@ -24,11 +24,11 @@
 | Jenis Serangan | Kode Warna | Lapisan Deteksi |
 | :--- | :--- | :--- |
 | **DDoS** | `#DC2626` (Merah Crimson) | Gateway L1 · Rate Limiter + XGBoost Flow |
-| **DoS Slowloris / Hulk** | `#EA580C` (Oranye) | Network L4 · CIC-IDS2017 XGBoost |
+| **DoS / Slowloris / Flood** | `#EA580C` (Oranye) | Network L3/L4 · CIC-IoT-2023 XGBoost |
 | **SQL Injection** | `#7C3AED` (Ungu Royal) | Gateway L2 · TF-IDF XGBoost WAF |
 | **Cross-Site Scripting (XSS)** | `#D97706` (Amber) | Gateway L2 · TF-IDF XGBoost WAF |
 | **LDAP & XPath Injection** | `#DB2777` (Magenta) | Gateway L2 · Custom L7 Classifier |
-| **PortScan** | `#0284C7` (Biru Toska) | Network L4 · CIC-IDS2017 XGBoost |
+| **Recon / PortScan** | `#0284C7` (Biru Toska) | Network L3/L4 · CIC-IoT-2023 XGBoost |
 | **Brute Force** | `#4338CA` (Indigo) | Self-Defense + L4 XGBoost |
 | **Normal / Aman / Diblokir** | `#059669` (Hijau Emerald) | Status Terproteksi |
 
@@ -53,7 +53,7 @@
 | :--- | :--- |
 | **Backend** | Python 3, Flask 3, Flask-Login, Gunicorn, Werkzeug `ProxyFix` |
 | **Database** | PostgreSQL (SQLAlchemy + `pool_pre_ping`) |
-| **Machine Learning** | XGBoost Classifier (CIC-IDS2017 Flow & Character TF-IDF L7 Payload), scikit-learn, pandas |
+| **Machine Learning** | XGBoost Classifier (CIC-IoT-2023 39-Fitur Flow & Character TF-IDF L7 Payload), scikit-learn, pandas |
 | **Autentikasi & Bot** | Google OAuth 2.0, Google reCAPTCHA v2, Telegram Bot API |
 | **AI Copilot** | Gemini LLM / Rule-based Security Assistant |
 
@@ -73,7 +73,7 @@ Project NIDS/
 ├── detectors/
 │   ├── ddos_detector.py          # Detektor DDoS sliding-window
 │   ├── web_attack_detector.py    # Detektor L7 TF-IDF XGBoost (SQLi, XSS, LDAP/XPath)
-│   ├── cicids_flow_detector.py   # Detektor flow L4 CIC-IDS2017 XGBoost
+│   ├── ciciot2023_detector.py    # Detektor flow L3/L4 CIC-IoT-2023 XGBoost (39 fitur)
 │   └── train_text_model.py       # Script pelatihan ulang model teks
 ├── services/
 │   ├── live_sniffer.py           # Live packet & flow aggregator
